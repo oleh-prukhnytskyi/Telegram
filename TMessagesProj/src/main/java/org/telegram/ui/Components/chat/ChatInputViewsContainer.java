@@ -24,10 +24,10 @@ import org.telegram.ui.Components.inset.InAppKeyboardInsetView;
 import org.telegram.ui.Components.inset.WindowInsetsProvider;
 
 public class ChatInputViewsContainer extends FrameLayout {
-    public static final int INPUT_BUBBLE_RADIUS = 22;
+    public static final int INPUT_BUBBLE_RADIUS = 0;
     public static final int INPUT_KEYBOARD_RADIUS = 29;
 
-    public static final int INPUT_BUBBLE_BOTTOM = 9;
+    public static final int INPUT_BUBBLE_BOTTOM = 0;
 
     private WindowInsetsProvider windowInsetsProvider;
 
@@ -77,7 +77,7 @@ public class ChatInputViewsContainer extends FrameLayout {
     private BlurredBackgroundDrawable underKeyboardBackgroundDrawable;
     public void setInputIslandBubbleDrawable(BlurredBackgroundDrawable drawable) {
         blurredBackgroundDrawable = drawable;
-        blurredBackgroundDrawable.setPadding(dp(7));
+        blurredBackgroundDrawable.setPadding(0);
         blurredBackgroundDrawable.setRadius(dp(INPUT_BUBBLE_RADIUS));
     }
 
@@ -216,8 +216,8 @@ public class ChatInputViewsContainer extends FrameLayout {
     }
 
     public void setInputBubbleOffsets(float left, float right) {
-        inputBubbleOffsetLeft = left;
-        inputBubbleOffsetRight = right;
+        inputBubbleOffsetLeft = 0;
+        inputBubbleOffsetRight = 0;
         invalidate();
     }
 
@@ -259,12 +259,11 @@ public class ChatInputViewsContainer extends FrameLayout {
         final int blurTop = getMeasuredHeight() - currentBlurredHeight;
 
         tmpRect.set(
-            Math.round(inputBubbleOffsetLeft),
             0,
-            getMeasuredWidth() - Math.round(inputBubbleOffsetRight),
+            0,
+            getMeasuredWidth(),
             inputBubbleHeightRound
         );
-        tmpRect.inset(0, -dp(7));
         tmpRect.offset(0, blurTop + (int) bubbleInputTranlationY);
 
         blurredBackgroundDrawable.setBounds(tmpRect);
