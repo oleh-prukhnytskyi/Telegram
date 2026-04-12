@@ -166,8 +166,6 @@ public class PinnedLineView extends View {
             }
         }
 
-        float r = getMeasuredWidth() / 2f;
-
         int start = Math.max(0, (int) ((viewPadding + startOffset) / lineH - 1));
         int end = Math.min(start + 6, replaceInProgress ? Math.max(animateFromTotal, animateToTotal) : totalCount);
         for (int i = start; i < end; i++) {
@@ -178,14 +176,14 @@ public class PinnedLineView extends View {
             rectF.set(0, startY + linePadding, getMeasuredWidth(), startY + lineH - linePadding);
             if (replaceInProgress && i >= animateToTotal) {
                 paint.setColor(ColorUtils.setAlphaComponent(color, (int) ((Color.alpha(color) / 255f) * 76 * (1f - animationProgress))));
-                canvas.drawRoundRect(rectF, r, r, paint);
+                canvas.drawRect(rectF, paint);
                 paint.setColor(ColorUtils.setAlphaComponent(color, (int) ((Color.alpha(color) / 255f) * 76)));
             } else if (replaceInProgress && i >= animateFromTotal) {
                 paint.setColor(ColorUtils.setAlphaComponent(color, (int) ((Color.alpha(color) / 255f) * 76 * animationProgress)));
-                canvas.drawRoundRect(rectF, r, r, paint);
+                canvas.drawRect(rectF, paint);
                 paint.setColor(ColorUtils.setAlphaComponent(color, (int) ((Color.alpha(color) / 255f) * 76)));
             } else {
-                canvas.drawRoundRect(rectF, r, r, paint);
+                canvas.drawRect(rectF, paint);
             }
 
         }
@@ -193,11 +191,11 @@ public class PinnedLineView extends View {
         if (animationInProgress) {
             float startY = viewPadding + (animateFromPosition * (1f - animationProgress) + animateToPosition * animationProgress) * lineH - startOffset;
             rectF.set(0, startY + linePadding, getMeasuredWidth(), startY + lineH - linePadding);
-            canvas.drawRoundRect(rectF, r, r, selectedPaint);
+            canvas.drawRect(rectF, selectedPaint);
         } else {
             float startY = viewPadding + selectedPosition * lineH - startOffset;
             rectF.set(0, startY + linePadding, getMeasuredWidth(), startY + lineH - linePadding);
-            canvas.drawRoundRect(rectF, r, r, selectedPaint);
+            canvas.drawRect(rectF, selectedPaint);
         }
 
         if (drawFade) {

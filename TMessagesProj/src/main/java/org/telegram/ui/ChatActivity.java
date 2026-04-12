@@ -7376,7 +7376,7 @@ public class ChatActivity extends BaseFragment implements
             };
             fragmentContextViewWrapper = new FrameLayout(context);
             topPanelLayout.addView(fragmentContextViewWrapper);
-            topPanelLayout.setPriority(fragmentContextViewWrapper, 5);
+            topPanelLayout.setPriority(fragmentContextViewWrapper, 0);
             topPanelLayout.setDebugName(fragmentContextViewWrapper, "fragment context");
             topPanelLayout.setViewVisible(fragmentContextViewWrapper, true, false);
             fragmentContextView = new FragmentContextView(context, this, null, false, themeDelegate) {
@@ -8879,9 +8879,6 @@ public class ChatActivity extends BaseFragment implements
         }
 
         final BlurredBackgroundDrawable topPanelLayoutBackground = glassBackgroundDrawableFactory.create(topPanelLayout, BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate));
-        topPanelLayoutBackground.setRadius(dp(18));
-        topPanelLayoutBackground.setPadding(dp(7));
-        topPanelLayout.setPadding(dp(7) + getSideMenuWidth(), dp(7), dp(7), dp(7));
         topPanelLayout.setBlurredBackground(topPanelLayoutBackground);
 
         if (chatMode == MODE_SEARCH) {
@@ -11253,7 +11250,8 @@ public class ChatActivity extends BaseFragment implements
             }
         });
         pinnedMessageView.setEnabled(!isInPreviewMode());
-        pinnedMessageView.setBackground(Theme.getSelectorDrawable(false));
+        pinnedMessageView.setBackgroundResource(R.drawable.blockpanel);
+        pinnedMessageView.setBackgroundColor(getThemedColor(Theme.key_chat_topPanelBackground));
 
         pinnedLineView = new PinnedLineView(getContext(), themeDelegate);
         pinnedMessageView.addView(pinnedLineView, LayoutHelper.createFrame(3, 48, Gravity.LEFT | Gravity.TOP, 13, 0, 0, 0));

@@ -61,14 +61,12 @@ public class DialogsActivityTopPanelLayout extends AnimatedLinearLayout {
 
         clipRectF.set(getPaddingLeft(), getPaddingTop(), getMeasuredWidth() - getPaddingRight(), getPaddingTop() + bgHeight);
 
-        final float r = Math.min(dp(24), Math.min(clipRectF.width(), clipRectF.height()) / 2f);
         clipPath.rewind();
-        clipPath.addRoundRect(clipRectF, r, r, Path.Direction.CW);
+        clipPath.addRect(clipRectF, Path.Direction.CW);
 
         if (backgroundDrawable != null) {
             backgroundDrawable.setAlpha((int) (bgAlpha * 255));
-            backgroundDrawable.setBounds(dp(4), dp(14), getMeasuredWidth() - dp(4), getPaddingTop() + getPaddingBottom() + (int) bgHeight - dp(14));
-            backgroundDrawable.setRadius(Math.min(dp(24), bgHeight / 2));
+            backgroundDrawable.setBounds(0, dp(14), getMeasuredWidth(), getPaddingTop() + getPaddingBottom() + (int) bgHeight - dp(14));
         }
     }
 
@@ -98,8 +96,8 @@ public class DialogsActivityTopPanelLayout extends AnimatedLinearLayout {
 
             final int wasAlpha = Theme.dividerPaint.getAlpha();
             Theme.dividerPaint.setAlpha((int) (wasAlpha * alpha));
-            final float offsetL = getPaddingLeft() + dp(16) * (1f - alpha);
-            final float offsetR = getPaddingRight() + dp(16) * (1f - alpha);
+            final float offsetL = getPaddingLeft();
+            final float offsetR = getPaddingRight();
             canvas.drawLine(offsetL, top, getWidth() - offsetR, top, Theme.dividerPaint);
             Theme.dividerPaint.setAlpha(wasAlpha);
         }

@@ -179,14 +179,12 @@ import org.telegram.ui.Components.AvatarDrawable;
 import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.BlurredRecyclerView;
 import org.telegram.ui.Components.DialogsActivityStatusLayout;
-import org.telegram.ui.Components.DialogsActivityTopBubblesFadeView;
 import org.telegram.ui.Components.DialogsActivityTopPanelLayout;
 import org.telegram.ui.Components.FragmentFloatingButton;
 import org.telegram.ui.Components.FragmentSearchField;
 import org.telegram.ui.Components.ImageUpdater;
 import org.telegram.ui.Components.PermissionRequest;
 import org.telegram.ui.Components.UItem;
-import org.telegram.ui.Components.blur3.Blur3HashImpl;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.BlurredBackgroundWithFadeDrawable;
 import org.telegram.ui.Components.blur3.DownscaleScrollableNoiseSuppressor;
@@ -277,7 +275,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     public static final int MAIN_TABS_HEIGHT_WITH_MARGINS = MAIN_TABS_HEIGHT + MAIN_TABS_MARGIN * 2;
     public static final int FILTER_TABS_HEIGHT = 36;
     public static final int SEARCH_TABS_HEIGHT = 36 + 7 + 7;
-    public static final int SEARCH_FIELD_HEIGHT = 48;
+    public static final int SEARCH_FIELD_HEIGHT = 0;
 
     private final int ANIMATOR_ID_SEARCH_VISIBLE = 1;
     private final int ANIMATOR_ID_DONE_BUTTON_VISIBLE = 2;
@@ -544,6 +542,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private boolean allowSwipeDuringCurrentTouch;
     private boolean updatePullAfterScroll;
 
+    private MenuDrawable menuDrawable;
     private BackDrawable backDrawable;
 
     private final Paint actionBarDefaultPaint = new Paint();
@@ -587,8 +586,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private ChatActivityEnterView.SendButton writeButton;
     private ActionBarMenuItem switchItem;
 
-    private RectF rect = new RectF();
-    private Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
 
     private FragmentContextView fragmentLocationContextView;
@@ -596,7 +593,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private FragmentContextView fragmentContextView;
     private FrameLayout fragmentContextViewWrapper;
     private DialogsActivityTopPanelLayout topPanelLayout;
-    private DialogsActivityTopBubblesFadeView topBubblesFadeView;
     private ActiveGiftAuctionsHintCell activeGiftAuctionsHintCell;
     private DialogsHintCell dialogsHintCell;
     private UnconfirmedAuthHintCell authHintCell;
@@ -1273,7 +1269,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     childTop = actionBar.getMeasuredHeight();
                 } else if (child instanceof ViewPage) {
                     childTop = 0;
-                } else if (child == topPanelLayout || child == topBubblesFadeView || child == filterTabsView) {
+                } else if (child == topPanelLayout || child == filterTabsView) {
                     childTop += actionBar.getMeasuredHeight();
                     childTop += dp(SEARCH_FIELD_HEIGHT);
                 } else if (dialogStoriesCell != null && dialogStoriesCell.getPremiumHint() == child) {
@@ -3085,22 +3081,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
 
             @Override
-            public boolean dispatchTouchEvent(MotionEvent ev) {
-                if (fragmentSearchField != null && fragmentSearchField.getAlpha() > 0 && animatorSearchVisible.getValue()) {
-                    return false;
-                }
-
-                return super.dispatchTouchEvent(ev);
-            }
-
-            @Override
             public void closeSearchField(boolean closeKeyboard) {
-                fragmentSearchField.editText.getText().clear();
-                if (closeKeyboard) {
-                    AndroidUtilities.hideKeyboard(fragmentSearchField.editText);
+                super.closeSearchField(closeKeyboard);
+                if (fragmentSearchField != null) {
+                    fragmentSearchField.editText.getText().clear();
+                    if (closeKeyboard) {
+                        AndroidUtilities.hideKeyboard(fragmentSearchField.editText);
+                    }
+                    fragmentSearchField.editText.clearFocus();
                 }
-                fragmentSearchField.editText.clearFocus();
-                fragmentSearchFieldWatcher.toggleSearch(false);
+                if (fragmentSearchFieldWatcher != null) {
+                    fragmentSearchFieldWatcher.toggleSearch(false);
+                }
             }
 
             @Override
@@ -3177,32 +3169,104 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         topPanelLayout = null;
 
         ActionBarMenu menu = actionBar.createMenu();
-        searchItem = menu.addItem(0, R.drawable.outline_header_search).setIsSearchField(true, false);
-        searchItem.setOnClickListener(v -> {
-            showSearch(true, false, true);
-            fragmentSearchFieldWatcher.toggleSearch(true);
-            AndroidUtilities.runOnUIThread(() -> {
-                fragmentSearchField.editText.requestFocus();
-                AndroidUtilities.showKeyboard(fragmentSearchField.editText);
-            }, 100);
+        searchItem = menu.addItem(0, R.drawable.outline_header_search).setIsSearchField(true, true);
+        searchItem.setIsSearchField(true);
+        searchItem.setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
+            @Override
+            public void onSearchExpand() {
+                searching = true;
 
-            /*
-            AnimatorSet animatorSet = new AnimatorSet();
-            animatorSet.playTogether(ObjectAnimator.ofFloat(this, SCROLL_Y, hasStories ? -dp(DialogStoriesCell.HEIGHT_IN_DP) : 0));
-            animatorSet.setInterpolator(CubicBezierInterpolator.DEFAULT);
-            animatorSet.setDuration(250);
-            animatorSet.addListener(new AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(Animator animation) {
-                    super.onAnimationEnd(animation);
-                    showSearch(true, false, true);
-                    fragmentSearchFieldWatcher.toggleSearch(true);
-                    fragmentSearchField.editText.requestFocus();
-                    AndroidUtilities.showKeyboard(fragmentSearchField.editText);
+                if (switchItem != null) switchItem.setVisibility(View.GONE);
+                createSearchViewPager();
+                if (viewPages[0] != null) {
+                    if (searchString != null) {
+                        viewPages[0].listView.hide();
+                        if (searchViewPager != null) searchViewPager.searchListView.show();
+                    }
                 }
-            });
-            animatorSet.start();
-            */
+                if (!hasStories) setScrollY(0);
+                updateProxyButton(false, false);
+
+                if (!searchIsShowed) {
+                    showSearch(true, false, true);
+                }
+
+                if (fragmentSearchFieldWatcher != null) {
+                    fragmentSearchFieldWatcher.toggleSearch(true);
+                }
+
+                updateFloatingButtonVisibility(true);
+                checkUi_mainTabsVisible();
+
+                if (menuDrawable != null) {
+                    menuDrawable.setRotation(1f, true);
+                }
+                searchItem.getSearchField().requestFocus();
+
+                actionBar.setBackButtonContentDescription(LocaleController.getString("AccDescrGoBack", R.string.AccDescrGoBack));
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needCheckSystemBarColors);
+                blur3_InvalidateBlur();
+                if (searchViewPager != null) searchViewPager.onShown();
+                if (!searchIsShowed) {
+                    showSearch(true, false, true);
+                }
+            }
+
+            @Override
+            public boolean canCollapseSearch() {
+                if (switchItem != null) switchItem.setVisibility(View.VISIBLE);
+                if (searchString != null) {
+                    finishFragment();
+                    return false;
+                }
+                return true;
+            }
+
+            @Override
+            public void onSearchCollapse() {
+                searching = false;
+                searchWas = false;
+                if (fragmentSearchFieldWatcher != null) {
+                    fragmentSearchFieldWatcher.toggleSearch(false);
+                }
+                showSearch(false, false, true);
+                if (viewPages[0] != null) {
+                    viewPages[0].listView.setEmptyView(folderId == 0 ? viewPages[0].progressView : null);
+                }
+                updateProxyButton(false, false);
+
+                updateFloatingButtonVisibility(true);
+                checkUi_mainTabsVisible();
+
+                if (menuDrawable != null) {
+                    if (actionBar.getBackButton().getDrawable() != menuDrawable) {
+                        actionBar.setBackButtonDrawable(menuDrawable);
+                        menuDrawable.setRotation(0, true);
+                    }
+                    actionBar.setBackButtonContentDescription(LocaleController.getString("AccDescrOpenMenu", R.string.AccDescrOpenMenu));
+                }
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needCheckSystemBarColors, true);
+                blur3_InvalidateBlur();
+            }
+
+            @Override
+            public void onTextChanged(EditText editText) {
+                String text = editText.getText().toString();
+                if (searchViewPager != null) {
+                    searchViewPager.onTextChanged(text);
+                }
+                if (!text.isEmpty() || (searchViewPager != null && searchViewPager.dialogsSearchAdapter != null && searchViewPager.dialogsSearchAdapter.hasRecentSearch()) || searchFiltersWasShowed || hasStories) {
+                    searchWas = true;
+                    if (!searchIsShowed) {
+                        showSearch(true, false, true);
+                    }
+                }
+            }
+
+            @Override
+            public boolean canToggleSearch() {
+                return !actionBar.isActionModeShowed() && databaseMigrationHint == null;
+            }
         });
         if (initialDialogsType == DIALOGS_TYPE_ADD_USERS_TO || isArchive() && getDialogsArray(currentAccount, initialDialogsType, folderId, false).isEmpty()) {
             searchItem.setVisibility(View.GONE);
@@ -3248,6 +3312,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         fragmentSearchField.setPadding(dp(4), dp(4), dp(4), dp(4));
         fragmentSearchField.setPivotX(0);
         fragmentSearchField.setPivotY(0);
+        fragmentSearchField.setVisibility(View.GONE);
+
         if (initialDialogsType == DIALOGS_TYPE_DEFAULT) {
             speedItem = menu.addItem(-47, R.drawable.avd_speed);
             AndroidUtilities.removeFromParent(speedItem);
@@ -3275,102 +3341,19 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         });
         fragmentSearchField.editText.addTextChangedListener(fragmentSearchFieldWatcher = new SearchTextWatcher(fragmentSearchField.editText, new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
             @Override
-            public void onSearchExpand() {
-                searching = true;
-                if (switchItem != null) {
-                    switchItem.setVisibility(View.GONE);
-                }
-                createSearchViewPager();
-                if (viewPages[0] != null) {
-                    if (searchString != null) {
-                        viewPages[0].listView.hide();
-                        if (searchViewPager != null) {
-                            searchViewPager.searchListView.show();
-                        }
-                    }
-                    if (!onlySelect) {
-                        if (storyHint != null) {
-                            storyHint.hide();
-                        }
-                        if (storyPremiumHint != null) {
-                            storyPremiumHint.hide();
-                        }
-                    }
-                }
-                if (dialogStoriesCell != null && dialogStoriesCell.getPremiumHint() != null) {
-                    dialogStoriesCell.getPremiumHint().hide();
-                }
-                if (!hasStories) {
-                    setScrollY(0);
-                }
-                updateProxyButton(false, false);
-                actionBar.setBackButtonContentDescription(getString(R.string.AccDescrGoBack));
-                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needCheckSystemBarColors);
-                blur3_InvalidateBlur();
-                if (searchViewPager != null) {
-                    searchViewPager.onShown();
-                }
-                if ((searchViewPager != null && searchViewPager.dialogsSearchAdapter != null && searchViewPager.dialogsSearchAdapter.hasRecentSearch()) || getMessagesController().getTotalDialogsCount() > 10 || searchFiltersWasShowed || hasStories) {
-                    searchWas = true;
-                    if (!searchIsShowed) {
-                        showSearch(true, false, true);
-                    }
-                }
-                fragmentSearchField.setCloseButtonVisible(true);
-                updateFloatingButtonVisibility(true);
-                checkUi_mainTabsVisible();
-            }
+            public void onSearchExpand() {}
 
             @Override
-            public boolean canCollapseSearch() {
-                if (switchItem != null) {
-                    switchItem.setVisibility(View.VISIBLE);
-                }
-                if (searchString != null) {
-                    finishFragment();
-                    return false;
-                }
-                return true;
-            }
+            public boolean canCollapseSearch() { return true; }
 
             @Override
-            public void onSearchCollapse() {
-                if (fragmentSearchField != null) {
-                    fragmentSearchField.clearSearchFiltersWithCallback();
-                }
-
-                searching = false;
-                searchWas = false;
-                if (viewPages[0] != null) {
-                    viewPages[0].listView.setEmptyView(folderId == 0 ? viewPages[0].progressView : null);
-                    showSearch(false, false, true);
-                }
-                updateProxyButton(false, false);
-                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needCheckSystemBarColors, true);
-                fragmentSearchField.setCloseButtonVisible(false);
-                updateFloatingButtonVisibility(true);
-                checkUi_mainTabsVisible();
-                blur3_InvalidateBlur();
-            }
+            public void onSearchCollapse() {}
 
             @Override
-            public void onTextChanged(EditText editText) {
-                String text = editText.getText().toString();
-                if (!text.isEmpty() || (searchViewPager != null && searchViewPager.dialogsSearchAdapter != null && searchViewPager.dialogsSearchAdapter.hasRecentSearch()) || searchFiltersWasShowed || hasStories) {
-                    searchWas = true;
-                    if (!searchIsShowed) {
-                        showSearch(true, false, true);
-                    }
-                }
-                if (searchViewPager != null) {
-                    searchViewPager.onTextChanged(text);
-                }
-            }
+            public void onTextChanged(EditText editText) {}
 
             @Override
-            public boolean canToggleSearch() {
-                return !actionBar.isActionModeShowed() && databaseMigrationHint == null;// && !rightSlidingDialogContainer.hasFragment();
-            }
+            public boolean canToggleSearch() { return true; }
         }));
         fragmentSearchField.setSearchFiltersListener(new FragmentSearchField.SearchFiltersListener() {
             @Override
@@ -3396,7 +3379,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         });
         fragmentSearchFieldWatcher.setDoNotCloseAfterFieldEmpty();
 
-        if (initialDialogsType == DIALOGS_TYPE_DEFAULT) {
+        if (isArchive()) {
             optionsItem = menu.addItem(4, R.drawable.ic_ab_other);
             optionsItem.setOnClickListener(v -> {
                 getContactsController().loadGlobalPrivacySetting();
@@ -3451,6 +3434,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         } else {
             if (searchString != null || folderId != 0) {
                 actionBar.setBackButtonDrawable(backDrawable = new BackDrawable(false));
+            } else {
+                actionBar.setBackButtonDrawable(menuDrawable = new MenuDrawable());
+                menuDrawable.setRoundCap();
+                actionBar.setBackButtonContentDescription(LocaleController.getString("AccDescrOpenMenu", R.string.AccDescrOpenMenu));
             }
             if (folderId != 0) {
                 actionBar.setTitle(getString(R.string.ArchivedChats));
@@ -3822,6 +3809,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     return;
                 }
                 if (id == -1) {
+                    if (actionBar.isSearchFieldVisible()) {
+                        actionBar.closeSearchField(true);
+                        return;
+                    }
                     if (rightSlidingDialogContainer != null && rightSlidingDialogContainer.hasFragment()) {
                         if (actionBar.isActionModeShowed()) {
                             if (searchViewPager != null && searchViewPager.getVisibility() == View.VISIBLE && searchViewPager.actionModeShowing()) {
@@ -4669,10 +4660,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         }
 
-        topBubblesFadeView = new DialogsActivityTopBubblesFadeView(context);
-        topBubblesFadeView.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
-        contentView.addView(topBubblesFadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 100, Gravity.TOP));
-
         searchViewPagerIndex = contentView.getChildCount();
 
         searchTabsAndFiltersLayout = new SearchTabsAndFiltersLayout(getContext());
@@ -4764,12 +4751,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             });
 
             BlurredBackgroundDrawable topPanelLayoutBackground = iBlur3FactoryLiquidGlass.create(topPanelLayout,
-                BlurredBackgroundProviderImpl.topPanel(resourceProvider));
-
-
-            topPanelLayoutBackground.setRadius(dp(24));
-            topPanelLayoutBackground.setPadding(dp(7));
-            topPanelLayout.setPadding(dp(11), dp(21), dp(11), dp(21));
+                    BlurredBackgroundProviderImpl.topPanel(resourceProvider));
+            topPanelLayoutBackground.setPadding(0);
+            topPanelLayoutBackground.setRadius(0);
+            topPanelLayoutBackground.setColorFilter(getThemedColor(Theme.key_telegram_color_dialogsLogo), PorterDuff.Mode.MULTIPLY);
+            topPanelLayout.setPadding(0, dp(14), 0, dp(14));
             topPanelLayout.setBlurredBackground(topPanelLayoutBackground);
 
             fragmentLocationContextViewWrapper = new FrameLayout(context);
@@ -5272,10 +5258,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             animatedStatusView = new AnimatedStatusView(context, 20, 60);
             contentView.addView(animatedStatusView, LayoutHelper.createFrame(20, 20, Gravity.LEFT | Gravity.TOP));
         }
-        if (fragmentSearchField != null) {
-            contentView.addView(fragmentSearchField, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.TOP, 7, -2, 7, 0));
-        }
-
 
         undoViewIndex = contentView.getChildCount();
         undoView[0] = null;
@@ -5374,6 +5356,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
             @Override
             public void openAnimationStarted(boolean open) {
+                if (!isArchive()) {
+                    actionBar.setBackButtonDrawable(menuDrawable = new MenuDrawable());
+                    menuDrawable.setRoundCap();
+                }
+
                 rightFragmentTransitionInProgress = true;
                 rightFragmentTransitionIsOpen = open;
                 contentView.requestLayout();
@@ -6465,7 +6452,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         float totalOffset;
         if (hasStories) {
-            totalOffset = scrollYOffset /* * (1f - searchAnimationProgress) */ +
+            totalOffset = scrollYOffset +
                     storiesHeight * (1f - searchAnimationProgress) +
                     searchTabsHeight * searchAnimationProgress + tabsYOffset;
         } else {
@@ -6480,35 +6467,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         float searchOffset = dp(4) * searchVisibility;
 
-
-        float filtersTabHeight = 0;
-        float filtersTabVisibility = 0;
-
-        float topPanelsHeight = 0;
-        float topPanelsVisibility = 0;
-        float fadeViewT = totalOffset;
-
         if (filterTabsView != null) {
             filterTabsView.setTranslationY(totalOffset - searchOffset);
-            filtersTabVisibility = filterTabsView.getAlpha();
-            filtersTabHeight = dp(36 + 7) * filtersTabVisibility;
+            float filtersTabVisibility = filterTabsView.getAlpha();
+            float filtersTabHeight = dp(36 + 7) * filtersTabVisibility;
             totalOffset += filtersTabHeight;
         }
 
         if (topPanelLayout != null) {
             topPanelLayout.setTranslationY(lerp(
-                totalOffset - searchOffset,
-                -dp(3) - (searchTabsView == null ? dp(44) : 0),
-                animatorSearchVisible.getFloatValue()));
-            topPanelsVisibility = topPanelLayout.getMetadata().getTotalVisibility();
-            topPanelsHeight = topPanelLayout.getAnimatedHeightWithPadding(0);
-        }
-
-        if (topBubblesFadeView != null) {
-            topBubblesFadeView.setTranslationY(fadeViewT - searchOffset);
-            final float s = lerp(dp(7), dp(50), Math.min(topPanelsVisibility, filtersTabVisibility));
-            topBubblesFadeView.setPosition(s, Math.min(dp(40), topPanelsHeight + filtersTabHeight - s));
-            topBubblesFadeView.setAlpha(Math.max(filtersTabVisibility, topPanelsVisibility));
+                    totalOffset - searchOffset,
+                    searchTabsHeight,
+                    animatorSearchVisible.getFloatValue()));
         }
     }
 
@@ -7183,6 +7153,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             return false;
         } else if (animatorSearchVisible.getValue()) {
             if (invoked) {
+                if (actionBar != null && actionBar.isSearchFieldVisible()) {
+                    actionBar.closeSearchField();
+                }
                 fragmentSearchField.editText.getText().clear();
                 fragmentSearchFieldWatcher.toggleSearch(false);
                 fragmentSearchField.editText.clearFocus();
@@ -8813,7 +8786,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private void hideActionMode(boolean animateCheck) {
         actionBar.hideActionMode();
         selectedDialogs.clear();
-        if (backDrawable != null) {
+        if (menuDrawable != null) {
+            actionBar.setBackButtonContentDescription(LocaleController.getString("AccDescrOpenMenu", R.string.AccDescrOpenMenu));
+        }
+        if (menuDrawable != null) {
+            menuDrawable.setRotation(0, true);
+        } else if (backDrawable != null) {
             backDrawable.setRotation(0, true);
         }
         if (filterTabsView != null) {
@@ -8845,7 +8823,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
             }
             checkUi_searchFieldVisibility();
-            checkUi_itemBackButtonVisibility();
             if (fragmentView != null) {
                 fragmentView.invalidate();
             }
@@ -9783,6 +9760,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             } else {
                 createActionMode(null);
             }
+            if (menuDrawable != null) {
+                actionBar.setBackButtonContentDescription(LocaleController.getString("AccDescrGoBack", R.string.AccDescrGoBack));
+            }
             AndroidUtilities.hideKeyboard(fragmentView.findFocus());
             actionBar.setActionModeOverrideColor(getThemedColor(Theme.key_windowBackgroundWhite));
             actionBar.showActionMode();
@@ -9837,7 +9817,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     fragmentView.invalidate();
                 }
                 checkUi_searchFieldVisibility();
-                checkUi_itemBackButtonVisibility();
             });
             actionBarColorAnimator.addListener(new AnimatorListenerAdapter() {
                 @Override
@@ -9864,7 +9843,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (filterTabsView != null) {
                 filterTabsView.animateColorsTo(Theme.key_profile_tabSelectedLine, Theme.key_profile_tabSelectedText, Theme.key_profile_tabText, Theme.key_profile_tabSelector, Theme.key_actionBarActionModeDefault);
             }
-            if (backDrawable != null) {
+            if (menuDrawable != null) {
+                menuDrawable.setRotateToBack(false);
+                menuDrawable.setRotation(1, true);
+            } else if (backDrawable != null) {
                 backDrawable.setRotation(1, true);
             }
         }
@@ -11586,9 +11568,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (topPanelLayout != null) {
                 topPanelLayout.updateColors();
             }
-            if (topBubblesFadeView != null) {
-                topBubblesFadeView.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
-            }
             if (fragmentContextView != null) {
                 fragmentContextView.updateColors();
             }
@@ -13120,121 +13099,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         io.setColors(getThemedColor(Theme.key_actionBarDefaultTitle), getThemedColor(Theme.key_actionBarDefaultTitle));
         io.setDimAlpha(0x08);
 
-        final Activity activity = getParentActivity();
-        final LaunchActivity launchActivity;
-        if (activity instanceof LaunchActivity) {
-            launchActivity = (LaunchActivity) activity;
-        } else {
-            launchActivity = null;
-        }
-
-        if (!isArchive()) {
-            final boolean isCurrentThemeDark;
-            if (resourceProvider != null) {
-                isCurrentThemeDark = resourceProvider.isDark();
-            } else {
-                isCurrentThemeDark = Theme.isCurrentThemeDark();
-            }
-            io.add(isCurrentThemeDark ? R.drawable.menu_day_mode_24 : R.drawable.menu_night_mode_24,
-                    getString(isCurrentThemeDark ? R.string.SwitchThemeToDay : R.string.SwitchThemeToNight), () -> {
-                if (switchingTheme) {
-                    return;
-                }
-                switchingTheme = true;
-                SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE);
-                String dayThemeName = preferences.getString("lastDayTheme", "Blue");
-                if (Theme.getTheme(dayThemeName) == null || Theme.getTheme(dayThemeName).isDark()) {
-                    dayThemeName = "Blue";
-                }
-                String nightThemeName = preferences.getString("lastDarkTheme", "Dark Blue");
-                if (Theme.getTheme(nightThemeName) == null || !Theme.getTheme(nightThemeName).isDark()) {
-                    nightThemeName = "Dark Blue";
-                }
-                Theme.ThemeInfo themeInfo = Theme.getActiveTheme();
-                if (dayThemeName.equals(nightThemeName)) {
-                    if (themeInfo.isDark() || dayThemeName.equals("Dark Blue") || dayThemeName.equals("Night")) {
-                        dayThemeName = "Blue";
-                    } else {
-                        nightThemeName = "Dark Blue";
-                    }
-                }
-
-                boolean toDark;
-                if (toDark = dayThemeName.equals(themeInfo.getKey())) {
-                    themeInfo = Theme.getTheme(nightThemeName);
-                } else {
-                    themeInfo = Theme.getTheme(dayThemeName);
-                }
-                switchTheme(themeInfo, toDark);
-                Theme.turnOffAutoNight(BulletinFactory.of(this), () -> {
-                    presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_NIGHT));
-                });
-            });
-            io.addGap();
-            io.add(R.drawable.outline_groups_24, getString(R.string.NewGroup), () -> {
-                Bundle args = new Bundle();
-                presentFragment(new GroupCreateActivity(args));
-            });
-            io.add(R.drawable.outline_saved_24, getString(R.string.SavedMessages), () -> {
-                Bundle args = new Bundle();
-                args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
-                presentFragment(new ChatActivity(args));
-            });
-            if (ApplicationLoader.applicationLoaderInstance != null) {
-                ApplicationLoader.applicationLoaderInstance.addItemOptions(io);
-            }
-            TLRPC.TL_attachMenuBots menuBots = MediaDataController.getInstance(UserConfig.selectedAccount).getAttachMenuBots();
-            if (launchActivity != null && menuBots != null && menuBots.bots != null && !menuBots.bots.isEmpty()) {
-                for (TLRPC.TL_attachMenuBot attachMenuBot : menuBots.bots) {
-                    if (attachMenuBot.show_in_side_menu) {
-                        io.addBot(attachMenuBot, () -> {
-                            if (attachMenuBot.inactive || attachMenuBot.side_menu_disclaimer_needed) {
-                                WebAppDisclaimerAlert.show(getContext(), (allowSendMessage) -> {
-                                    TLRPC.TL_messages_toggleBotInAttachMenu botRequest = new TLRPC.TL_messages_toggleBotInAttachMenu();
-                                    botRequest.bot = MessagesController.getInstance(currentAccount).getInputUser(attachMenuBot.bot_id);
-                                    botRequest.enabled = true;
-                                    botRequest.write_allowed = true;
-                                    ConnectionsManager.getInstance(currentAccount).sendRequest(botRequest, (response2, error2) -> AndroidUtilities.runOnUIThread(() -> {
-                                        attachMenuBot.inactive = attachMenuBot.side_menu_disclaimer_needed = false;
-                                        LaunchActivity.showAttachMenuBot(launchActivity, currentAccount, attachMenuBot, null, true);
-                                        MediaDataController.getInstance(currentAccount).updateAttachMenuBotsInCache();
-                                    }), ConnectionsManager.RequestFlagInvokeAfter | ConnectionsManager.RequestFlagFailOnServerErrors);
-                                }, null, null);
-                            } else {
-                                LaunchActivity.showAttachMenuBot(launchActivity, currentAccount, attachMenuBot, null, true);
-                            }
-                        }, () -> BotWebViewSheet.deleteBot(currentAccount, attachMenuBot.bot_id, null));
-                    }
-                }
-            }
-            if (getUserConfig().showCallsTab) {
-                io.add(R.drawable.msg_settings_old, getString(R.string.Settings), () -> {
-                    presentFragment(new SettingsActivity());
-                });
-            }
-
-            if (proxyMenuSubItem != null) {
-                proxyMenuSubItem.setOnClickListener(v -> {
-                    io.dismiss();
-                    presentFragment(new ProxyListActivity());
-                });
-
-                final SharedPreferences preferences = ApplicationLoader.applicationContext
-                        .getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
-
-                final String proxyAddress = preferences.getString("proxy_ip", "");
-                final boolean proxyEnabled = preferences.getBoolean("proxy_enabled", false);
-                final boolean proxyVisible = proxyEnabled && !TextUtils.isEmpty(proxyAddress)
-                        || getMessagesController().blockedCountry && !SharedConfig.proxyList.isEmpty();
-
-                if (proxyVisible) {
-                    io.addGap();
-                    io.add(proxyMenuSubItem);
-                }
-            }
-        } else {
+        if (isArchive()) {
             io.add(R.drawable.msg_customize, getString(R.string.ArchiveSettings), () -> presentFragment(new ArchiveSettingsActivity()));
-            io.add(R.drawable.msg_help, getString(R.string.HowDoesItWork), this::showArchiveHelp);
         }
 
         io.show();
@@ -13465,25 +13331,36 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             return;
         }
 
-        final int maxScrollWithoutSearch = getMaxScrollYOffsetWithoutSearch();
-        final float alphaByScrollOffset = 1f - MathUtils.clamp((-scrollYOffset - maxScrollWithoutSearch) / dp(SEARCH_FIELD_HEIGHT), 0, 1);
-
         final float actionModeVisible = Math.max(progressToActionMode, animatorActionModeVisible.getFloatValue());
         final float searchFieldVisible = animatorSearchVisible.getFloatValue();
 
         final float factor0 = isSupportSearch() ? 1 : 0;
         final float factor1 = (1f - actionModeVisible) * (1f - animatorDoneButtonVisible.getFloatValue());
-        final float factor2 = Math.max(searchFieldVisible, alphaByScrollOffset * (1f - getRightSlidingProgress()));
+        final float factor2 = searchFieldVisible;
 
-        final float alpha = factor0 * factor1 * factor2;
+        float alpha = factor0 * factor1 * factor2;
+
+        if (alpha < 0.02f) {
+            alpha = 0f;
+        }
 
         fragmentSearchField.setAlpha(alpha);
-        fragmentSearchField.setVisibility(alpha > 0 ? View.VISIBLE : View.GONE);
-        animatorSearchButtonVisible.setValue(alpha <= 0.01f, true);
+        if (alpha <= 0f && fragmentSearchField.getVisibility() == View.VISIBLE) {
+            fragmentSearchField.editText.clearFocus();
+        }
+        if (fragmentSearchField != null) {
+            fragmentSearchField.setVisibility(View.GONE);
+        }
+        animatorSearchButtonVisible.setValue(alpha == 0, true);
     }
 
     private void checkUi_searchFieldStyle() {
-        fragmentSearchField.setBlurredBackgroundVisibility(animatorSearchVisible.getFloatValue());
+        if (fragmentSearchField == null) return;
+        float blurVisibility = animatorSearchVisible.getFloatValue();
+        if (blurVisibility < 0.02f) {
+            blurVisibility = 0f;
+        }
+        fragmentSearchField.setBlurredBackgroundVisibility(blurVisibility);
     }
 
     private void checkUi_searchFieldHint() {
@@ -13495,32 +13372,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void checkUi_menuItems() {
-        checkUi_itemBackButtonVisibility();
-        checkUi_itemOptionsVisibility();
         checkUi_itemDownloadsVisibility();
         checkUi_itemSpeedVisibility();
         checkUi_itemPasscodeVisibility();
         checkUi_itemSearchVisibility();
-    }
-
-    private void checkUi_itemBackButtonVisibility() {
-        if (actionBar == null) {
-            return;
-        }
-
-        final float factor1 = 1f - animatorSearchVisible.getFloatValue();
-        final float factor2 = 1f - getRightSlidingProgress();
-        final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
-        final float factor = Math.max(progressToActionMode, factor1 * factor2 * factor3);
-        FragmentFloatingButton.setAnimatedVisibility(actionBar.getBackButton(), factor);
-    }
-
-    private void checkUi_itemOptionsVisibility() {
-        final float factor1 = 1f - animatorSearchVisible.getFloatValue();
-        final float factor2 = 1f - getRightSlidingProgress();
-        final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
-        final float factor = factor1 * factor2 * factor3;
-        FragmentFloatingButton.setAnimatedVisibility(optionsItem, factor);
     }
 
     private void checkUi_itemPasscodeVisibility() {
