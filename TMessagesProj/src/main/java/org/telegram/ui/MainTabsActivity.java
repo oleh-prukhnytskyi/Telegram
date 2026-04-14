@@ -322,7 +322,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         updateLayoutWrapper = new UpdateLayoutWrapper(context);
         contentView.addView(updateLayoutWrapper, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
 
-        updateLayout = ApplicationLoader.applicationLoaderInstance.takeUpdateLayout(getParentActivity(), updateLayoutWrapper);
+        updateLayout = ApplicationLoader.applicationLoaderInstance.takeUpdateLayout(getParentActivity(), null, updateLayoutWrapper);
         if (updateLayout != null) {
             updateLayout.updateAppUpdateViews(currentAccount, false);
         }

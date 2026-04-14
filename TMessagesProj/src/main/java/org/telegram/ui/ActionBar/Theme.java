@@ -68,6 +68,7 @@ import android.util.SparseArray;
 import android.util.SparseIntArray;
 import android.util.StateSet;
 import android.view.View;
+import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -85,6 +86,7 @@ import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.LiteMode;
+import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessageObject;
@@ -10568,6 +10570,29 @@ public class Theme {
                         getString("Settings", R.string.Settings),
                         Bulletin.DURATION_PROLONG,
                         () -> fragment.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_NIGHT))
+                    ).show();
+                } catch (Exception e) {
+                    FileLog.e(e);
+                }
+            }
+            selectedAutoNightType = AUTO_NIGHT_TYPE_NONE;
+            saveAutoNightThemeConfig();
+            cancelAutoNightThemeCallbacks();
+        }
+    }
+
+    public static void turnOffAutoNight(FrameLayout container, Runnable openSettings) {
+        if (selectedAutoNightType != AUTO_NIGHT_TYPE_NONE) {
+            if (container != null && openSettings != null) {
+                try {
+                    BulletinFactory.of(container, null).createSimpleBulletin(
+                            R.raw.auto_night_off,
+                            selectedAutoNightType == AUTO_NIGHT_TYPE_SYSTEM ?
+                                    LocaleController.getString("AutoNightSystemModeOff", R.string.AutoNightSystemModeOff) :
+                                    LocaleController.getString("AutoNightModeOff", R.string.AutoNightModeOff),
+                            LocaleController.getString("Settings", R.string.Settings),
+                            Bulletin.DURATION_PROLONG,
+                            openSettings
                     ).show();
                 } catch (Exception e) {
                     FileLog.e(e);

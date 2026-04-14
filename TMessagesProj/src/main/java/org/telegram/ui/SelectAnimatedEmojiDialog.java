@@ -3574,6 +3574,10 @@ public class SelectAnimatedEmojiDialog extends FrameLayout implements Notificati
 
     }
 
+    protected void onEmojiSelected(View view, Long documentId, TLRPC.Document document, Integer until) {
+
+    }
+
     public void preload(int type, int account) {
         if (MediaDataController.getInstance(account) == null) {
             return;

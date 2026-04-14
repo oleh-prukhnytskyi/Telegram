@@ -945,6 +945,10 @@ public abstract class BaseFragment {
 
     }
 
+    public void setProgressToDrawerOpened(float v) {
+
+    }
+
     public INavigationLayout[] showAsSheet(BaseFragment fragment) {
         return showAsSheet(fragment, null);
     }

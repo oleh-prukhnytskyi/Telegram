@@ -1070,55 +1070,6 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             }
         }
 
-        if (drawerLayoutContainer != null && !isLayersLayout && (child == containerView && (!containerView.isSupportEdgeToEdge || drawNavbar)) && lastWindowInsetsCompat != null) {
-            BaseFragment fragment = getLastFragment();
-            if (fragment != null && !fragment.inPreviewMode) {
-                final Paint p = drawerLayoutContainer.getInternalNavbarPaint();
-                final int oldAlpha = p.getAlpha();
-                p.setAlpha((int) (child.getAlpha() * 255));
-                final float x = Math.max(child.getTranslationX(), translationX);
-                canvas.drawRect(x, getMeasuredHeight() - navigationBarInsetHeight,
-                    x + child.getMeasuredWidth(), getMeasuredHeight(), p);
-                p.setAlpha(oldAlpha);
-            }
-        }
-
-        if (drawerLayoutContainer != null && !isLayersLayout && (child == containerViewBack && !containerViewBack.isSupportEdgeToEdge) && lastWindowInsetsCompat != null) {
-            float offset = 0;
-            float alpha = 1;
-
-            BaseFragment fragment = getLastFragment();
-            if (fragment != null && !fragment.isSupportEdgeToEdge() && !fragment.inPreviewMode) {
-                final Paint p = drawerLayoutContainer.getInternalNavbarPaint();
-                final int oldAlpha = p.getAlpha();
-                p.setAlpha((int) (Math.min(alpha, child.getAlpha()) * 255));
-                canvas.drawRect(
-                    Math.max(child.getTranslationX(), translationX + offset),
-                    getMeasuredHeight() - navigationBarInsetHeight,
-                    getMeasuredWidth(), getMeasuredHeight(),
-                    p
-                );
-                p.setAlpha(oldAlpha);
-            }
-        }
-
-        if (drawerLayoutContainer != null && !isLayersLayout && child == sheetContainer && sheetFragment != null) {
-            final float hasSheets = hasSheetsAnimator.set(sheetFragment.hasSheet());
-            if (hasSheets > 0) {
-                Paint paint = drawerLayoutContainer.getInternalNavbarPaint();
-                final int oldAlpha = paint.getAlpha();
-                paint.setAlpha((int) (hasSheets * 255));
-                canvas.drawRect(
-                    translationX,
-                    getMeasuredHeight() - navigationBarInsetHeight,
-                    getMeasuredWidth(),
-                    getMeasuredHeight(),
-                    paint
-                );
-                paint.setAlpha(oldAlpha);
-            }
-        }
-
         if (translationX != 0 || overrideWidthOffset != -1) {
             int widthOffset = overrideWidthOffset != -1 ? overrideWidthOffset : width - translationX;
             if (child == containerView) {
@@ -3387,10 +3338,6 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         if (currentNavigationBarColor != color) {
             currentNavigationBarColor = color;
             invalidate();
-        }
-
-        if (drawerLayoutContainer != null) {
-            drawerLayoutContainer.setInternalNavigationBarColor(color);
         }
         if (bottomSheetTabs != null) {
             bottomSheetTabs.setNavigationBarColor(color, !(startedTracking || animationInProgress));

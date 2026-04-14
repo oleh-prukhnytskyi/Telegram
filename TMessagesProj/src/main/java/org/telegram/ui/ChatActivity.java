@@ -18322,7 +18322,7 @@ public class ChatActivity extends BaseFragment implements
             invalidateMessagesVisiblePart();
             updateTextureViewPosition(false, false);
 
-            if (getParentActivity() instanceof LaunchActivity && !((LaunchActivity) getParentActivity()).drawerLayoutContainer.allowDrawContent) {
+            if (getParentActivity() instanceof LaunchActivity) {
                 updateChatListViewTopPadding();
             }
 
