@@ -502,8 +502,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private HintView2 storyPremiumHint;
     private boolean canShowStoryHint;
     private boolean storyHintShown;
-    private FragmentFloatingButton floatingButton3;
-    private FragmentFloatingButton floatingButtonStories;
     private ChatAvatarContainer avatarContainer;
     private int undoViewIndex;
     private UndoView[] undoView = new UndoView[2];
@@ -578,9 +576,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private ActionBarMenuSubItem readItem;
     @Nullable
     private ActionBarMenuSubItem blockItem;
-
-    private float additionalFloatingTranslation;
-    private float floatingButtonPanOffset;
 
     private AnimatorSet searchAnimator;
     private float searchAnimationProgress;
@@ -1289,7 +1284,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 searchViewPager.setKeyboardHeight(keyboardSize);
             }
             notifyHeightChanged();
-            updateFloatingButtonOffset();
             updateContextViewPosition();
         }
 
@@ -3209,7 +3203,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     fragmentSearchFieldWatcher.toggleSearch(true);
                 }
 
-                updateFloatingButtonVisibility(true);
                 checkUi_mainTabsVisible();
 
                 if (menuDrawable != null) {
@@ -3249,7 +3242,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
                 updateProxyButton(false, false);
 
-                updateFloatingButtonVisibility(true);
                 checkUi_mainTabsVisible();
 
                 if (menuDrawable != null) {
@@ -4705,36 +4697,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         });
         searchTabsAndFiltersLayout.addView(filtersView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP));
 
-        floatingButtonStories = new FragmentFloatingButton(context, resourceProvider, true);
-        floatingButtonStories.setImageResource(R.drawable.outline_fab_story_24);
-        floatingButtonStories.setOnClickListener(v -> openStoriesRecorder());
-        contentView.addView(floatingButtonStories, FragmentFloatingButton.createSubButtonLayoutParams());
-
-        floatingButton3 = new FragmentFloatingButton(context, resourceProvider);
-        contentView.addView(floatingButton3, FragmentFloatingButton.createDefaultLayoutParams());
-        floatingButton3.setOnClickListener(v -> {
-            if (parentLayout != null && parentLayout.isInPreviewMode()) {
-                finishPreviewFragment();
-                return;
-            }
-            if (initialDialogsType == DIALOGS_TYPE_WIDGET) {
-                if (delegate == null || selectedDialogs.isEmpty()) {
-                    return;
-                }
-                ArrayList<MessagesStorage.TopicKey> topicKeys = new ArrayList<>();
-                for (int i = 0; i < selectedDialogs.size(); i++) {
-                    topicKeys.add(MessagesStorage.TopicKey.of(selectedDialogs.get(i), 0));
-                }
-                delegate.didSelectDialogs(DialogsActivity.this, topicKeys, null, false, notify, scheduleDate, scheduleRepeatPeriod, null);
-            } else {
-                if (MessagesController.getInstance(currentAccount).isFrozen()) {
-                    AccountFrozenAlert.show(currentAccount);
-                    return;
-                }
-                openWriteContacts();
-            }
-        });
-
         if (!isArchive() && initialDialogsType == DIALOGS_TYPE_DEFAULT) {
             if (MessagesController.getInstance(currentAccount).getMainSettings().getBoolean("storyhint", true)) {
                 storyHint = new HintView2(context, HintView2.DIRECTION_RIGHT)
@@ -5332,7 +5294,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             avatarContainer.setOccupyStatusBar(false);
             avatarContainer.setLeftPadding(dp(10));
             actionBar.addView(avatarContainer, 0, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT, 0, 0, 40, 0));
-            floatingButton3.imageView.setVisibility(View.INVISIBLE);
             actionBar.setOccupyStatusBar(false);
             actionBar.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
             if (fragmentContextViewWrapper != null) {
@@ -5549,8 +5510,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         updateStoriesVisibility(false);
-
-        updateFloatingButtonVisibility(false);
 
         checkUi_searchFiltersVisibility();
         checkUi_menuItems();
@@ -7070,8 +7029,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 if (undoView[0] != null && undoView[0].getVisibility() == View.VISIBLE) {
                     return;
                 }
-                additionalFloatingTranslation = Math.max(0, offset - navigationBarHeight - additionFloatingButtonOffset);
-                updateFloatingButtonOffset();
             }
 
             @Override
@@ -7310,7 +7267,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             actionBar.removeView(avatarContainer);
             avatarContainer = null;
             updateFilterTabs(false, false);
-            floatingButton3.imageView.setVisibility(View.VISIBLE);
             if (topPanelLayout != null) {
                 if (fragmentContextViewWrapper != null) {
                     topPanelLayout.addView(fragmentContextViewWrapper);
@@ -7328,7 +7284,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         }
 
-        updateFloatingButtonVisibility(true);
         updateDialogsHint();
     }
 
@@ -8666,54 +8621,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         return false;
     }
 
-    private void updateFloatingButtonVisibility(boolean animated) {
-        final boolean isVisible = !(onlySelect && initialDialogsType != 10 || folderId != 0 || inPreviewMode || (searching && !onlySelect) || floatingButtonHidden);
-
-        if (floatingButton3 != null) {
-            floatingButton3.setButtonVisible(isVisible, animated);
-        }
-        if (floatingButtonStories != null) {
-            floatingButtonStories.setButtonVisible(isVisible, animated);
-        }
-    }
-
-    private void updateFloatingButtonOffset() {
-        final float top = -navigationBarHeight - additionFloatingButtonOffset - additionalFloatingTranslation;
-        final float baseTranslationY = top
-            - floatingButtonPanOffset;
-
-        if (floatingButton3 != null) {
-            floatingButton3.setTranslationY(baseTranslationY);
-        }
-        if (floatingButtonStories != null) {
-            floatingButtonStories.setTranslationY(baseTranslationY - dp(52));
-            if (storyHint != null) {
-                storyHint.setTranslationY(baseTranslationY - dp(52));
-            }
-        }
-    }
-
     public boolean storiesEnabled = true;
     private void updateStoriesPosting() {
         final boolean storiesEnabled = getMessagesController().storiesEnabled();
         if (this.storiesEnabled != storiesEnabled) {
-            updateFloatingButtonOffset();
             if (!this.storiesEnabled && storiesEnabled && storyHint != null) {
                 storyHint.show();
             }
             this.storiesEnabled = storiesEnabled;
-        }
-
-        if (floatingButton3 == null) {
-            return;
-        }
-
-        if (initialDialogsType == DIALOGS_TYPE_WIDGET) {
-            floatingButton3.setImageResource(R.drawable.floating_check);
-            floatingButton3.setContentDescription(LocaleController.getString(R.string.Done));
-        } else {
-            floatingButton3.setImageResource(R.drawable.filled_fab_compose_32);
-            floatingButton3.setContentDescription(LocaleController.getString(R.string.NewMessageTitle));
         }
     }
 
@@ -9943,10 +9858,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 @Override
                 public void setTranslationY(float translationY) {
                     super.setTranslationY(translationY);
-                    if (this == undoView[0] && (undoView[1] == null || undoView[1].getVisibility() != VISIBLE)) {
-                        additionalFloatingTranslation = Math.max(0, getMeasuredHeight() + dp(8) - translationY);
-                        updateFloatingButtonOffset();
-                    }
                 }
 
                 @Override
@@ -10292,8 +10203,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     public void setPanTranslationOffset(float y) {
-        floatingButtonPanOffset = y;
-        updateFloatingButtonOffset();
     }
 
     @SuppressWarnings("unchecked")
@@ -10382,10 +10291,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 return;
             }
             boolean wasVisible = false;
-            if (floatingButton3 != null) {
-                wasVisible = floatingButton3.getProgressVisible();
-                floatingButton3.setProgressVisible(false, true);
-            }
             for (ViewPage page : viewPages) {
                 page.dialogsAdapter.setForceUpdatingContacts(false);
             }
@@ -10513,9 +10418,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             updateDialogsHint();
             checkEmailConfig();
         } else if (id == NotificationCenter.forceImportContactsStart) {
-            if (floatingButton3 != null) {
-                floatingButton3.setProgressVisible(true, true);
-            }
             if (viewPages != null) {
                 for (ViewPage page : viewPages) {
                     page.dialogsAdapter.setForceShowEmptyCell(false);
@@ -10927,7 +10829,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         floatingButtonHidden = hide;
-        updateFloatingButtonVisibility(true);
 
         if (hide) {
             if (storyHint != null) {
@@ -11611,12 +11512,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     blurredView.setForeground(new ColorDrawable(ColorUtils.setAlphaComponent(getThemedColor(Theme.key_windowBackgroundWhite), 100)));
                 }
-            }
-            if (floatingButton3 != null) {
-                floatingButton3.updateColors();
-            }
-            if (floatingButtonStories != null) {
-                floatingButtonStories.updateColors();
             }
 
             iBlur3SourceColor.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
@@ -13213,8 +13108,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         dialogsActivityStatusLayout.setPadding(0, statusBarHeight, 0, 0);
-
-        updateFloatingButtonOffset();
 
         ViewGroup.MarginLayoutParams lp;
         for (UndoView undoView : undoView) {

@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Adapters;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
@@ -36,6 +37,7 @@ import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.SideMenultItemAnimator;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.SettingsActivity;
+import org.telegram.ui.Stories.recorder.StoryRecorder;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -43,6 +45,7 @@ import java.util.Collections;
 public class DrawerLayoutAdapter extends RecyclerListView.SelectionAdapter {
 
     private Context mContext;
+    private Activity mActivity;
     private DrawerLayoutContainer mDrawerLayoutContainer;
     private ArrayList<Item> items = new ArrayList<>(11);
     private ArrayList<Integer> accountNumbers = new ArrayList<>();
@@ -51,12 +54,13 @@ public class DrawerLayoutAdapter extends RecyclerListView.SelectionAdapter {
     private SideMenultItemAnimator itemAnimator;
     private boolean hasGps;
 
-    public DrawerLayoutAdapter(Context context, SideMenultItemAnimator animator, DrawerLayoutContainer drawerLayoutContainer) {
+    public DrawerLayoutAdapter(Activity activity, Context context, SideMenultItemAnimator animator, DrawerLayoutContainer drawerLayoutContainer) {
         mContext = context;
+        mActivity = activity;
         mDrawerLayoutContainer = drawerLayoutContainer;
         itemAnimator = animator;
         accountsShown = UserConfig.getActivatedAccountsCount() > 1 && MessagesController.getGlobalMainSettings().getBoolean("accountsShown", true);
-        Theme.createCommonDialogResources(context);
+        Theme.createCommonDialogResources(mContext);
         resetItems();
         try {
             hasGps = ApplicationLoader.applicationContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LOCATION_GPS);
@@ -261,6 +265,7 @@ public class DrawerLayoutAdapter extends RecyclerListView.SelectionAdapter {
         int newSecretIcon;
         int newChannelIcon;
         int contactsIcon;
+        int storyIcon = R.drawable.outline_fab_story_24;
         int callsIcon;
         int savedIcon;
         int settingsIcon;
@@ -347,6 +352,9 @@ public class DrawerLayoutAdapter extends RecyclerListView.SelectionAdapter {
         //items.add(new Item(3, LocaleController.getString("NewSecretChat", R.string.NewSecretChat), newSecretIcon));
         //items.add(new Item(4, LocaleController.getString("NewChannel", R.string.NewChannel), newChannelIcon));
         items.add(new Item(6, LocaleController.getString("Contacts", R.string.Contacts), contactsIcon));
+        items.add(new Item(999, LocaleController.getString("Story", R.string.Story), storyIcon).onClick(v -> {
+            StoryRecorder.getInstance(mActivity, UserConfig.selectedAccount).open(null, true);
+        }));
 //        items.add(new Item(10, LocaleController.getString("Calls", R.string.Calls), callsIcon));
 //        if (hasGps) {
 //            items.add(new Item(12, LocaleController.getString("PeopleNearby", R.string.PeopleNearby), peopleNearbyIcon));

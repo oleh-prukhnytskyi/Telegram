@@ -169,11 +169,9 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
     private long lastUpdate;
 
     ValueAnimator cancelPressedAnimation;
-    FrameLayout premiumLockContainer;
     FrameLayout customReactionsContainer;
 
     private List<ReactionsLayoutInBubble.VisibleReaction> visibleReactionsList = new ArrayList<>(20);
-    private List<TLRPC.TL_availableReaction> premiumLockedReactions = new ArrayList<>(10);
     public List<ReactionsLayoutInBubble.VisibleReaction> allReactionsList = new ArrayList<>(20);
 
     private LinearLayoutManager linearLayoutManager;
@@ -540,7 +538,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
     }
 
     private boolean showUnlockPremiumButton() {
-        return !premiumLockedReactions.isEmpty() && !MessagesController.getInstance(currentAccount).premiumFeaturesBlocked();
+        return false;
     }
 
     private void showUnlockPremium(float x, float y) {
@@ -756,20 +754,6 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
                         view.resetAnimation();
                     }
                 } else {
-                    if (child == premiumLockContainer) {
-                        if (child.getX() + child.getMeasuredWidth() / 2f > 0 && child.getX() + child.getMeasuredWidth() / 2f < recyclerListView.getWidth()) {
-                            if (!lastVisibleViewsTmp.contains(child)) {
-                                if (transitionProgress != 1f) {
-                                    premiumLockIconView.resetAnimation();
-                                }
-                                premiumLockIconView.play(delay);
-                                delay += 30;
-                            }
-                            lastVisibleViews.add(child);
-                        } else {
-                            premiumLockIconView.resetAnimation();
-                        }
-                    }
                     if (child == customReactionsContainer) {
                         if (child.getX() + child.getMeasuredWidth() / 2f > 0 && child.getX() + child.getMeasuredWidth() / 2f < recyclerListView.getWidth()) {
                             if (!lastVisibleViewsTmp.contains(child)) {
@@ -1410,20 +1394,6 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
     }
 
     private void checkPremiumReactions(List<TLRPC.TL_availableReaction> reactions) {
-        premiumLockedReactions.clear();
-        if (UserConfig.getInstance(currentAccount).isPremium()) {
-            return;
-        }
-        try {
-            for (int i = 0; i < reactions.size(); i++) {
-                if (reactions.get(i).premium) {
-                    premiumLockedReactions.add(reactions.remove(i));
-                    i--;
-                }
-            }
-        } catch (Exception e) {
-            return;
-        }
     }
 
     public void startEnterAnimation(boolean animatePopup) {
@@ -2493,22 +2463,6 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
                 case VIEW_TYPE_REACTION:
                 case VIEW_TYPE_CUSTOM_REACTION:
                     view = new ReactionHolderView(getContext(), true);
-                    break;
-                case VIEW_TYPE_PREMIUM_BUTTON:
-                    premiumLockContainer = new FrameLayout(getContext());
-                    premiumLockIconView = new PremiumLockIconView(getContext(), PremiumLockIconView.TYPE_REACTIONS);
-                    premiumLockIconView.setColor(ColorUtils.blendARGB(Theme.getColor(Theme.key_actionBarDefaultSubmenuItemIcon), Theme.getColor(Theme.key_dialogBackground), 0.7f));
-                    premiumLockIconView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_dialogBackground), PorterDuff.Mode.MULTIPLY));
-                    premiumLockIconView.setScaleX(0f);
-                    premiumLockIconView.setScaleY(0f);
-                    premiumLockIconView.setPadding(dp(1), dp(1), dp(1), dp(1));
-                    premiumLockContainer.addView(premiumLockIconView, LayoutHelper.createFrame(26, 26, Gravity.CENTER));
-                    premiumLockIconView.setOnClickListener(v -> {
-                        int[] position = new int[2];
-                        v.getLocationOnScreen(position);
-                        showUnlockPremium(position[0] + v.getMeasuredWidth() / 2f, position[1] + v.getMeasuredHeight() / 2f);
-                    });
-                    view = premiumLockContainer;
                     break;
                 case VIEW_TYPE_CUSTOM_EMOJI_BUTTON:
                     customReactionsContainer = new CustomReactionsContainer(getContext());

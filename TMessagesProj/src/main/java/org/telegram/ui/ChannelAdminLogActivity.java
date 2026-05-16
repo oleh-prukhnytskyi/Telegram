@@ -938,12 +938,6 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
 //                    invalidateMessagesVisiblePart();
                     chatListView.invalidate();
 //                    updateBulletinLayout();
-                    if (AndroidUtilities.isTablet() && getParentActivity() instanceof LaunchActivity) {
-                        BaseFragment mainFragment = ((LaunchActivity)getParentActivity()).getActionBarLayout().getLastFragment();
-                        if (mainFragment instanceof DialogsActivity) {
-                            ((DialogsActivity)mainFragment).setPanTranslationOffset(y);
-                        }
-                    }
                 }
 
                 @Override

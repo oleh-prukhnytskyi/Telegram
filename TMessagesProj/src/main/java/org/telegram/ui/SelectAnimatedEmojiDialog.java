@@ -3791,7 +3791,14 @@ public class SelectAnimatedEmojiDialog extends FrameLayout implements Notificati
         if (recentReactionsToSet != null) {
             topReactionsStartRow = totalCount;
             ArrayList<ReactionsLayoutInBubble.VisibleReaction> stickers = null;
-            ArrayList<ReactionsLayoutInBubble.VisibleReaction> tmp = new ArrayList<>(recentReactionsToSet);
+            ArrayList<ReactionsLayoutInBubble.VisibleReaction> tmp = new ArrayList<>();
+            boolean isUserPremium = UserConfig.getInstance(currentAccount).isPremium();
+            for (ReactionsLayoutInBubble.VisibleReaction r : recentReactionsToSet) {
+                if (!isUserPremium && r.documentId != 0) {
+                    continue;
+                }
+                tmp.add(r);
+            }
             if (type == TYPE_STICKER_SET_EMOJI && tmp.size() > 8) {
                 tmp.removeAll(tmp.subList(8, tmp.size()));
             } else if (type == TYPE_EFFECTS) {
@@ -3988,6 +3995,9 @@ public class SelectAnimatedEmojiDialog extends FrameLayout implements Notificati
                 if (set == null || set.set == null) {
                     continue;
                 }
+                if (MessageObject.isPremiumEmojiPack(set) && !UserConfig.getInstance(currentAccount).isPremium()) {
+                    continue;
+                }
                 if ((type == TYPE_SET_REPLY_ICON || type == TYPE_SET_REPLY_ICON_BOTTOM) && !MessageObject.isTextColorSet(set)) {
                     continue;
                 }
@@ -4056,6 +4066,9 @@ public class SelectAnimatedEmojiDialog extends FrameLayout implements Notificati
                 }
 
                 if (documents == null) {
+                    continue;
+                }
+                if (isPremiumPack && !UserConfig.getInstance(currentAccount).isPremium()) {
                     continue;
                 }
 
