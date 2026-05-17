@@ -480,9 +480,10 @@ public abstract class BlurredBackgroundDrawable extends Drawable {
     protected float shadowAlpha = 1.0f;
 
     public void setShadowParams(float radius, float dx, float dy) {
-        shadowLayerRadius = radius;
-        shadowLayerDx = dx;
-        shadowLayerDy = dy;
+        shadowLayerRadius = 0;
+        shadowLayerDx = 0;
+        shadowLayerDy = 0;
+        shadowAlpha = 0f;
     }
 
     public void setShadowAlpha(float alpha) {

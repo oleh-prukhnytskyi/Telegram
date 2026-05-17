@@ -6169,7 +6169,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
         private int documentButton;
         private int musicButton;
         private int pollButton;
-        private int todoButton;
         private int contactButton;
         private int quickRepliesButton;
         private int locationButton;
@@ -6234,10 +6233,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                         attachButton.setTextAndIcon(11, getString(R.string.AttachQuickReplies), GlassTabView.TabAnimation.REPLIES);
                         attachButton.setTag(11);
                         needPremium = true;
-                    } else if (position == todoButton) {
-                        attachButton.setTextAndIcon(12, getString(R.string.Todo), GlassTabView.TabAnimation.CHECKLIST);
-                        attachButton.setTag(12);
-                        needPremium = true;
                     } else if (position == stickerButton) {
                         attachButton.setTextAndIcon(LAYOUT_TYPE_STICKERS, getString(R.string.ChatSticker), GlassTabView.TabAnimation.STICKER);
                         attachButton.setTag(LAYOUT_TYPE_STICKERS);
@@ -6292,7 +6287,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
             documentButton = -1;
             musicButton = -1;
             pollButton = -1;
-            todoButton = -1;
             contactButton = -1;
             quickRepliesButton = -1;
             locationButton = -1;
@@ -6369,9 +6363,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
 
                 if (pollsEnabled) {
                     pollButton = buttonsCount++;
-                }
-                if (todoEnabled) {
-                    todoButton = buttonsCount++;
                 }
                 if (plainTextEnabled) {
                     contactButton = buttonsCount++;

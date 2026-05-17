@@ -4535,16 +4535,16 @@ public class ChatActivity extends BaseFragment implements
         BlurredBackgroundWithFadeDrawable fadeDrawable = new BlurredBackgroundWithFadeDrawable(
                 navbarContentDrawableFactory.create(chatInputViewsContainer, null));
         if (!SharedConfig.chatBlurEnabled() || LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) || true) {
-            fadeDrawable.setFadeHeight(dp(72), true);
+            fadeDrawable.setFadeHeight(0, true);
         }
 
         BlurredBackgroundWithFadeDrawable fadeDrawableTop = new BlurredBackgroundWithFadeDrawable(
             navbarContentDrawableFactory.create(topPanelLayoutFade, null));
 
         if (!SharedConfig.chatBlurEnabled() || LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) || true) {
-            fadeDrawableTop.setFadeHeight(-dp(72), true);
+            fadeDrawableTop.setFadeHeight(0, true);
         } else {
-            fadeDrawableTop.setFadeHeight(-dp(48), false);
+            fadeDrawableTop.setFadeHeight(0, false);
         }
 
         topPanelLayoutFade.setFadeDrawable(fadeDrawableTop);
@@ -11846,7 +11846,11 @@ public class ChatActivity extends BaseFragment implements
         if (topicsTabs != null) {
             topicsTabs.setSideMenuBackgroundMarginTop(0);//Math.max(0, paddingTop - blurredViewTopOffset - dp(5)));
         }
-        chatListViewPaddingsAnimator.setPaddings(paddingTop, paddingBottom, wasManualScroll && !chatListView.fastScrollAnimationRunning);
+        float actualPaddingBottom = paddingBottom;
+        if (currentChat != null && ChatObject.isChannel(currentChat) && !currentChat.megagroup && !ChatObject.canPost(currentChat)) {
+            actualPaddingBottom = windowInsetsStateHolder != null ? windowInsetsStateHolder.getAnimatedMaxBottomInset() : 0;
+        }
+        chatListViewPaddingsAnimator.setPaddings(paddingTop, actualPaddingBottom, wasManualScroll && !chatListView.fastScrollAnimationRunning);
         if (messageMetricsView != null) {
             messageMetricsView.setViewportPadding(
                 getTopicTabsSideSize(TopicsTabsView.Position.LEFT),
@@ -11869,18 +11873,6 @@ public class ChatActivity extends BaseFragment implements
             }
         }
 
-        //int topPanelHeight = topChatPanelView != null && topChatPanelView.getVisibility() == View.VISIBLE ? ((topChatPanelView.getLayoutParams() == null ? AndroidUtilities.dp(48) : topChatPanelView.getLayoutParams().height)) : 0;
-        //topPanelHeight = topPanelHeight + (int) (-topPanelHeight);
-        //float translation = contentPanTranslation + contentPaddingTop + Math.max(0, topPanelHeight);
-        //if (topicsTabs != null) {
-        //    translation += dp(48 + 7) * (1.f - topicsTabs.sidemenuT);
-        //}
-        //if (pinnedMessageView != null) {
-        //    translation += dp(48);
-        //}
-        //if (topButtonsLayout != null) {
-        //    topButtonsLayout.setTranslationY(translation);
-        //}
         if (undoView != null) {
             undoView.setAdditionalTranslationY(
                 windowInsetsStateHolder.getAnimatedMaxBottomInset() + dp(9 + 7)
@@ -27303,6 +27295,22 @@ public class ChatActivity extends BaseFragment implements
         bottomChannelButtonsLayout.showButton(ChatActivityChannelButtonsLayout.BUTTON_GIGA_GROUP_INFO, showGigaGroupButton && bottomChannelButtonsLayout.getVisibility() == View.VISIBLE, animated);
 
         checkRaiseSensors();
+
+        if (currentChat != null && ChatObject.isChannel(currentChat) && !currentChat.megagroup && !ChatObject.canPost(currentChat)) {
+            if (bottomOverlay != null) {
+                bottomOverlay.setVisibility(View.GONE);
+            }
+            if (chatActivityEnterView != null) {
+                chatActivityEnterView.setVisibility(View.GONE);
+            }
+            if (chatInputViewsContainer != null) {
+                chatInputViewsContainer.setVisibility(View.GONE);
+            }
+        } else {
+            if (chatInputViewsContainer != null && chatInputViewsContainer.getVisibility() != View.VISIBLE) {
+                chatInputViewsContainer.setVisibility(View.VISIBLE);
+            }
+        }
     }
 
     private boolean shouldDisplaySwipeToLeftToReplyInForum() {
