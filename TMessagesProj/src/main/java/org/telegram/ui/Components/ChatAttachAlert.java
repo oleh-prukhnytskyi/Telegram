@@ -74,6 +74,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
@@ -91,9 +92,12 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
 import org.telegram.messenger.ChatObject;
+import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.DialogObject;
+import org.telegram.messenger.DocumentObject;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaController;
@@ -246,7 +250,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
     private ChatAttachAlertAudioLayout.AudioSelectDelegate audioSelectDelegate;
     public long dialogId;
     private boolean overrideBackgroundColor;
-    private BlurredBackgroundWithFadeDrawable bottomFadeDrawable;
 
     public boolean captionAbove;
 
@@ -1050,7 +1053,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
 
     private boolean enterCommentEventSent;
 
-    private View bottomFadeView;
     protected FrameLayout buttonsRecyclerViewWrapper;
     protected RecyclerListView buttonsRecyclerView;
 
@@ -1107,14 +1109,15 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
 
     protected boolean captionLimitBulletinShown = false;
 
-    private abstract static class AttachButtonBase extends FrameLayout {
-        protected GlassTabView glassTabView;
-        public AttachButtonBase(@NonNull Context context) {
-            super(context);
-        }
-    }
+    private class AttachButton extends FrameLayout {
 
-    private class AttachButton extends AttachButtonBase {
+        private TextView textView;
+        private RLottieImageView imageView;
+        private boolean checked;
+        private int backgroundKey;
+        private int textKey;
+        private float checkedState;
+        private Animator checkAnimator;
         private int currentId;
 
         public AttachButton(Context context) {
@@ -1122,13 +1125,70 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
             setWillNotDraw(false);
             setFocusable(true);
 
-            glassTabView = GlassTabView.createAttachTab(context, resourcesProvider);
-            addView(glassTabView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+            imageView = new RLottieImageView(context) {
+                @Override
+                public void setScaleX(float scaleX) {
+                    super.setScaleX(scaleX);
+                    AttachButton.this.invalidate();
+                }
+            };
+            imageView.setScaleType(ImageView.ScaleType.CENTER);
+            addView(imageView, LayoutHelper.createFrame(32, 32, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 18, 0, 0));
+
+            textView = new TextView(context);
+            textView.setMaxLines(2);
+            textView.setGravity(Gravity.CENTER_HORIZONTAL);
+            textView.setEllipsize(TextUtils.TruncateAt.END);
+            textView.setTextColor(getThemedColor(Theme.key_dialogTextGray2));
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+            textView.setLineSpacing(-AndroidUtilities.dp(2), 1.0f);
+            textView.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 0, 62, 0, 0));
+        }
+
+        @Override
+        public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(info);
+            info.setText(textView.getText());
+            info.setEnabled(true);
+            info.setSelected(checked);
         }
 
         void updateCheckedState(boolean animate) {
-            final boolean checked = currentId == selectedId;
-            glassTabView.setSelected(checked, animate);
+            if (checked == (currentId == selectedId)) {
+                return;
+            }
+            checked = currentId == selectedId;
+            if (checkAnimator != null) {
+                checkAnimator.cancel();
+            }
+            if (animate) {
+                if (checked) {
+                    imageView.setProgress(0.0f);
+                    imageView.playAnimation();
+                }
+                checkAnimator = ObjectAnimator.ofFloat(this, "checkedState", checked ? 1f : 0f);
+                checkAnimator.setDuration(200);
+                checkAnimator.start();
+            } else {
+                imageView.stopAnimation();
+                imageView.setProgress(0.0f);
+                setCheckedState(checked ? 1f : 0f);
+            }
+        }
+
+        @Keep
+        public void setCheckedState(float state) {
+            checkedState = state;
+            imageView.setScaleX(1.0f - 0.06f * state);
+            imageView.setScaleY(1.0f - 0.06f * state);
+            textView.setTextColor(ColorUtils.blendARGB(getThemedColor(Theme.key_dialogTextGray2), getThemedColor(textKey), checkedState));
+            invalidate();
+        }
+
+        @Keep
+        public float getCheckedState() {
+            return checkedState;
         }
 
         @Override
@@ -1137,10 +1197,46 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
             updateCheckedState(false);
         }
 
-        public void setTextAndIcon(int id, CharSequence text, GlassTabView.TabAnimation tabAnimation) {
-            glassTabView.setText(text);
-            glassTabView.setTabAnimation(tabAnimation);
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            super.onMeasure(MeasureSpec.makeMeasureSpec(attachItemSize, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(84), MeasureSpec.EXACTLY));
+        }
+
+        public void setTextAndIcon(int id, CharSequence text, RLottieDrawable drawable, int background, int textColor) {
             currentId = id;
+            textView.setText(text);
+            imageView.setAnimation(drawable);
+            backgroundKey = background;
+            textKey = textColor;
+            textView.setTextColor(ColorUtils.blendARGB(getThemedColor(Theme.key_dialogTextGray2), getThemedColor(textKey), checkedState));
+        }
+
+        public void setTextAndIcon(int id, CharSequence text, Drawable drawable, int background, int textColor) {
+            currentId = id;
+            textView.setText(text);
+            imageView.setImageDrawable(drawable);
+            backgroundKey = background;
+            textKey = textColor;
+            textView.setTextColor(ColorUtils.blendARGB(getThemedColor(Theme.key_dialogTextGray2), getThemedColor(textKey), checkedState));
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float scale = imageView.getScaleX() + 0.06f * checkedState;
+            float radius = AndroidUtilities.dp(23) * scale;
+
+            float cx = imageView.getLeft() + imageView.getMeasuredWidth() / 2f;
+            float cy = imageView.getTop() + imageView.getMeasuredWidth() / 2f;
+
+            attachButtonPaint.setColor(getThemedColor(backgroundKey));
+            attachButtonPaint.setStyle(Paint.Style.STROKE);
+            attachButtonPaint.setStrokeWidth(AndroidUtilities.dp(3) * scale);
+            attachButtonPaint.setAlpha(Math.round(255f * checkedState));
+            canvas.drawCircle(cx, cy, radius - 0.5f * attachButtonPaint.getStrokeWidth(), attachButtonPaint);
+
+            attachButtonPaint.setAlpha(255);
+            attachButtonPaint.setStyle(Paint.Style.FILL);
+            canvas.drawCircle(cx, cy, radius - AndroidUtilities.dp(5) * checkedState, attachButtonPaint);
         }
 
         @Override
@@ -1149,9 +1245,22 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
         }
     }
 
-    private class AttachBotButton extends AttachButtonBase {
+    private class AttachBotButton extends FrameLayout {
+        private BackupImageView imageView;
+        private TextView nameTextView;
+        private AvatarDrawable avatarDrawable = new AvatarDrawable();
+
         private TLRPC.User currentUser;
         private TLRPC.TL_attachMenuBot attachMenuBot;
+
+        private float checkedState;
+        private Boolean checked;
+        private ValueAnimator checkAnimator;
+
+        private int textColor;
+        private int iconBackgroundColor;
+
+        private View selector;
 
         public AttachBotButton(Context context) {
             super(context);
@@ -1160,16 +1269,92 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
             setFocusable(true);
             setFocusableInTouchMode(true);
 
-            glassTabView = GlassTabView.createAttachBotTab(context, resourcesProvider);
-            glassTabView.getBackupImageView().imageReceiver.setDelegate((imageReceiver1, set, thumb, memCache) -> {
-                Drawable drawable = imageReceiver1.getDrawable();
-                if (drawable instanceof RLottieDrawable) {
-                    ((RLottieDrawable) drawable).setCustomEndFrame(0);
-                    ((RLottieDrawable) drawable).stop();
-                    ((RLottieDrawable) drawable).setProgress(0, false);
+            imageView = new BackupImageView(context) {
+                {
+                    imageReceiver.setDelegate((imageReceiver1, set, thumb, memCache) -> {
+                        Drawable drawable = imageReceiver1.getDrawable();
+                        if (drawable instanceof RLottieDrawable) {
+                            ((RLottieDrawable) drawable).setCustomEndFrame(0);
+                            ((RLottieDrawable) drawable).stop();
+                            ((RLottieDrawable) drawable).setProgress(0, false);
+                        }
+                    });
                 }
-            });
-            addView(glassTabView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+                @Override
+                public void setScaleX(float scaleX) {
+                    super.setScaleX(scaleX);
+                    AttachBotButton.this.invalidate();
+                }
+            };
+            imageView.setRoundRadius(AndroidUtilities.dp(25));
+            addView(imageView, LayoutHelper.createFrame(46, 46, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 9, 0, 0));
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                selector = new View(context);
+                selector.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_dialogButtonSelector), 1, AndroidUtilities.dp(23)));
+                addView(selector, LayoutHelper.createFrame(46, 46, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 9, 0, 0));
+            }
+
+            nameTextView = new TextView(context);
+            nameTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+            nameTextView.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            nameTextView.setLines(1);
+            nameTextView.setSingleLine(true);
+            nameTextView.setEllipsize(TextUtils.TruncateAt.END);
+            addView(nameTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 6, 60, 6, 0));
+        }
+
+        @Override
+        public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(info);
+            info.setEnabled(true);
+            if (selector != null && checked) {
+                info.setCheckable(true);
+                info.setChecked(true);
+            }
+        }
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            super.onMeasure(MeasureSpec.makeMeasureSpec(attachItemSize, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(100), MeasureSpec.EXACTLY));
+        }
+
+        public void setCheckedState(float state) {
+            checkedState = state;
+            imageView.setScaleX(1.0f - 0.06f * state);
+            imageView.setScaleY(1.0f - 0.06f * state);
+            nameTextView.setTextColor(ColorUtils.blendARGB(getThemedColor(Theme.key_dialogTextGray2), textColor, checkedState));
+            invalidate();
+        }
+
+        private void updateMargins() {
+            MarginLayoutParams params = (MarginLayoutParams) nameTextView.getLayoutParams();
+            params.topMargin = AndroidUtilities.dp(attachMenuBot != null ? 62 : 60);
+            params = (MarginLayoutParams) imageView.getLayoutParams();
+            params.topMargin = AndroidUtilities.dp(attachMenuBot != null ? 11 : 9);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            if (attachMenuBot != null) {
+                float imageScale = imageView.getScaleX();
+                float scale = imageScale + 0.06f * checkedState;
+                float radius = AndroidUtilities.dp(23) * scale;
+
+                float cx = imageView.getLeft() + imageView.getMeasuredWidth() / 2f;
+                float cy = imageView.getTop() + imageView.getMeasuredWidth() / 2f;
+
+                attachButtonPaint.setColor(iconBackgroundColor);
+                attachButtonPaint.setStyle(Paint.Style.STROKE);
+                attachButtonPaint.setStrokeWidth(AndroidUtilities.dp(3) * scale);
+                attachButtonPaint.setAlpha(Math.round(255f * checkedState));
+                canvas.drawCircle(cx, cy, radius - 0.5f * attachButtonPaint.getStrokeWidth(), attachButtonPaint);
+
+                attachButtonPaint.setAlpha(255);
+                attachButtonPaint.setStyle(Paint.Style.FILL);
+                canvas.drawCircle(cx, cy, radius - AndroidUtilities.dp(5) * checkedState, attachButtonPaint);
+            }
         }
 
         @Override
@@ -1179,10 +1364,15 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
         }
 
         void updateCheckedState(boolean animate) {
-            final boolean checked = attachMenuBot != null && -currentUser.id == selectedId;
-            glassTabView.setSelected(checked, animate);
-
-            RLottieDrawable drawable = glassTabView.getBackupImageView().getImageReceiver().getLottieAnimation();
+            boolean newChecked = attachMenuBot != null && -currentUser.id == selectedId;
+            if (checked != null && checked == newChecked && animate) {
+                return;
+            }
+            checked = newChecked;
+            if (checkAnimator != null) {
+                checkAnimator.cancel();
+            }
+            RLottieDrawable drawable = imageView.getImageReceiver().getLottieAnimation();
             if (animate) {
                 if (checked && drawable != null) {
                     drawable.setAutoRepeat(0);
@@ -1190,11 +1380,17 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                     drawable.setProgress(0, false);
                     drawable.start();
                 }
+
+                checkAnimator = ValueAnimator.ofFloat(checked ? 0f : 1f, checked ? 1f : 0f);
+                checkAnimator.addUpdateListener(animation -> setCheckedState((float) animation.getAnimatedValue()));
+                checkAnimator.setDuration(200);
+                checkAnimator.start();
             } else {
                 if (drawable != null) {
                     drawable.stop();
                     drawable.setProgress(0, false);
                 }
+                setCheckedState(checked ? 1f : 0f);
             }
         }
 
@@ -1202,10 +1398,17 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
             if (user == null) {
                 return;
             }
-            glassTabView.setAttachBotUser(user, currentAccount);
+            nameTextView.setTextColor(getThemedColor(Theme.key_dialogTextGray2));
             currentUser = user;
+            nameTextView.setText(ContactsController.formatName(user.first_name, user.last_name));
+            avatarDrawable.setInfo(currentAccount, user);
+            imageView.setForUserOrChat(user, avatarDrawable);
+            imageView.setSize(-1, -1);
+            imageView.setColorFilter(null);
             attachMenuBot = null;
-            glassTabView.setSelected(false, false);
+            selector.setVisibility(VISIBLE);
+            updateMargins();
+            setCheckedState(0f);
             invalidate();
         }
 
@@ -1213,10 +1416,59 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
             if (user == null || bot == null) {
                 return;
             }
-            glassTabView.setAttachBot(user, bot, currentAccount);
+            nameTextView.setTextColor(getThemedColor(Theme.key_dialogTextGray2));
             currentUser = user;
+            nameTextView.setText(bot.short_name);
+            avatarDrawable.setInfo(currentAccount, user);
+
+            boolean animated = true;
+            TLRPC.TL_attachMenuBotIcon icon = MediaDataController.getAnimatedAttachMenuBotIcon(bot);
+            if (icon == null) {
+                icon = MediaDataController.getStaticAttachMenuBotIcon(bot);
+                animated = false;
+            }
+            if (icon != null) {
+                textColor = getThemedColor(Theme.key_chat_attachContactText);
+                iconBackgroundColor = getThemedColor(Theme.key_chat_attachContactBackground);
+
+                for (TLRPC.TL_attachMenuBotIconColor color : icon.colors) {
+                    switch (color.name) {
+                        case MediaDataController.ATTACH_MENU_BOT_COLOR_LIGHT_ICON:
+                            if (!Theme.getCurrentTheme().isDark()) {
+                                iconBackgroundColor = color.color;
+                            }
+                            break;
+                        case MediaDataController.ATTACH_MENU_BOT_COLOR_LIGHT_TEXT:
+                            if (!Theme.getCurrentTheme().isDark()) {
+                                textColor = color.color;
+                            }
+                            break;
+                        case MediaDataController.ATTACH_MENU_BOT_COLOR_DARK_ICON:
+                            if (Theme.getCurrentTheme().isDark()) {
+                                iconBackgroundColor = color.color;
+                            }
+                            break;
+                        case MediaDataController.ATTACH_MENU_BOT_COLOR_DARK_TEXT:
+                            if (Theme.getCurrentTheme().isDark()) {
+                                textColor = color.color;
+                            }
+                            break;
+                    }
+                }
+                textColor = ColorUtils.setAlphaComponent(textColor, 0xFF);
+                iconBackgroundColor = ColorUtils.setAlphaComponent(iconBackgroundColor, 0xFF);
+
+                TLRPC.Document iconDoc = icon.icon;
+                imageView.getImageReceiver().setAllowStartLottieAnimation(false);
+                imageView.setImage(ImageLocation.getForDocument(iconDoc), String.valueOf(bot.bot_id), animated ? "tgs" : "svg", DocumentObject.getSvgThumb(iconDoc, Theme.key_windowBackgroundGray, 1f), bot);
+            }
+
+            imageView.setSize(AndroidUtilities.dp(28), AndroidUtilities.dp(28));
+            imageView.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_chat_attachIcon), PorterDuff.Mode.SRC_IN));
             attachMenuBot = bot;
-            glassTabView.setSelected(false, false);
+            selector.setVisibility(GONE);
+            updateMargins();
+            setCheckedState(0f);
             invalidate();
         }
     }
@@ -1308,7 +1560,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
 
         this.forceDarkTheme = forceDarkTheme;
         this.showingFromDialog = showingFromDialog;
-        // drawNavigationBar = true;
+        drawNavigationBar = true;
         inBubbleMode = parentFragment instanceof ChatActivity && parentFragment.isInBubbleMode();
         openInterpolator = new OvershootInterpolator(0.7f);
         baseFragment = parentFragment;
@@ -1702,9 +1954,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                         if (captionAbove) {
                             childTop = AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight();
                         }
-                    } else if (child == bottomFadeView) {
-                        childTop += AndroidUtilities.navigationBarHeight;
-                        childTop += Math.max(keyboardSize, getEmojiPadding());
                     }
                     child.layout(childLeft, childTop, childLeft + width, childTop + height);
                 }
@@ -2548,99 +2797,13 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
             }
         };
         buttonsRecyclerView = new RecyclerListView(context) {
-            private final BoolAnimator hasFadeLeft = new BoolAnimator(this, CubicBezierInterpolator.EASE_OUT_QUINT, 320L);
-            private final BoolAnimator hasFadeRight = new BoolAnimator(this, CubicBezierInterpolator.EASE_OUT_QUINT, 320L);
-            private final Shader shaderLeft = new LinearGradient(0, 0, dp(8), 0, new int[]{0, Color.BLACK}, null, Shader.TileMode.CLAMP);
-            private final Shader shaderRight = new LinearGradient(0, 0, dp(8), 0, new int[]{Color.BLACK, 0}, null, Shader.TileMode.CLAMP);
-            private final Paint paintLeft = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final Paint paintRight = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-            {
-                paintLeft.setShader(shaderLeft);
-                paintLeft.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
-                paintRight.setShader(shaderRight);
-                paintRight.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
-            }
-
-            private boolean mHasFadeLeft, mHasFadeRight;
-
             @Override
-            protected void dispatchDraw(@NonNull Canvas canvas) {
-                mHasFadeLeft = mHasFadeRight = false;
-                super.dispatchDraw(canvas);
-                hasFadeLeft.setValue(mHasFadeLeft, true);
-                hasFadeRight.setValue(mHasFadeRight, true);
-            }
-
-            @Override
-            public boolean drawChild(Canvas canvas, View child, long drawingTime) {
-                final float left = child.getX();
-                final float right = left + child.getWidth();
-                final boolean isFadedLeft = left < dp(10);
-                final boolean isFadedRight = right > getMeasuredWidth() - dp(10);
-                final boolean drawFaded = isFadedLeft || isFadedRight;
-
-                mHasFadeLeft |= isFadedLeft;
-                mHasFadeRight |= isFadedRight;
-
-                canvas.save();
-                if (drawFaded) {
-                    canvas.clipRect(dp(19), 0, getMeasuredWidth() - dp(19), getMeasuredHeight());
-                }
-                final boolean result = super.drawChild(canvas, child, drawingTime);
-                canvas.restore();
-
-                if (isFadedLeft) {
-                    final int x = dp(11);
-                    canvas.saveLayer(x, getPaddingTop(), dp(19), getMeasuredHeight() - getPaddingBottom(), null);
-                    super.drawChild(canvas, child, drawingTime);
-                    canvas.save();
-                    canvas.translate(x - dp(8) * (1f - hasFadeLeft.getFloatValue()), 0);
-                    canvas.drawPaint(paintLeft);
-                    canvas.restore();
-                    canvas.restore();
-                }
-
-                if (isFadedRight) {
-                    final int x = getMeasuredWidth() - dp(19);
-                    canvas.saveLayer(x, getPaddingTop(), getMeasuredWidth() - dp(11), getMeasuredHeight() - getPaddingBottom(), null);
-                    super.drawChild(canvas, child, drawingTime);
-                    canvas.save();
-                    canvas.translate(x + dp(8) * (1f - hasFadeRight.getFloatValue()), 0);
-                    canvas.drawPaint(paintRight);
-                    canvas.restore();
-                    canvas.restore();
-                }
-
-                return result;
-            }
-
-            @Override
-            protected void onMeasure(int widthSpec, int heightSpec) {
-                final int N = getChildCount();
-                final int targetWidth = MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
-
-                float totalWidth = 0;
-                for (int a = 0; a < N; a++) {
-                    final View child = getChildAt(a);
-                    if (child instanceof AttachButtonBase) {
-                        final GlassTabView glassTabView = ((AttachButtonBase) child).glassTabView;
-                        final float width = glassTabView.measureAttachTabWidth();
-                        totalWidth += width;
-                    }
-                }
-
-                final int add = targetWidth > totalWidth && N > 0 ? (int) Math.floor((targetWidth - totalWidth) / N) : 0;
-                for (int a = 0; a < N; a++) {
-                    final View child = getChildAt(a);
-                    if (child instanceof AttachButtonBase) {
-                        final GlassTabView glassTabView = ((AttachButtonBase) child).glassTabView;
-                        glassTabView.setAdditionalWidth(add);
-                    }
-                }
-                super.onMeasure(widthSpec, heightSpec);
+            public void setTranslationY(float translationY) {
+                super.setTranslationY(translationY);
+                currentAttachLayout.onButtonsTranslationYUpdated();
             }
         };
+        buttonsRecyclerView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         buttonsRecyclerView.setClipChildren(true);
         buttonsRecyclerView.setClipToPadding(false);
         buttonsRecyclerView.setAdapter(buttonsAdapter = new ButtonsAdapter(context));
@@ -2650,45 +2813,17 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
         buttonsRecyclerView.setItemAnimator(null);
         buttonsRecyclerView.setLayoutAnimation(null);
         buttonsRecyclerView.setGlowColor(getThemedColor(Theme.key_dialogScrollGlow));
-        buttonsRecyclerView.setAdaptiveOverScroll();
 
         iBlur3FactoryLiquidGlass.setSourceRootView(new ViewPositionWatcher(containerView), containerView);
         iBlur3FactoryFrostedLiquidGlass.setSourceRootView(new ViewPositionWatcher(containerView), containerView);
         iBlur3FactoryFade.setSourceRootView(new ViewPositionWatcher(containerView), containerView);
 
-        bottomFadeView = new View(context) {
-            @Override
-            protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-                super.onSizeChanged(w, h, oldw, oldh);
-
-                bottomFadeDrawable.setBounds(0, h - AndroidUtilities.navigationBarHeight - dp(48), w, h);
-            }
-
-            @Override
-            public void draw(@NonNull Canvas canvas) {
-                super.draw(canvas);
-                bottomFadeDrawable.draw(canvas);
-            }
-        };
-        bottomFadeDrawable = new BlurredBackgroundWithFadeDrawable(
-                iBlur3FactoryFade.create(bottomFadeView, null));
-        if (!SharedConfig.chatBlurEnabled() || LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) || true) {
-            bottomFadeDrawable.setFadeHeight(dp(72), true);
-        }
-
-        containerView.addView(bottomFadeView, LayoutHelper.createFrameMatchParent());
-
         BlurredBackgroundDrawable tabsViewBackground = iBlur3FactoryLiquidGlass.create(buttonsRecyclerViewWrapper, BlurredBackgroundProviderImpl.mainTabs(resourcesProvider));
-        tabsViewBackground.setRadius(dp(56 / 2f));
-        tabsViewBackground.setPadding(dp(7));
         buttonsRecyclerViewWrapper.setBackground(tabsViewBackground);
-        buttonsRecyclerView.setPadding(dp(11), dp(11), dp(11), dp(11));
-        buttonsRecyclerView.setClipToOutline(true);
-        buttonsRecyclerView.setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(dp(11), dp(56 / 2f)));
 
         buttonsRecyclerView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         buttonsRecyclerViewWrapper.addView(buttonsRecyclerView, LayoutHelper.createFrameMatchParent());
-        containerView.addView(buttonsRecyclerViewWrapper, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 70, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        containerView.addView(buttonsRecyclerViewWrapper, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 84, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
         buttonsRecyclerView.setOnItemClickListener((view, position) -> {
             BaseFragment lastFragment = baseFragment;
             if (lastFragment == null) {
@@ -4062,25 +4197,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
     }
 
     private void checkUi_bottomFade() {
-        float alphaNeg = 1;
-
-        final float captionVisible = animatorCaptionVisible.getFloatValue();
-        final float captionBottomVisible = captionVisible * (1f - animatorCaptionAbove.getFloatValue());
-        final float buttonsVisible = (1f - animatorActionBarVisible.getFloatValue()) * (1f - captionVisible);
-
-        alphaNeg = Math.min(alphaNeg, 1f - buttonsVisible);
-        alphaNeg = Math.min(alphaNeg, 1f - captionBottomVisible);
-
-        final float alpha = 1f - alphaNeg;
-        // bottomFadeView.setAlpha(alpha);
-        bottomFadeView.setTranslationY(dp(48) * alphaNeg);
-
-        /*final int oldVisibility = bottomFadeView.getVisibility();
-        final int newVisibility = alpha > 0 ? View.VISIBLE : View.GONE;
-        if (oldVisibility != newVisibility) {
-            bottomFadeView.setVisibility(newVisibility);
-            blur3_InvalidateBlur();
-        }*/
     }
 
     public boolean isCaptionAbove() {
@@ -4970,10 +5086,18 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                 } else {
                     scale = 0;
                 }
-
-                if (child instanceof AttachButtonBase) {
-                    AttachButtonBase attachButton = (AttachButtonBase) child;
-                    attachButton.glassTabView.setAttachScale(scale);
+                if (child instanceof AttachButton) {
+                    AttachButton attachButton = (AttachButton) child;
+                    attachButton.textView.setScaleX(scale);
+                    attachButton.textView.setScaleY(scale);
+                    attachButton.imageView.setScaleX(scale);
+                    attachButton.imageView.setScaleY(scale);
+                } else if (child instanceof AttachBotButton) {
+                    AttachBotButton attachButton = (AttachBotButton) child;
+                    attachButton.nameTextView.setScaleX(scale);
+                    attachButton.nameTextView.setScaleY(scale);
+                    attachButton.imageView.setScaleX(scale);
+                    attachButton.imageView.setScaleY(scale);
                 }
             }
         }
@@ -6195,7 +6319,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
             }
             view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
             view.setFocusable(true);
-            view.setLayoutParams(new RecyclerView.LayoutParams(LayoutHelper.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
             return new RecyclerListView.Holder(view);
         }
 
@@ -6204,48 +6327,37 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
             switch (holder.getItemViewType()) {
                 case VIEW_TYPE_BUTTON:
                     AttachButton attachButton = (AttachButton) holder.itemView;
-                    attachButton.glassTabView.onPreBind();
-                    boolean err = false;
-                    boolean needPremium = false;
                     if (position == galleryButton) {
-                        attachButton.setTextAndIcon(1, getString(R.string.ChatGallery), GlassTabView.TabAnimation.GALLERY);
+                        attachButton.setTextAndIcon(1, getString(R.string.ChatGallery), Theme.chat_attachButtonDrawables[0], Theme.key_chat_attachGalleryBackground, Theme.key_chat_attachGalleryText);
                         attachButton.setTag(1);
-                        err = !checkPhotoAndCameraPermission(mContext);
                     } else if (position == documentButton) {
-                        attachButton.setTextAndIcon(4, getString(R.string.ChatDocument), GlassTabView.TabAnimation.FILES);
+                        attachButton.setTextAndIcon(4, getString(R.string.ChatDocument), Theme.chat_attachButtonDrawables[2], Theme.key_chat_attachFileBackground, Theme.key_chat_attachFileText);
                         attachButton.setTag(4);
-                        err = !checkPhotoAndDocumentsPermission(mContext);
                     } else if (position == locationButton) {
-                        attachButton.setTextAndIcon(6, getString(R.string.ChatLocation), GlassTabView.TabAnimation.LOCATION);
+                        attachButton.setTextAndIcon(6, getString(R.string.ChatLocation), Theme.chat_attachButtonDrawables[4], Theme.key_chat_attachLocationBackground, Theme.key_chat_attachLocationText);
                         attachButton.setTag(6);
                     } else if (position == musicButton) {
-                        attachButton.setTextAndIcon(3, getString(R.string.AttachMusic), GlassTabView.TabAnimation.MUSIC);
+                        attachButton.setTextAndIcon(3, getString(R.string.AttachMusic), Theme.chat_attachButtonDrawables[1], Theme.key_chat_attachAudioBackground, Theme.key_chat_attachAudioText);
                         attachButton.setTag(3);
-                        err = !checkMusicPermission(mContext);
                     } else if (position == pollButton) {
-                        attachButton.setTextAndIcon(9, getString(R.string.Poll), GlassTabView.TabAnimation.POLL);
+                        attachButton.setTextAndIcon(9, getString(R.string.Poll), Theme.chat_attachButtonDrawables[5], Theme.key_chat_attachPollBackground, Theme.key_chat_attachPollText);
                         attachButton.setTag(9);
                     } else if (position == contactButton) {
-                        attachButton.setTextAndIcon(5, getString(R.string.AttachContact), GlassTabView.TabAnimation.CONTACTS);
+                        attachButton.setTextAndIcon(5, getString(R.string.AttachContact), Theme.chat_attachButtonDrawables[3], Theme.key_chat_attachContactBackground, Theme.key_chat_attachContactText);
                         attachButton.setTag(5);
-                        err = !checkContactsPermission(mContext);
                     } else if (position == quickRepliesButton) {
-                        attachButton.setTextAndIcon(11, getString(R.string.AttachQuickReplies), GlassTabView.TabAnimation.REPLIES);
+                        attachButton.setTextAndIcon(11, getString(R.string.AttachQuickReplies), getContext().getResources().getDrawable(R.drawable.ic_ab_reply).mutate(), Theme.key_chat_attachContactBackground, Theme.key_chat_attachContactText);
                         attachButton.setTag(11);
-                        needPremium = true;
                     } else if (position == stickerButton) {
-                        attachButton.setTextAndIcon(LAYOUT_TYPE_STICKERS, getString(R.string.ChatSticker), GlassTabView.TabAnimation.STICKER);
+                        attachButton.setTextAndIcon(LAYOUT_TYPE_STICKERS, getString(R.string.ChatSticker), Theme.chat_attachButtonDrawables[0], Theme.key_chat_attachGalleryBackground, Theme.key_chat_attachGalleryText);
                         attachButton.setTag(LAYOUT_TYPE_STICKERS);
                     } else if (position == emojiButton) {
-                        attachButton.setTextAndIcon(LAYOUT_TYPE_EMOJI, getString(R.string.ChatEmoji), GlassTabView.TabAnimation.EMOJI);
+                        attachButton.setTextAndIcon(LAYOUT_TYPE_EMOJI, getString(R.string.ChatEmoji), Theme.chat_attachButtonDrawables[0], Theme.key_chat_attachGalleryBackground, Theme.key_chat_attachGalleryText);
                         attachButton.setTag(LAYOUT_TYPE_EMOJI);
                     }
-                    attachButton.glassTabView.setCounter(err ? "!" : null, err, false);
-                    attachButton.glassTabView.setPremiumBadge(needPremium && !UserConfig.getInstance(currentAccount).isPremium());
                     break;
                 case VIEW_TYPE_BOT_BUTTON:
                     AttachBotButton child = (AttachBotButton) holder.itemView;
-                    child.glassTabView.onPreBind();
                     if (position >= attachBotsStartRow && position < attachBotsEndRow) {
                         position -= attachBotsStartRow;
                         child.setTag(position);

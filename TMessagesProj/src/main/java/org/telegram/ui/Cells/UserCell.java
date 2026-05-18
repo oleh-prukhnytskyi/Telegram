@@ -268,11 +268,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
         this.isAdmin = isAdmin;
         this.isOwner = isOwner;
         final int color;
-        if (isOwner) {
-            color = Theme.getColor(Theme.key_chat_tagCreator, resourcesProvider);
-        } else if (isAdmin) {
-            color = Theme.getColor(Theme.key_chat_tagAdmin, resourcesProvider);
-        } else if (canAddTag && TextUtils.isEmpty(role)) {
+        if (isOwner || isAdmin) {
             color = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
         } else {
             color = Theme.getColor(Theme.key_chat_inAdminText, resourcesProvider);
@@ -282,7 +278,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
             adminTextView.setText(role);
             adminTextView.setPadding(dp(6), dp(0.66f), dp(6), dp(1));
             adminTextView.setTranslationX(dp(6));
-            adminTextView.setBackground(Theme.createRoundRectDrawable(dp(32), Theme.multAlpha(color, .12f)));
+            adminTextView.setBackground(null);
             adminTextView.setOnClickListener(onClick);
         } else if (canAddTag && TextUtils.isEmpty(role)) {
             adminTextView.setText(getString(R.string.AddTag));

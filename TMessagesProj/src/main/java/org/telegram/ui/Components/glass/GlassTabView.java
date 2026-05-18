@@ -273,7 +273,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
         if (tabAnimationBot !=  null) {
             boolean animatedIcon = true;
-            TLRPC.TL_attachMenuBotIcon icon = MediaDataController.getAnimatedAttachMenuBotIcon(tabAnimationBot, isSelected);
+            TLRPC.TL_attachMenuBotIcon icon = MediaDataController.getAnimatedAttachMenuBotIcon(tabAnimationBot);
             if (icon == null) {
                 icon = MediaDataController.getStaticAttachMenuBotIcon(tabAnimationBot);
                 animatedIcon = false;
@@ -281,13 +281,6 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             if (icon != null && icon.icon != null) {
                 TLRPC.Document iconDoc = icon.icon;
                 if (lastBotIconId != icon.icon.id) {
-                    String filter = "24_24" + (animatedIcon && !animated || true ? "_lastframe" : "");
-                    backupImageView.setImage(
-                        ImageLocation.getForDocument(iconDoc), filter,
-                        ImageLocation.getForDocument(iconDoc), filter,
-                        animatedIcon ? null : DocumentObject.getSvgThumb(iconDoc, Theme.key_windowBackgroundGray, 1f),
-                        tabAnimationBot
-                    );
                     lastBotIconId = iconDoc.id;
                 }
             } else {

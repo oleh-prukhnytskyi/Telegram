@@ -42,8 +42,6 @@ public class DarkThemeResourceProvider implements Theme.ResourcesProvider {
         sparseIntArray.put(Theme.key_dialogSearchHint, ColorUtils.blendARGB(Color.BLACK, Color.WHITE, 0.5f));
         sparseIntArray.put(Theme.key_dialogSearchIcon, ColorUtils.blendARGB(Color.BLACK, Color.WHITE, 0.5f));
         sparseIntArray.put(Theme.key_dialogSearchBackground, ColorUtils.setAlphaComponent(Color.WHITE, 17));
-        sparseIntArray.put(Theme.key_actionBarDefaultSubmenuItem, Color.WHITE);
-        sparseIntArray.put(Theme.key_actionBarDefaultSubmenuItemIcon, Color.WHITE);
         sparseIntArray.put(Theme.key_text_RedRegular, -1152913);
         sparseIntArray.put(Theme.key_listSelector, 0x16ffffff);
         sparseIntArray.put(Theme.key_dialogButtonSelector, 436207615);

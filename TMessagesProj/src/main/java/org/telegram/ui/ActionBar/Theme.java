@@ -3340,6 +3340,7 @@ public class Theme {
     public static Drawable chat_msgCallDownGreenDrawable;
 
     public static Drawable chat_attachEmptyDrawable;
+    public static RLottieDrawable[] chat_attachButtonDrawables = new RLottieDrawable[6];
     public static Drawable[] chat_locationDrawable = new Drawable[2];
     public static Drawable[] chat_contactDrawable = new Drawable[2];
     public static Drawable[][] chat_fileStatesDrawable = new Drawable[5][2];
@@ -3636,12 +3637,18 @@ public class Theme {
     public static final int key_chat_outPollWrongAnswer = colorsCount++;
 
     public static final int key_chat_attachIcon = colorsCount++;
-    public static final int key_chat_attachGalleryBackground = colorsCount++;   //
-    public static final int key_chat_attachAudioBackground = colorsCount++; //
-    public static final int key_chat_attachContactBackground = colorsCount++;   //
-    public static final int key_chat_attachContactText = colorsCount++; //
-    public static final int key_chat_attachLocationBackground = colorsCount++;  //
-    public static final int key_chat_attachPollBackground = colorsCount++;  //
+    public static final int key_chat_attachGalleryBackground = colorsCount++;
+    public static final int key_chat_attachGalleryText = colorsCount++;
+    public static final int key_chat_attachAudioBackground = colorsCount++;
+    public static final int key_chat_attachAudioText = colorsCount++;
+    public static final int key_chat_attachFileBackground = colorsCount++;
+    public static final int key_chat_attachFileText = colorsCount++;
+    public static final int key_chat_attachContactBackground = colorsCount++;
+    public static final int key_chat_attachContactText = colorsCount++;
+    public static final int key_chat_attachLocationBackground = colorsCount++;
+    public static final int key_chat_attachLocationText = colorsCount++;
+    public static final int key_chat_attachPollBackground = colorsCount++;
+    public static final int key_chat_attachPollText = colorsCount++;
 
     public static final int key_chat_status = colorsCount++;
     public static final int key_chat_inGreenCall = colorsCount++;
@@ -4424,7 +4431,12 @@ public class Theme {
         fallbackKeys.put(key_profile_tabSelectedLine, key_windowBackgroundWhiteBlueHeader);
         fallbackKeys.put(key_profile_tabSelector, key_listSelector);
 
+        fallbackKeys.put(key_chat_attachGalleryText, key_chat_attachGalleryBackground);
+        fallbackKeys.put(key_chat_attachAudioText, key_chat_attachAudioBackground);
+        fallbackKeys.put(key_chat_attachFileText, key_chat_attachFileBackground);
         fallbackKeys.put(key_chat_attachContactText, key_chat_attachContactBackground);
+        fallbackKeys.put(key_chat_attachLocationText, key_chat_attachLocationBackground);
+        fallbackKeys.put(key_chat_attachPollText, key_chat_attachPollBackground);
 
         fallbackKeys.put(key_chat_inPsaNameText, key_avatar_nameInMessageGreen);
         fallbackKeys.put(key_chat_outPsaNameText, key_avatar_nameInMessageGreen);
@@ -4501,7 +4513,10 @@ public class Theme {
             themeAccentExclusionKeys.add(keys_colors[i]);
         }
 
+        themeAccentExclusionKeys.add(key_chat_attachFileBackground);
         themeAccentExclusionKeys.add(key_chat_attachGalleryBackground);
+        themeAccentExclusionKeys.add(key_chat_attachFileText);
+        themeAccentExclusionKeys.add(key_chat_attachGalleryText);
         themeAccentExclusionKeys.add(key_statisticChartLine_blue);
         themeAccentExclusionKeys.add(key_statisticChartLine_green);
         themeAccentExclusionKeys.add(key_statisticChartLine_red);
@@ -8828,6 +8843,13 @@ public class Theme {
             chat_gradientRightDrawable = resources.getDrawable(R.drawable.gradient_right);
 
             chat_contextResult_shadowUnderSwitchDrawable = resources.getDrawable(R.drawable.header_shadow).mutate();
+
+            chat_attachButtonDrawables[0] = new RLottieDrawable(R.raw.attach_gallery, "attach_gallery", dp(26), dp(26));
+            chat_attachButtonDrawables[1] = new RLottieDrawable(R.raw.attach_music, "attach_music", dp(26), dp(26));
+            chat_attachButtonDrawables[2] = new RLottieDrawable(R.raw.attach_file, "attach_file", dp(26), dp(26));
+            chat_attachButtonDrawables[3] = new RLottieDrawable(R.raw.attach_contact, "attach_contact", dp(26), dp(26));
+            chat_attachButtonDrawables[4] = new RLottieDrawable(R.raw.attach_location, "attach_location", dp(26), dp(26));
+            chat_attachButtonDrawables[5] = new RLottieDrawable(R.raw.attach_poll, "attach_poll", dp(26), dp(26));
             chat_attachEmptyDrawable = resources.getDrawable(R.drawable.nophotos3);
 
             chat_shareIconDrawable = resources.getDrawable(R.drawable.filled_button_share).mutate();
@@ -8980,6 +9002,39 @@ public class Theme {
             chat_commentTextPaint.setTextSize(dp(14));
             chat_commentTextPaint.setTypeface(AndroidUtilities.bold());
         }
+    }
+
+    public static void refreshAttachButtonsColors() {
+        for (int a = 0; a < chat_attachButtonDrawables.length; a++) {
+            if (chat_attachButtonDrawables[a] == null) {
+                continue;
+            }
+            chat_attachButtonDrawables[a].beginApplyLayerColors();
+            if (a == 0) {
+                chat_attachButtonDrawables[a].setLayerColor("Color_Mount.**", getNonAnimatedColor(key_chat_attachGalleryBackground));
+                chat_attachButtonDrawables[a].setLayerColor("Color_PhotoShadow.**", getNonAnimatedColor(key_chat_attachGalleryBackground));
+                chat_attachButtonDrawables[a].setLayerColor("White_Photo.**", getNonAnimatedColor(key_chat_attachIcon));
+                chat_attachButtonDrawables[a].setLayerColor("White_BackPhoto.**", getNonAnimatedColor(key_chat_attachIcon));
+            } else if (a == 1) {
+                chat_attachButtonDrawables[a].setLayerColor("White_Play1.**", getNonAnimatedColor(key_chat_attachIcon));
+                chat_attachButtonDrawables[a].setLayerColor("White_Play2.**", getNonAnimatedColor(key_chat_attachIcon));
+            } else if (a == 2) {
+                chat_attachButtonDrawables[a].setLayerColor("Color_Corner.**", getNonAnimatedColor(key_chat_attachFileBackground));
+                chat_attachButtonDrawables[a].setLayerColor("White_List.**", getNonAnimatedColor(key_chat_attachIcon));
+            } else if (a == 3) {
+                chat_attachButtonDrawables[a].setLayerColor("White_User1.**", getNonAnimatedColor(key_chat_attachIcon));
+                chat_attachButtonDrawables[a].setLayerColor("White_User2.**", getNonAnimatedColor(key_chat_attachIcon));
+            } else if (a == 4) {
+                chat_attachButtonDrawables[a].setLayerColor("Color_Oval.**", getNonAnimatedColor(key_chat_attachLocationBackground));
+                chat_attachButtonDrawables[a].setLayerColor("White_Pin.**", getNonAnimatedColor(key_chat_attachIcon));
+            } else if (a == 5) {
+                chat_attachButtonDrawables[a].setLayerColor("White_Column 1.**", getNonAnimatedColor(key_chat_attachIcon));
+                chat_attachButtonDrawables[a].setLayerColor("White_Column 2.**", getNonAnimatedColor(key_chat_attachIcon));
+                chat_attachButtonDrawables[a].setLayerColor("White_Column 3.**", getNonAnimatedColor(key_chat_attachIcon));
+            }
+            chat_attachButtonDrawables[a].commitApplyLayerColors();
+        }
+
     }
 
     public static void applyChatTheme(boolean fontsOnly, boolean bg) {
