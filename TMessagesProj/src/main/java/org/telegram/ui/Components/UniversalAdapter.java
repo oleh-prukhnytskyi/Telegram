@@ -381,7 +381,7 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
         if (viewType >= UItem.factoryViewTypeStartsWith) {
             UItem.UItemFactory<?> factory = UItem.findFactory(viewType);
             if (factory != null) {
-                view = factory.createView(context, listView, currentAccount, classGuid, resourcesProvider);
+                view = factory.createView(context, currentAccount, classGuid, resourcesProvider);
             } else {
                 view = new View(context);
             }
@@ -1021,9 +1021,6 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
                 }
                 break;
         }
-        if (item.bind != null) {
-            item.bind.run(holder.itemView);
-        }
     }
 
     private View findViewByItemObject(Object object) {
@@ -1070,7 +1067,7 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
         if (viewType >= UItem.factoryViewTypeStartsWith) {
             UItem.UItemFactory<?> factory = UItem.findFactory(viewType);
             if (factory != null) {
-                factory.attachedView(listView, holder.itemView, getItem(holder.getAdapterPosition()));
+                factory.attachedView(holder.itemView, getItem(holder.getAdapterPosition()));
             }
         } else {
             switch (viewType) {

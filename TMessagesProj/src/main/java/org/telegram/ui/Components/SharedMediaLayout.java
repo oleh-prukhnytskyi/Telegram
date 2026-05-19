@@ -1994,7 +1994,7 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
                         })
                         .add(R.drawable.msg_delete, getString(R.string.DeleteAll), () -> {
                             TLRPC.User currentUser = profileActivity.getUserConfig().getCurrentUser();
-                            AlertsCreator.createClearOrDeleteDialogAlert(profileActivity, false, null, currentUser, false, true, false, true, (param) -> {
+                            AlertsCreator.createClearOrDeleteDialogAlert(profileActivity, false, null, currentUser, false, true, true, (param) -> {
                                 profileActivity.finishFragment();
                                 if (profileActivity instanceof NotificationCenter.NotificationCenterDelegate) {
                                     profileActivity.getNotificationCenter().removeObserver((NotificationCenter.NotificationCenterDelegate) profileActivity, NotificationCenter.closeChats);
@@ -2002,7 +2002,7 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
                                 profileActivity.getNotificationCenter().postNotificationName(NotificationCenter.closeChats);
                                 profileActivity.getNotificationCenter().postNotificationName(NotificationCenter.needDeleteDialog, dialog_id, currentUser, null, param);
                                 profileActivity.getMessagesController().setSavedViewAs(false);
-                            });
+                            }, resourcesProvider);
                         })
                         .translate(0, -dp(52))
                         .setDimAlpha(0)
@@ -2542,10 +2542,6 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
                     updateOptionsSearch(true);
                 }
             };
-            giftsContainer.setPaddingTop(
-                dp(48) +
-                (topPanelLayout != null ? ((int) topPanelLayout.getAnimatedHeightWithPadding(0)) : 0)
-            );
 
             storiesContainer = new ProfileStoriesCollectionTabs(
                 context,
@@ -3600,54 +3596,7 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
         addView(floatingDateView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 48 + 4, 0, 0));
 
         if (!customTabs()) {
-            if (SHOW_CONTEXT_VIEW_AS_BUBBLE) {
-                topPanelLayout = new DialogsActivityTopPanelLayout(context);
-                topPanelLayout.setPadding(dp(11), dp(21), dp(11), dp(21));
-
-                BlurredBackgroundDrawable topPanelLayoutBackground = iBlur3FactoryLiquidGlass.create(topPanelLayout, BlurredBackgroundProviderImpl.topPanel(resourcesProvider));
-                topPanelLayoutBackground.setRadius(dp(24));
-                topPanelLayoutBackground.setPadding(dp(7));
-                topPanelLayout.setBlurredBackground(topPanelLayoutBackground);
-
-                fragmentContextViewWrapper = new FrameLayout(context);
-                topPanelLayout.addView(fragmentContextViewWrapper);
-                topPanelLayout.setViewVisible(fragmentContextViewWrapper, true, false);
-                topPanelLayout.setOnAnimatedHeightChangedListener(() -> {
-                    topLayoutPadding = (int) topPanelLayout.getAnimatedHeightWithPadding(dp(14));
-
-                    if (giftsContainer != null) {
-                        giftsContainer.setPaddingTop(dp(48) + (int) topPanelLayout.getAnimatedHeightWithPadding(dp(7)));
-                    }
-                    if (mediaPages != null) {
-                        for (MediaPage page : mediaPages) {
-                            if (page != null) {
-                                final int paddingTopOld = page.listView.getPaddingTop();
-                                page.listView.setPadding(
-                                    page.listView.getPaddingLeft(),
-                                    getPagePaddingTop(page.selectedType),
-                                    page.listView.getPaddingRight(),
-                                    page.listView.hintPaddingBottom = getPagePaddingBottom(isStoriesView())
-                                );
-                                final int paddingTopNew = page.listView.getPaddingTop();
-                                final int scroll = paddingTopOld - paddingTopNew;
-                                AndroidUtilities.doOnLayout(page.listView, () -> page.listView.scrollBy(0, scroll));
-                            }
-                        }
-                    }
-                    // SharedMediaLayout.this.setPadding(0, , 0, 0);
-                });
-                fragmentContextView = new FragmentContextView(context, parent, this, false, resourcesProvider) {
-                    @Override
-                    public void setVisibility(int visibility) {
-                        topPanelLayout.setViewVisible(fragmentContextViewWrapper, visibility == VISIBLE);
-                    }
-                };
-                fragmentContextView.isInsideBubble = true;
-                fragmentContextViewWrapper.addView(fragmentContextView);
-                addView(topPanelLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 0, 48 -14, 0, 0));
-            } else {
-                addView(fragmentContextView = new FragmentContextView(context, parent, this, false, resourcesProvider), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 38, Gravity.TOP | Gravity.LEFT, 0, 48, 0, 0));
-            }
+            addView(fragmentContextView = new FragmentContextView(context, parent, this, false, resourcesProvider), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 38, Gravity.TOP | Gravity.LEFT, 0, 48, 0, 0));
             fragmentContextView.setDelegate((start, show) -> {
                 if (!start) {
                     requestLayout();
@@ -3724,17 +3673,6 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
         if (storiesContainer != null && initialStoryAlbumId > 0) {
             storiesContainer.setInitialTabId(initialStoryAlbumId);
         }
-
-        iBlur3Capture = (canvas, position) -> {
-            for (MediaPage mediaPage : mediaPages) {
-                if (mediaPage.iBlur3Capture != null) {
-                    mediaPage.iBlur3Capture.capture(canvas, position);
-                }
-            }
-            if (giftsContainer != null && giftsContainer.iBlur3Capture != null) {
-                giftsContainer.iBlur3Capture.capture(canvas, position);
-            }
-        };
     }
 
     protected boolean customTabs() {
@@ -11848,7 +11786,6 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
     private int getPagePaddingTop(int type) {
         return (
             dp(48 + 6) +
-            topLayoutPadding +
             (int) (storiesContainer != null && (isStoryAlbumPageType(type) || type == TAB_STORIES) ? storiesContainer.getVisibilityFactor() * dp(40) : 0) +
             (type == TAB_ARCHIVED_STORIES ? dp(64) : 0)
         );
@@ -12536,18 +12473,5 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
 //        }
 //
 //        profileActivity.getConnectionsManager().sendRequest(req, null);
-    }
-
-    private int topLayoutPadding;
-
-    public final @Nullable IBlur3Capture iBlur3Capture;
-
-    public void initBlurCapture(ViewGroup parent) {
-        for (MediaPage mediaPage : mediaPages) {
-            mediaPage.iBlur3Capture = new ViewGroupPartRenderer(mediaPage.listView, parent, mediaPage.listView::drawChild);
-        }
-        if (giftsContainer != null) {
-            giftsContainer.initBlurCapture(parent);
-        }
     }
 }

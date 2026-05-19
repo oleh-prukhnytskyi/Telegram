@@ -209,46 +209,4 @@ public class SettingsSearchCell extends FrameLayout {
             canvas.drawLine(LocaleController.isRTL ? 0 : AndroidUtilities.dp(left), getMeasuredHeight() - 1, getMeasuredWidth() - (LocaleController.isRTL ? AndroidUtilities.dp(left) : 0), getMeasuredHeight() - 1, Theme.dividerPaint);
         }
     }
-
-    public static class Factory extends UItem.UItemFactory<SettingsSearchCell> {
-        static { setup(new Factory()); }
-
-        @Override
-        public SettingsSearchCell createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
-            return new SettingsSearchCell(context);
-        }
-
-        @Override
-        public void bindView(View view, UItem item, boolean divider, UniversalAdapter adapter, UniversalRecyclerView listView) {
-            if (item.object instanceof ProfileActivity.SearchAdapter.SearchResult) {
-                final ProfileActivity.SearchAdapter.SearchResult r = (ProfileActivity.SearchAdapter.SearchResult) item.object;
-                ((SettingsSearchCell) view).setTextAndValueAndIcon(item.text, r.path, r.iconResId, divider);
-            } else if (item.object instanceof MessagesController.FaqSearchResult) {
-                final MessagesController.FaqSearchResult r = (MessagesController.FaqSearchResult) item.object;
-                ((SettingsSearchCell) view).setTextAndValue(item.text, r.path, true, divider);
-            }
-        }
-
-        public static UItem of(CharSequence text, Object obj) {
-            UItem item = UItem.ofFactory(Factory.class);
-            item.text = text;
-            item.object = obj;
-            return item;
-        }
-
-        public static UItem of(CharSequence text, ProfileActivity.SearchAdapter.SearchResult r) {
-            UItem item = UItem.ofFactory(Factory.class);
-            item.text = text;
-            item.object = r;
-            return item;
-        }
-
-        public static UItem of(CharSequence text, MessagesController.FaqSearchResult faq) {
-            UItem item = UItem.ofFactory(Factory.class);
-            item.text = text;
-            item.object = faq;
-            return item;
-        }
-    }
-
 }

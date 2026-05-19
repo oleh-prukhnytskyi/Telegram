@@ -254,9 +254,6 @@ public class AuctionBidSheet extends BottomSheetWithRecyclerListView implements 
         selfBidderFutureGift.setPadding(dp(8), 0, dp(8), 0);
         selfBidderFutureGift.setSizeableBackground(Theme.createRadSelectorDrawable(0, 0, 9, 9));
         selfBidderFutureGift.setHideBackgroundIfEmpty(true);
-        selfBidderHeader.setOnWidthUpdateListener(() -> {
-            selfBidderFutureGift.setTranslationX(selfBidderHeader.getAnimatedWidth() + dp(28));
-        });
         selfBidderHeader.addView(selfBidderFutureGift, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 17, Gravity.LEFT | Gravity.TOP, 0, 12, 0, 0));
 
         selfBidderCell = new BidderCell(context, resourcesProvider);

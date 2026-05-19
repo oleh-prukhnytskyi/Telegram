@@ -218,7 +218,6 @@ public class BusinessIntroActivity extends UniversalFragment implements Notifica
         super.createView(context);
         listView.setSections();
         listView.adapter.setApplyBackground(false);
-        actionBar.setAdaptiveBackground(listView);
 
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override

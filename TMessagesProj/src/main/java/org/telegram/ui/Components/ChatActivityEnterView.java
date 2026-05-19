@@ -65,7 +65,6 @@ import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.text.style.ImageSpan;
-import android.util.Log;
 import android.util.Property;
 import android.util.TypedValue;
 import android.view.ActionMode;
@@ -183,7 +182,6 @@ import org.telegram.ui.DialogsActivity;
 import org.telegram.ui.Gifts.GiftSheet;
 import org.telegram.ui.GroupStickersActivity;
 import org.telegram.ui.LaunchActivity;
-import org.telegram.ui.LinkManager;
 import org.telegram.ui.MessageSendPreview;
 import org.telegram.ui.MultiContactsSelectorBottomSheet;
 import org.telegram.ui.PhotoViewer;
@@ -4403,7 +4401,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
                 return;
             }
-            if (LinkManager.isWebAppLink(botMenuWebViewUrl)) {
+            if (AndroidUtilities.isWebAppLink(botMenuWebViewUrl)) {
                 Browser.Progress progress = new Browser.Progress();
                 progress.onEnd(() -> {
                     AndroidUtilities.runOnUIThread(() -> {

@@ -159,7 +159,6 @@ public class QuickRepliesActivity extends BaseFragment implements NotificationCe
         listView.adapter.setApplyBackground(false);
         listView.listenReorder(this::whenReordered);
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        actionBar.setAdaptiveBackground(listView);
 
         return fragmentView = contentView;
     }

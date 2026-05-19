@@ -391,7 +391,6 @@ public class BotStarsActivity extends BaseFragment implements NotificationCenter
 
         listView = new UniversalRecyclerView(this, this::fillItems, this::onItemClick, this::onItemLongClick);
         listView.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
-        listView.setSections();
         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         listView.setOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
@@ -401,7 +400,6 @@ public class BotStarsActivity extends BaseFragment implements NotificationCenter
                 }
             }
         });
-        actionBar.setAdaptiveBackground(listView);
 
         return fragmentView = frameLayout;
     }

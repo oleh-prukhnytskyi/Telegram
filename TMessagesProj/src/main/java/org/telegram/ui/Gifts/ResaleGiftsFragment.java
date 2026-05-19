@@ -1425,7 +1425,7 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
 
             setPadding(dp(18), 0, dp(18), 0);
             setColors(Theme.getColor(Theme.key_actionBarDefaultSubmenuItem, resourcesProvider), Theme.getColor(Theme.key_actionBarDefaultSubmenuItemIcon, resourcesProvider));
-            setIconColor(Theme.getColor(Theme.key_actionBarDefaultSubmenuItemIcon, resourcesProvider), PorterDuff.Mode.SRC_IN);
+            setIconColor(Theme.getColor(Theme.key_actionBarDefaultSubmenuItemIcon, resourcesProvider));
             imageView.setTranslationX(dp(2));
             makeCheckView(2);
             setBackground(null);

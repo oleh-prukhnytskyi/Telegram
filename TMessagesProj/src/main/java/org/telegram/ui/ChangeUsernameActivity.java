@@ -249,9 +249,36 @@ public class ChangeUsernameActivity extends BaseFragment {
         }
 
         fragmentView = new FrameLayout(context);
-        listView = new RecyclerListView(context);
-        listView.setSections();
-        actionBar.setAdaptiveBackground(listView);
+        listView = new RecyclerListView(context) {
+
+            private Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override
+            protected void dispatchDraw(Canvas canvas) {
+                int fromIndex = 4, toIndex = 4 + usernames.size() - 1;
+
+                int top = Integer.MAX_VALUE;
+                int bottom = Integer.MIN_VALUE;
+
+                for (int i = 0; i < getChildCount(); ++i) {
+                    View child = getChildAt(i);
+                    if (child == null) {
+                        continue;
+                    }
+                    int position = getChildAdapterPosition(child);
+                    if (position >= fromIndex && position <= toIndex) {
+                        top = Math.min(child.getTop(), top);
+                        bottom = Math.max(child.getBottom(), bottom);
+                    }
+                }
+
+                if (top < bottom) {
+                    backgroundPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+                    canvas.drawRect(0, top, getWidth(), bottom, backgroundPaint);
+                }
+
+                super.dispatchDraw(canvas);
+            }
+        };
 
         fragmentView.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
         listView.setLayoutManager(layoutManager = new LinearLayoutManager(context));

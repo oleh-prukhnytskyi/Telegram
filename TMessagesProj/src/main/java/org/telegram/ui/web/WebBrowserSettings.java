@@ -178,9 +178,6 @@ public class WebBrowserSettings extends UniversalFragment implements Notificatio
 
         fragmentView = super.createView(context);
 
-        listView.setSections();
-        actionBar.setAdaptiveBackground(listView);
-
         return fragmentView;
     }
 

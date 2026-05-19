@@ -9,6 +9,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PointF;
 import android.graphics.PorterDuff;
@@ -28,8 +29,10 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.math.MathUtils;
 import androidx.recyclerview.widget.DefaultItemAnimator;
@@ -69,8 +72,6 @@ import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorPro
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceColor;
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceRenderNode;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
-import org.telegram.ui.Components.glass.GlassTabView;
-import org.telegram.ui.Components.glass.GlassTabsView;
 import org.telegram.ui.Gifts.GiftSheet;
 import org.telegram.ui.bots.AffiliateProgramFragment;
 
@@ -926,42 +927,87 @@ public class StarGiftPreviewSheet extends BottomSheetWithRecyclerListView {
         }
     }
 
-    private static class TabsSelectorView extends GlassTabsView implements FactorAnimator.Target {
-        public final FactorAnimator animator = new FactorAnimator(0, this, CubicBezierInterpolator.EASE_OUT_QUINT, 320 * 5);
-        public final Utilities.Callback<Integer> onTabSelectListener;
+    private static class Tab extends FrameLayout implements FactorAnimator.Target {
+        private final TextView textView;
+        private final ImageView imageView;
 
-        private GlassTabView[] tabs;
+        private final BoolAnimator isSelectedAnimator = new BoolAnimator(0, this, CubicBezierInterpolator.EASE_OUT_QUINT, 300);
+        private int color;
+
+        public Tab(@NonNull Context context) {
+            super(context);
+            imageView = new ImageView(context);
+            addView(imageView, LayoutHelper.createFrame(24, 24, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 6, 0, 0));
+
+            imageView.setColorFilter(new PorterDuffColorFilter(Color.BLACK, PorterDuff.Mode.SRC_IN));
+
+            textView = new TextView(context);
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+            textView.setSingleLine();
+            textView.setLines(1);
+            textView.setEllipsize(TextUtils.TruncateAt.END);
+            textView.setTypeface(AndroidUtilities.bold());
+            textView.setGravity(Gravity.CENTER);
+            addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 30, 0, 0));
+        }
+
+        public static Tab create(Context context, Theme.ResourcesProvider resourcesProvider, @DrawableRes int drawableRes, @StringRes int stringRes, Runnable onClick) {
+            Tab tab = new Tab(context);
+            tab.textView.setText(LocaleController.getString(stringRes));
+            tab.imageView.setImageResource(drawableRes);
+            tab.color = Theme.getColor(Theme.key_glass_defaultIcon, resourcesProvider);
+            tab.setOnClickListener(v -> onClick.run());
+            tab.updateColors();
+            ScaleStateListAnimator.apply(tab);
+            return tab;
+        }
+
+        @Override
+        public void onFactorChanged(int id, float factor, float fraction, FactorAnimator callee) {
+            updateColors();
+        }
+
+        private void updateColors() {
+            final int alpha = lerp(153, 255, isSelectedAnimator.getFloatValue());
+
+            imageView.setColorFilter(new PorterDuffColorFilter(ColorUtils.setAlphaComponent(color, alpha), PorterDuff.Mode.SRC_IN));
+            textView.setTextColor(ColorUtils.setAlphaComponent(color, alpha));
+        }
+    }
+
+    private static class TabsSelectorView extends LinearLayout implements FactorAnimator.Target {
+        public final FactorAnimator animator = new FactorAnimator(0, this, CubicBezierInterpolator.EASE_OUT_QUINT, 320);
+        public final Utilities.Callback<Integer> onTabSelectListener;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        private final Tab[] tabs;
 
         public TabsSelectorView(Context context, Theme.ResourcesProvider resourcesProvider, Utilities.Callback<Integer> onTabSelectListener) {
             super(context);
+            setOrientation(HORIZONTAL);
 
             this.onTabSelectListener = onTabSelectListener;
+            paint.setColor(Theme.getColor(Theme.key_glass_defaultIcon, resourcesProvider));
+            paint.setAlpha(16);
 
-            setLensColor(
-                Theme.multAlpha(Theme.getColor(Theme.key_glass_defaultIcon, resourcesProvider), 24 / 255f),
-                Theme.multAlpha(Theme.getColor(Theme.key_glass_defaultIcon, resourcesProvider), 32 / 255f)
-            );
-
-            this.tabs = new GlassTabView[]{
-                GlassTabView.createMainTab(context, resourcesProvider, GlassTabView.TabAnimation.MODELS, R.string.GiftPreviewModels),
-                GlassTabView.createMainTab(context, resourcesProvider, GlassTabView.TabAnimation.COLORS, R.string.GiftPreviewBackdrops),
-                GlassTabView.createMainTab(context, resourcesProvider, GlassTabView.TabAnimation.SYMBOLS, R.string.GiftPreviewSymbols)
+            this.tabs = new Tab[]{
+                    Tab.create(context, resourcesProvider, R.drawable.filled_gift_models_24, R.string.GiftPreviewModels, () -> selectTab(0)),
+                    Tab.create(context, resourcesProvider, R.drawable.filled_gift_palette_24, R.string.GiftPreviewBackdrops, () -> selectTab(1)),
+                    Tab.create(context, resourcesProvider, R.drawable.filled_gift_symbols_24, R.string.GiftPreviewSymbols, () -> selectTab(2))
             };
 
-            for (int a = 0; a < tabs.length; a++) {
-                final int finalA = a;
-                linearLayout.addView(tabs[a], LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1f));
-                tabs[a].setOnClickListener(v -> selectTab(finalA));
-            }
+            addView(tabs[0], LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1f));
+            addView(tabs[1], LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1f));
+            addView(tabs[2], LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1f));
 
-            tabs[0].setSelected(true, false);
+            tabs[0].isSelectedAnimator.setValue(true, false);
         }
 
         private int selectedTab;
         private void selectTab(int tab) {
             if (selectedTab != tab) {
-                tabs[selectedTab].setSelected(false, true);
-                tabs[tab].setSelected(true, true);
+                tabs[selectedTab].isSelectedAnimator.setValue(false, true);
+                tabs[tab].isSelectedAnimator.setValue(true, true);
 
                 selectedTab = tab;
                 animator.animateTo(tab);
@@ -973,32 +1019,22 @@ public class StarGiftPreviewSheet extends BottomSheetWithRecyclerListView {
             return selectedTab;
         }
 
-        private void updateLens() {
+        @Override
+        protected void dispatchDraw(@NonNull Canvas canvas) {
             final float start = animator.getFactor();
             final float left = lerp(dp(8), getMeasuredWidth() - dp(8), start / 3);
             final float right = lerp(dp(8), getMeasuredWidth() - dp(8), (start + 1) / 3);
 
-            setLensBounds((int) left, dp(8), (int) right, getMeasuredHeight() - dp(8));
+            canvas.drawRoundRect(left, dp(8), right, getMeasuredHeight() - dp(8), dp(24), dp(24), paint);
 
-            int a = MathUtils.clamp((int) ((1f - Math.abs(start - 1f)) * 255), 0, 255);
-
-//            setLensVisibility(a);
-
-        }
-
-        @Override
-        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-            super.onSizeChanged(w, h, oldw, oldh);
-            updateLens();
+            super.dispatchDraw(canvas);
         }
 
         @Override
         public void onFactorChanged(int id, float factor, float fraction, FactorAnimator callee) {
-            updateLens();
             invalidate();
         }
     }
-
 
     private void setMode(Mode mode) {
         if (this.mode == mode) {

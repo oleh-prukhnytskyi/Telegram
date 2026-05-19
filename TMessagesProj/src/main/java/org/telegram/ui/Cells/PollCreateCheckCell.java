@@ -24,13 +24,11 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 
-import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.IconBackgroundColors;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.Switch;
-import org.telegram.ui.SettingsActivity;
 
 @SuppressLint("ViewConstructor")
 public class PollCreateCheckCell extends FrameLayout {
@@ -86,11 +84,11 @@ public class PollCreateCheckCell extends FrameLayout {
     public void setTextAndValueAndIconAndCheck(CharSequence text, CharSequence value, IconBackgroundColors color, int iconResId, boolean checked) {
         textView.setText(text);
 
-        final boolean border = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
-        SettingsActivity.SettingCell.Background drawable = new SettingsActivity.SettingCell.Background();
-        drawable.setColor(color.top, color.bottom);
-        drawable.setDrawBorder(border);
-        imageView.setBackground(drawable);
+//        final boolean border = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+//        SettingsActivity.SettingCell.Background drawable = new SettingsActivity.SettingCell.Background();
+//        drawable.setColor(color.top, color.bottom);
+//        drawable.setDrawBorder(border);
+//        imageView.setBackground(drawable);
         imageView.setImageResource(iconResId);
         checkBox.setChecked(checked, 0, animationsEnabled);
         multilineValueTextView.setText(value);

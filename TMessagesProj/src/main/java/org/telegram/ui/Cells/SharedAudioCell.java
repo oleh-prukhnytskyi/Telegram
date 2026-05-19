@@ -771,7 +771,7 @@ public class SharedAudioCell extends FrameLayout implements DownloadController.F
         static { setup(new Factory()); }
 
         @Override
-        public SharedAudioCell createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
+        public SharedAudioCell createView(Context context, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
             final SharedAudioCell cell = new SharedAudioCell(context, resourcesProvider);
             cell.setCheckForButtonPress(true);
             return cell;

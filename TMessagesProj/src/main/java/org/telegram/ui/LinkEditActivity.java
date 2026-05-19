@@ -193,7 +193,6 @@ public class LinkEditActivity extends BaseFragment {
             }
         };
         scrollView = new SectionsScrollView(context, linearLayout, resourceProvider);
-        actionBar.setAdaptiveBackground(scrollView);
         SizeNotifierFrameLayout contentView = new SizeNotifierFrameLayout(context) {
 
 //            int oldKeyboardHeight;

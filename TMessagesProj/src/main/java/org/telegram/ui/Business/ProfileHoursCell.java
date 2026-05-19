@@ -371,45 +371,4 @@ public class ProfileHoursCell extends LinearLayout {
     public boolean dispatchTouchEvent(MotionEvent ev) {
         return super.dispatchTouchEvent(ev);
     }
-
-    public static final class Factory extends UItem.UItemFactory<ProfileHoursCell> {
-        static { setup(new Factory()); }
-
-        @Override
-        public ProfileHoursCell createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
-            return new ProfileHoursCell(context, resourcesProvider);
-        }
-
-        @Override
-        public void bindView(View view, UItem item, boolean divider, UniversalAdapter adapter, UniversalRecyclerView listView) {
-            final ProfileHoursCell cell = (ProfileHoursCell) view;
-            cell.setId(item.id);
-            cell.setOnTimezoneSwitchClick(item.clickCallback);
-            cell.set(
-                (TL_account.TL_businessWorkHours) item.object,
-                item.locked, item.accent,
-                divider
-            );
-        }
-
-        public static UItem of(int id, TL_account.TL_businessWorkHours value, boolean expanded, boolean showInMyTimezone, View.OnClickListener onTimezoneClick) {
-            final UItem item = UItem.ofFactory(Factory.class);
-            item.id = id;
-            item.object = value;
-            item.locked = expanded;
-            item.accent = showInMyTimezone;
-            item.clickCallback = onTimezoneClick;
-            return item;
-        }
-
-        @Override
-        public boolean equals(UItem a, UItem b) {
-            return a.id == b.id;
-        }
-
-        @Override
-        public boolean contentsEquals(UItem a, UItem b) {
-            return a.accent == b.accent && a.locked == b.locked;
-        }
-    }
 }

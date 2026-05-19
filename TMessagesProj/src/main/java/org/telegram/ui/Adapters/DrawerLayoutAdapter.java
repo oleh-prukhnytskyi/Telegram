@@ -36,7 +36,6 @@ import org.telegram.ui.Cells.EmptyCell;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.SideMenultItemAnimator;
 import org.telegram.ui.LaunchActivity;
-import org.telegram.ui.SettingsActivity;
 import org.telegram.ui.Stories.recorder.StoryRecorder;
 
 import java.util.ArrayList;
@@ -365,7 +364,7 @@ public class DrawerLayoutAdapter extends RecyclerListView.SelectionAdapter {
             if (mDrawerLayoutContainer != null) {
                 mDrawerLayoutContainer.closeDrawer(false);
             }
-            ((LaunchActivity) mContext).presentFragment(new SettingsActivity(new Bundle()));
+//            ((LaunchActivity) mContext).presentFragment(new SettingsActivity(new Bundle()));
         }));
 //        items.add(null); // divider
 //        items.add(new Item(7, LocaleController.getString("InviteFriends", R.string.InviteFriends), inviteIcon));

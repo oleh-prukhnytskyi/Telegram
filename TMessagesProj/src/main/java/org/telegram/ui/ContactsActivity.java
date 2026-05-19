@@ -116,22 +116,7 @@ import java.util.ArrayList;
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 
-public class ContactsActivity extends BaseFragment implements FactorAnimator.Target, NotificationCenter.NotificationCenterDelegate, MainTabsActivity.TabFragmentDelegate, WindowAnimatedInsetsProvider.Listener {
-    private final int ADDITIONAL_LIST_HEIGHT_DP = Build.VERSION.SDK_INT >= 31 ? 48 : 0;
-
-    private static final int ANIMATOR_ID_SEARCH_FIELD_VISIBLE = 0;
-//    private static final int ANIMATOR_ID_SEARCH_FIELD_HEIGHT = 1;
-    private static final int ANIMATOR_ID_SEARCH_HAS_QUERY = 2;
-//
-    private final BoolAnimator animatorSearchFieldVisible = new BoolAnimator(ANIMATOR_ID_SEARCH_FIELD_VISIBLE,
-        this, CubicBezierInterpolator.EASE_OUT_QUINT, 350);
-//    private final FactorAnimator animatorSearchFieldHeight = new FactorAnimator(ANIMATOR_ID_SEARCH_FIELD_HEIGHT,
-//        this, CubicBezierInterpolator.EASE_OUT_QUINT, 350);
-    private final BoolAnimator animatorSearchHasQuery = new BoolAnimator(ANIMATOR_ID_SEARCH_HAS_QUERY,
-            this, CubicBezierInterpolator.EASE_OUT_QUINT, 350);
-
-    @Keep
-    public int phonebookRow = 0;
+public class ContactsActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
 
     private ContactsAdapter listViewAdapter;
     private StickerEmptyView emptyView;
@@ -959,7 +944,6 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         headerShadowView.setShadowVisible(false, false);
         contentView.addView(headerShadowView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 5, Gravity.TOP));
 
-        actionBar.setAdaptiveBackground(listView);
         actionBar.setDrawBlurBackground(contentView);
 
 //        animatorSearchFieldHeight.forceFactor(dp(DialogsActivity.SEARCH_FIELD_HEIGHT));
@@ -989,12 +973,8 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
     @Override
     public ActionBar createActionBar(Context context) {
         ActionBar actionBar = super.createActionBar(context);
-        actionBar.setUseContainerForTitles();
-        actionBar.getTitlesContainer().setTranslationX(dp(4));
+        actionBar.setBackground(null);
         actionBar.setAddToContainer(false);
-        actionBar.createAdditionalSubTitleOverlayContainer();
-        actionBar.getAdditionalSubTitleOverlayContainer().setTranslationX(dp(4));
-        actionBar.getAdditionalSubTitleOverlayContainer().setTranslationY(-dp(2));
         return actionBar;
     }
 
@@ -1443,16 +1423,6 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
                     }
                 }
             }
-            if (actionModeCloseView != null) {
-                actionModeCloseView.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_actionBarActionModeDefaultIcon), PorterDuff.Mode.MULTIPLY));
-                actionModeCloseView.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_actionBarActionModeDefaultSelector)));
-            }
-            if (actionBar != null) {
-                actionBar.updateColors();
-            }
-            if (contentView != null) {
-                contentView.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
-            }
         };
 
         if (!hasMainTabs) {
@@ -1507,221 +1477,5 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{ProfileSearchCell.class}, null, new Paint[]{Theme.dialogs_nameEncryptedPaint[0], Theme.dialogs_nameEncryptedPaint[1], Theme.dialogs_searchNameEncryptedPaint}, null, null, Theme.key_chats_secretName));
 
         return themeDescriptions;
-    }
-
-//    private int lastListScrollState;
-//    private boolean canScrollByAnimation;
-//    private float lastSearchFieldHeight;
-//    private float scrollByAcc;
-
-    @Override
-    public void onFactorChanged(int id, float factor, float fraction, FactorAnimator callee) {
-        if (id == ANIMATOR_ID_SEARCH_FIELD_VISIBLE) {
-            checkUi_searchButton();
-//        } else if (id == ANIMATOR_ID_SEARCH_FIELD_HEIGHT) {
-//            searchField.setAlpha(animatorSearchFieldVisible.getFloatValue() * (animatorSearchFieldHeight.getFactor() / dp(DialogsActivity.SEARCH_FIELD_HEIGHT)));
-//            headerShadowView.setTranslationY(factor);
-//            final float alpha = factor / dp(DialogsActivity.SEARCH_FIELD_HEIGHT);
-//            searchField.setClipHeight(alpha);
-//
-//            if (canScrollByAnimation && lastListScrollState == RecyclerView.SCROLL_STATE_IDLE) {
-//                scrollByAcc += (lastSearchFieldHeight - factor);
-//                int scrollBy = Math.round(scrollByAcc);
-//                scrollByAcc -= scrollBy;
-//                listView.scrollBy(0, scrollBy);
-//            }
-//
-//            lastSearchFieldHeight = factor;
-//            checkUi_listClip();
-        } else if (id == ANIMATOR_ID_SEARCH_HAS_QUERY) {
-            checkUi_searchButton();
-            checkUi_sortItem();
-        }
-    }
-
-    @Override
-    public boolean canParentTabsSlide(MotionEvent ev, boolean forward) {
-        if (listView != null && listView.getFastScroll() != null && listView.getFastScroll().isPressed()) {
-            return false;
-        }
-        return true;
-    }
-
-    @Override
-    public void onFactorChangeFinished(int id, float finalFactor, FactorAnimator callee) {
-//        if (id == ANIMATOR_ID_SEARCH_FIELD_HEIGHT) {
-//            canScrollByAnimation = false;
-//            scrollByAcc = 0;
-//        }
-    }
-
-    /* * */
-
-    @Override
-    public boolean isSupportEdgeToEdge() {
-        return true;
-    }
-
-    private int additionNavigationBarHeight;
-    private int additionFloatingButtonOffset;
-    private float additionalFloatingTranslation;
-    private int navigationBarHeight;
-    private int imeInsetAnimatedHeight;
-
-    @Override
-    public View getAnimatedInsetsTargetView() {
-        return fragmentView;
-    }
-
-    @Override
-    public void onAnimatedInsetsChanged(View view, WindowInsetsCompat insets) {
-        imeInsetAnimatedHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
-        checkUi_emptyView();
-    }
-
-    @NonNull
-    private WindowInsetsCompat onApplyWindowInsets(@NonNull View v, @NonNull WindowInsetsCompat insets) {
-        navigationBarHeight = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
-
-        checkUi_listViewPadding();
-        checkUi_floatingButtonPosition();
-        checkUi_emptyView();
-
-        return WindowInsetsCompat.CONSUMED;
-    }
-
-    @Override
-    public void onInsets(int left, int top, int right, int bottom) {
-        navigationBarHeight = bottom;
-        checkUi_listViewPadding();
-        checkUi_floatingButtonPosition();
-        checkUi_emptyView();
-    }
-
-    private void checkUi_emptyView() {
-        if (emptyView != null) {
-            emptyView.setKeyboardHeight(Math.max(navigationBarHeight + additionNavigationBarHeight, imeInsetAnimatedHeight), false);
-        }
-    }
-
-    private void checkUi_listViewPadding() {
-        listView.setPadding(
-            0,
-            dp(ADDITIONAL_LIST_HEIGHT_DP + 44) + actionBar.getMeasuredHeight(),
-            0,
-            dp(ADDITIONAL_LIST_HEIGHT_DP) + navigationBarHeight + additionNavigationBarHeight
-        );
-    }
-
-    private boolean lastIsEmpty;
-
-    private void checkUi_searchFieldHint() {
-        final boolean isEmpty = listViewAdapter != null && listViewAdapter.isEmpty();
-
-        if (lastIsEmpty != isEmpty || TextUtils.isEmpty(searchField.editText.getHint())) {
-            searchField.editText.setHint(getString(isEmpty ? R.string.SearchPeopleByUsername : R.string.SearchContacts));
-            searchField.editText.setContentDescription(getString(isEmpty ? R.string.SearchPeopleByUsername : R.string.SearchContacts));
-            lastIsEmpty = isEmpty;
-        }
-    }
-
-    private void checkUi_searchFieldY() {
-        float top = listView.getY() + listView.getPaddingTop();
-        for (int i = 0; i < listView.getChildCount(); ++i) {
-            final View child = listView.getChildAt(i);
-            final int position = listView.getChildAdapterPosition(child);
-            if (position == 0) {
-                final RecyclerView.ItemDecoration decoration = listView.getItemDecorationAt(i);
-                decoration.getItemOffsets(AndroidUtilities.rectTmp2, child, listView, listView.mState);
-                top = listView.getY() + (child.getY() - (listViewAdapter.isEmptyWithMainTabs ? 0 : AndroidUtilities.rectTmp2.top));
-                break;
-            } else if (position > 0) {
-                top = -dp(52);
-                break;
-            }
-        }
-        searchField.setTranslationY(lerp(top, listView.getY() + listView.getPaddingTop(), animatorSearchHasQuery.getFloatValue()) - dp(48));
-        animatorSearchFieldVisible.setValue(top > listView.getY() + listView.getPaddingTop() - dp(12), true);
-    }
-
-    private void checkUi_sortItem() {
-        final float factor1 = 1f - animatorSearchHasQuery.getFloatValue();
-        final float factor2 = listViewAdapter == null || listViewAdapter.isEmpty() ? 0 : 1;
-        final float factor = factor1 * factor2;
-        FragmentFloatingButton.setAnimatedVisibility(sortItem, factor);
-    }
-
-    private void checkUi_searchButton() {
-        final float factor1 = 1f - animatorSearchFieldVisible.getFloatValue();
-        final float factor2 = 1f - animatorSearchHasQuery.getFloatValue();
-        final float factor = factor1 * factor2;
-        FragmentFloatingButton.setAnimatedVisibility(searchItem, factor);
-    }
-
-    private void checkUi_floatingButtonPosition() {
-        if (floatingButton != null) {
-            floatingButton.setTranslationY(-navigationBarHeight - additionFloatingButtonOffset - additionalFloatingTranslation);
-        }
-    }
-
-    private void checkUi_floatingButtonVisible() {
-        if (floatingButton != null && listViewAdapter != null) {
-            floatingButton.setButtonVisible(floatingButtonVisibleByScroll && !searching && !listViewAdapter.isEmpty(), true);
-        }
-    }
-
-
-
-    /* Blur */
-
-    private final @Nullable DownscaleScrollableNoiseSuppressor scrollableViewNoiseSuppressor;
-    private final @Nullable BlurredBackgroundSourceRenderNode iBlur3SourceGlassFrosted;
-    private final @Nullable BlurredBackgroundSourceRenderNode iBlur3SourceGlass;
-
-    private IBlur3Capture iBlur3Capture;
-    private boolean iBlur3Invalidated;
-
-    private final ArrayList<RectF> iBlur3Positions = new ArrayList<>();
-    private final RectF iBlur3PositionActionBar = new RectF();
-    private final RectF iBlur3PositionMainTabs = new RectF(); {
-        iBlur3Positions.add(iBlur3PositionActionBar);
-        iBlur3Positions.add(iBlur3PositionMainTabs);
-    }
-
-    private void blur3_InvalidateBlur() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || scrollableViewNoiseSuppressor == null) {
-            return;
-        }
-
-        final int additionalList = dp(48);
-        final int additionalSearch = dp(DialogsActivity.SEARCH_FIELD_HEIGHT);
-
-        final int mainTabBottom = fragmentView.getMeasuredHeight() - navigationBarHeight - dp(DialogsActivity.MAIN_TABS_MARGIN);
-        final int mainTabTop = mainTabBottom - dp(DialogsActivity.MAIN_TABS_HEIGHT);
-
-        iBlur3PositionActionBar.set(0, -additionalList, fragmentView.getMeasuredWidth(), actionBar.getMeasuredHeight() + additionalList + additionalSearch );
-        iBlur3PositionMainTabs.set(0, mainTabTop, fragmentView.getMeasuredWidth(), mainTabBottom);
-        iBlur3PositionMainTabs.inset(0, LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0 : -dp(48));
-
-        scrollableViewNoiseSuppressor.setupRenderNodes(iBlur3Positions, hasMainTabs ? 2 : 1);
-        scrollableViewNoiseSuppressor.invalidateResultRenderNodes(iBlur3Capture, fragmentView.getMeasuredWidth(), fragmentView.getMeasuredHeight());
-    }
-
-    @Override
-    public BlurredBackgroundSourceRenderNode getGlassSource() {
-        return iBlur3SourceGlass;
-    }
-
-
-    @Override
-    public void onParentScrollToTop() {
-        if (layoutManager.findFirstVisibleItemPosition() < 15) {
-            listView.smoothScrollToPosition(0);
-        } else {
-            scrollHelper.setScrollDirection(RecyclerAnimationScrollHelper.SCROLL_DIRECTION_UP);
-            scrollHelper.scrollToPosition(0, 0, false, true);
-        }
-//        animatorSearchFieldHeight.animateTo(dp(DialogsActivity.SEARCH_FIELD_HEIGHT));
-        animatorSearchFieldVisible.setValue(true, true);
     }
 }

@@ -154,8 +154,6 @@ public class LogoutActivity extends BaseFragment {
                 showDialog(makeLogOutDialog(getParentActivity(), currentAccount));
             }
         });
-        listView.setSections();
-        actionBar.setAdaptiveBackground(listView);
 
         return fragmentView;
     }

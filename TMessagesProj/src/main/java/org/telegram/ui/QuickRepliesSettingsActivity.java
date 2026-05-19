@@ -91,8 +91,6 @@ public class QuickRepliesSettingsActivity extends BaseFragment {
 		listView.setVerticalScrollBarEnabled(false);
 		listView.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
 		frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT));
-		listView.setAdapter(listAdapter);
-		actionBar.setAdaptiveBackground(listView);
 
 		return fragmentView;
 	}

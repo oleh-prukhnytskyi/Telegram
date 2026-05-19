@@ -85,7 +85,6 @@ public class AwayMessagesActivity extends BaseFragment implements NotificationCe
         listView.setSections();
         listView.adapter.setApplyBackground(false);
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        actionBar.setAdaptiveBackground(listView);
 
         setValue();
 

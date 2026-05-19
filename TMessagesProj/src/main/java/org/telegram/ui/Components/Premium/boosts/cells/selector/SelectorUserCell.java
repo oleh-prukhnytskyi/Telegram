@@ -334,7 +334,7 @@ public class SelectorUserCell extends BaseCell {
         static { setup(new Factory()); }
 
         @Override
-        public SelectorUserCell createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
+        public SelectorUserCell createView(Context context, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
             return new SelectorUserCell(context, true, false, resourcesProvider, false);
         }
 

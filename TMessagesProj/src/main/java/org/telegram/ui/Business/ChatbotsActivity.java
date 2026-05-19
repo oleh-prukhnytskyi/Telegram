@@ -223,7 +223,6 @@ public class ChatbotsActivity extends BaseFragment {
         listView.setSections();
         listView.adapter.setApplyBackground(false);
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        actionBar.setAdaptiveBackground(listView);
 
         return fragmentView = contentView;
     }

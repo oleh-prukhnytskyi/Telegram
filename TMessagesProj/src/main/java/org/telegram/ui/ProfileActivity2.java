@@ -88,9 +88,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 public class ProfileActivity2 extends BaseFragment implements
-    NotificationCenter.NotificationCenterDelegate,
-    SharedMediaLayout.SharedMediaPreloaderDelegate,
-    SharedMediaLayout.Delegate
+        NotificationCenter.NotificationCenterDelegate,
+        SharedMediaLayout.SharedMediaPreloaderDelegate,
+        SharedMediaLayout.Delegate
 {
 
     private SharedMediaLayout.SharedMediaPreloader sharedMediaPreloader;
@@ -237,19 +237,19 @@ public class ProfileActivity2 extends BaseFragment implements
         container.setBackgroundColor(0);
 
         sharedMediaLayout = new SharedMediaLayout(
-            context,
-            dialogId,
-            sharedMediaPreloader,
-            userInfo != null ? userInfo.common_chats_count : 0,
-            new ArrayList<>(),
-            chatInfo,
-            userInfo,
-            -1,
-            -1,
-            this, this,
-            SharedMediaLayout.VIEW_TYPE_PROFILE_ACTIVITY,
-            resourceProvider,
-            null
+                context,
+                dialogId,
+                sharedMediaPreloader,
+                userInfo != null ? userInfo.common_chats_count : 0,
+                new ArrayList<>(),
+                chatInfo,
+                userInfo,
+                -1,
+                -1,
+                this, this,
+                SharedMediaLayout.VIEW_TYPE_PROFILE_ACTIVITY,
+                resourceProvider,
+                null
         ) {
             @Override
             protected void onSelectedTabChanged() {
@@ -290,8 +290,8 @@ public class ProfileActivity2 extends BaseFragment implements
                 View firstView = lm.findViewByPosition(first);
                 if (firstView == null) return null;
                 if (
-                    firstView.getId() != ID_TOP_EXPANDED &&
-                    firstView.getId() != ID_TOP_DEFAULT
+                        firstView.getId() != ID_TOP_EXPANDED &&
+                                firstView.getId() != ID_TOP_DEFAULT
                 ) return null;
 
                 int visible = firstView.getBottom() - layoutManager.getPaddingTop();
@@ -436,10 +436,10 @@ public class ProfileActivity2 extends BaseFragment implements
         final float titleAvailableWidth = width - lerp3(dpf2(118 + 32), dpf2(32 + 32), dpf2(18.66f + 18.66f), top);
         title.setRightPadding((int) (Math.max(0, (width - dpf2(18.66f + 18.66f)) * titleScale - titleAvailableWidth) / titleScale));
         title.setTextColor(lerpColor3(
-            getThemedColor(Theme.key_windowBackgroundWhiteBlackText),
-            getThemedColor(Theme.key_windowBackgroundWhiteBlackText),
-            0xFFFFFFFF,
-            top
+                getThemedColor(Theme.key_windowBackgroundWhiteBlackText),
+                getThemedColor(Theme.key_windowBackgroundWhiteBlackText),
+                0xFFFFFFFF,
+                top
         ));
 
         final float subtitleWidth = Math.min(subtitle.getTextWidth(), subtitle.getMeasuredWidth());
@@ -448,10 +448,10 @@ public class ProfileActivity2 extends BaseFragment implements
         final float subtitleAvailableWidth = width - lerp3(dpf2(118 + 32), dpf2(32 + 32), dpf2(18.66f + 18.66f), top);
         subtitle.setRightPadding((int) Math.max(0, (width - dpf2(18.66f + 18.66f)) - subtitleAvailableWidth));
         subtitle.setTextColor(lerpColor3(
-            getThemedColor(Theme.key_windowBackgroundWhiteGrayText),
-            getThemedColor(Theme.key_windowBackgroundWhiteGrayText),
-            multAlpha(0xFFFFFFFF, 0.85f),
-            top
+                getThemedColor(Theme.key_windowBackgroundWhiteGrayText),
+                getThemedColor(Theme.key_windowBackgroundWhiteGrayText),
+                multAlpha(0xFFFFFFFF, 0.85f),
+                top
         ));
     }
 
@@ -564,9 +564,9 @@ public class ProfileActivity2 extends BaseFragment implements
 
         final boolean isFragment = phoneNumber != null && phoneNumber.matches("888\\d{8}");
         items.add(TextDetailCell.Factory.of(
-            ID_PHONE,
-            phoneNumber != null ? PhoneFormat.getInstance().format("+" + phoneNumber) : getString(R.string.PhoneHidden),
-            isFragment ? getString(R.string.AnonymousNumber) : getString(R.string.PhoneMobile)
+                ID_PHONE,
+                phoneNumber != null ? PhoneFormat.getInstance().format("+" + phoneNumber) : getString(R.string.PhoneHidden),
+                isFragment ? getString(R.string.AnonymousNumber) : getString(R.string.PhoneMobile)
         ));
     }
     private void addUsernameRow(ArrayList<UItem> items) {
@@ -623,8 +623,8 @@ public class ProfileActivity2 extends BaseFragment implements
         alsoUsernames = new ArrayList<>(alsoUsernames);
         for (int i = 0; i < alsoUsernames.size(); ++i) {
             if (
-                !alsoUsernames.get(i).active ||
-                originalUsername != null && originalUsername.equals(alsoUsernames.get(i).username)
+                    !alsoUsernames.get(i).active ||
+                            originalUsername != null && originalUsername.equals(alsoUsernames.get(i).username)
             ) {
                 alsoUsernames.remove(i--);
             }
@@ -993,10 +993,10 @@ public class ProfileActivity2 extends BaseFragment implements
             final float avatarRadius = lerp3(avatarW / 2.0f, avatarW / 2.0f, 0, relativeTop);
 
             avatarRect.set(
-                avatarCx - avatarW / 2.0f,
-                avatarCy - avatarH / 2.0f,
-                avatarCx + avatarW / 2.0f,
-                avatarCy + avatarH / 2.0f
+                    avatarCx - avatarW / 2.0f,
+                    avatarCy - avatarH / 2.0f,
+                    avatarCx + avatarW / 2.0f,
+                    avatarCy + avatarH / 2.0f
             );
 
             imageReceiver.setImageCoords(avatarRect);

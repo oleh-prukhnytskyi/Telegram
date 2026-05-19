@@ -887,10 +887,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                 settings.restoreSelfArgs(savedInstanceState);
                                 break;
                             }
-                            case "settings2": {
-                                actionBarLayout.addFragmentToStack(new SettingsActivity());
-                                break;
-                            }
                             case "group":
                                 if (args != null) {
                                     GroupCreateFinalActivity group = new GroupCreateFinalActivity(args);
@@ -2175,20 +2171,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 } else if (Intent.ACTION_VIEW.equals(intent.getAction())) {
                     Uri data = intent.getData();
 
-                    final LinkManager linkManager = new LinkManager(this, intentAccount[0], progress, openedTelegram);
-                    if (linkManager.handle(data)) {
-                        if (intent.hasExtra(EXTRA_ACTION_TOKEN)) {
-                            final boolean success = true;
-                            final Action assistAction = new AssistActionBuilder()
-                                .setActionToken(intent.getStringExtra(EXTRA_ACTION_TOKEN))
-                                .setActionStatus(success ? Action.Builder.STATUS_TYPE_COMPLETED : Action.Builder.STATUS_TYPE_FAILED)
-                                .build();
-                            FirebaseUserActions.getInstance(this).end(assistAction);
-                            intent.removeExtra(EXTRA_ACTION_TOKEN);
-                        }
-                        return true;
-                    }
-
                     if (data != null) {
                         String username = null;
                         String referrer = null;
@@ -3238,7 +3220,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
         if (UserConfig.getInstance(currentAccount).isClientActivated()) {
             if (searchQuery != null) {
-                final BaseFragment lastFragment = actionBarLayout.getLastFragmentIncludeMainTabs();
+                final BaseFragment lastFragment = actionBarLayout.getLastFragment();
                 if (lastFragment instanceof DialogsActivity) {
                     final DialogsActivity dialogsActivity = (DialogsActivity) lastFragment;
                     if (dialogsActivity.isMainDialogList()) {

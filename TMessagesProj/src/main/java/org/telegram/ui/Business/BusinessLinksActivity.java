@@ -84,7 +84,6 @@ public class BusinessLinksActivity extends UniversalFragment implements Notifica
 
         listView.setSections();
         listView.adapter.setApplyBackground(false);
-        actionBar.setAdaptiveBackground(listView);
 
         return fragmentView;
     }

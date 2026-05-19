@@ -648,8 +648,6 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                 return super.onTouchEvent(e);
             }
         };
-        listView.setSections();
-        actionBar.setAdaptiveBackground(listView);
         DefaultItemAnimator itemAnimator = new DefaultItemAnimator();
         itemAnimator.setDurations(350);
         itemAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);

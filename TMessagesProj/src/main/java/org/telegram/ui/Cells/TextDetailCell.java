@@ -300,27 +300,4 @@ public class TextDetailCell extends FrameLayout {
         rightValueTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2, resourcesProvider));
         valueTextView.invalidate();
     }
-
-    public static final class Factory extends UItem.UItemFactory<TextDetailCell> {
-        static { setup(new Factory()); }
-
-        @Override
-        public TextDetailCell createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
-            return new TextDetailCell(context, 18, resourcesProvider, false, false);
-        }
-
-        @Override
-        public void bindView(View view, UItem item, boolean divider, UniversalAdapter adapter, UniversalRecyclerView listView) {
-            view.setId(item.id);
-            ((TextDetailCell) view).setTextAndValue(item.text, item.subtext, divider);
-        }
-
-        public static UItem of(int id, CharSequence title, CharSequence value) {
-            final UItem item = UItem.ofFactory(Factory.class);
-            item.id = id;
-            item.text = title;
-            item.subtext = value;
-            return item;
-        }
-    }
 }

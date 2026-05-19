@@ -499,7 +499,6 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
         }
 
         listView = new UniversalRecyclerView(this, this::fillItems, this::onItemClick, null);
-        listView.setSections();
         listView.setOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
@@ -510,7 +509,6 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
         });
         listView.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
-        actionBar.setAdaptiveBackground(listView);
 
         if (addContact && needAddException) {
             checkShare = true;

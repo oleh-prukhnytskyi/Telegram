@@ -381,9 +381,6 @@ public class ChannelColorActivity extends BaseFragment implements NotificationCe
 
         updateRows();
         createListView();
-        if (!isGroup) {
-            actionBar.setAdaptiveBackground(listView);
-        }
         listView.setAdapter(adapter = new Adapter());
         layoutManager = new GridLayoutManager(context, 3);
         listView.setLayoutManager(new LinearLayoutManager(context));
@@ -454,7 +451,6 @@ public class ChannelColorActivity extends BaseFragment implements NotificationCe
                     }
                     updateButton(true);
                     ((EmojiCell) view).setEmoji(documentId, gift != null, true);
-                    updateColors(true);
                 }, selectedStatusEmoji instanceof TLRPC.TL_emojiStatusCollectible ? Theme.getColor(Theme.key_windowBackgroundWhiteBlueIcon, resourceProvider) : cell.getColor());
             } else if (position == removeProfileColorRow) {
                 selectedProfileColor = -1;
@@ -465,7 +461,6 @@ public class ChannelColorActivity extends BaseFragment implements NotificationCe
                 updateProfilePreview(true);
                 updateButton(true);
                 updateRows();
-                updateColors(true);
             } else if (position == wallpaperRow) {
                 ChatThemeBottomSheet.openGalleryForBackground(getParentActivity(), this, dialogId, resourceProvider, wallpaper -> {
                     this.currentWallpaper = wallpaper;
@@ -503,7 +498,7 @@ public class ChannelColorActivity extends BaseFragment implements NotificationCe
         itemAnimator.setSupportsChangeAnimations(false);
         listView.setItemAnimator(itemAnimator);
 
-        button = new ButtonWithCounterView(context, resourceProvider).setRound();
+        button = new ButtonWithCounterView(context, resourceProvider);
         button.setText(LocaleController.getString(R.string.ApplyChanges), false);
         button.setOnClickListener(v -> buttonClick());
         updateButton(false);

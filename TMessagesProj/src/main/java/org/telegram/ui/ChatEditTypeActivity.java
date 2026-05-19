@@ -306,10 +306,10 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
             }
         };
         fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
-        SectionsScrollView scrollView = (SectionsScrollView) fragmentView;
+        ScrollView scrollView = (ScrollView) fragmentView;
         scrollView.setFillViewport(true);
+        linearLayout = new LinearLayout(context);
         scrollView.addView(linearLayout, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        actionBar.setAdaptiveBackground(scrollView);
 
         linearLayout.setOrientation(LinearLayout.VERTICAL);
 

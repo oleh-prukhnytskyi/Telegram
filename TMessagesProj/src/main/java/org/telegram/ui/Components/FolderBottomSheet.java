@@ -64,7 +64,6 @@ import org.telegram.ui.ChatActivity;
 import org.telegram.ui.DialogsActivity;
 import org.telegram.ui.FilterCreateActivity;
 import org.telegram.ui.FiltersSetupActivity;
-import org.telegram.ui.MainTabsActivity;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -100,7 +100,6 @@ import org.telegram.ui.Components.TranscribeButton;
 import org.telegram.ui.DialogsActivity;
 import org.telegram.ui.EditWidgetActivity;
 import org.telegram.ui.LaunchActivity;
-import org.telegram.ui.MainTabsActivity;
 import org.telegram.ui.PremiumPreviewFragment;
 import org.telegram.ui.ProfileActivity;
 import org.telegram.ui.SecretMediaViewer;
@@ -21615,8 +21614,7 @@ public class MessagesController extends BaseController implements NotificationCe
             }
         }
         boolean doNotCloseLast = false;
-        BaseFragment lastFragment = LaunchActivity.getLastFragment();
-        if (lastFragment instanceof DialogsActivity || lastFragment instanceof MainTabsActivity) {
+        if (LaunchActivity.getLastFragment() instanceof DialogsActivity) {
             doNotCloseLast = true;
         }
         if (reason != null) {
