@@ -336,43 +336,43 @@ public abstract class BlurredBackgroundDrawable extends Drawable {
     public static void drawStroke(Canvas canvas, float left, float top, float right, float bottom,
                                      float[] radii, float strokeWidth, boolean isTop, Paint paint) {
 
-        final boolean radiiAreSame = isTop ?
-            radii[0] == radii[1] && radii[1] == radii[2] && radii[2] == radii[3]:
-            radii[4] == radii[5] && radii[5] == radii[6] && radii[6] == radii[7];
-
-        final float strokeHalf = strokeWidth / 2f;
-
-        if (isTop) {
-            if (radiiAreSame) {
-                canvas.save();
-                if (canvas.clipRect(left, top, right, MathUtils.clamp(top + radii[0] * 2, top, bottom))) {
-                    canvas.drawRoundRect(
-                            left - strokeHalf,
-                            top + strokeHalf,
-                            right + strokeHalf,
-                            bottom + strokeHalf,
-                            radii[0], radii[0],
-                            paint
-                    );
-                }
-                canvas.restore();
-            }
-        } else {
-            if (radiiAreSame) {
-                canvas.save();
-                if (canvas.clipRect(left, MathUtils.clamp(bottom - radii[4] * 2, top, bottom), right, bottom)) {
-                    canvas.drawRoundRect(
-                            left - strokeHalf,
-                            top - strokeHalf,
-                            right + strokeHalf,
-                            bottom - strokeHalf,
-                            radii[4], radii[4],
-                            paint
-                    );
-                }
-                canvas.restore();
-            }
-        }
+//        final boolean radiiAreSame = isTop ?
+//            radii[0] == radii[1] && radii[1] == radii[2] && radii[2] == radii[3]:
+//            radii[4] == radii[5] && radii[5] == radii[6] && radii[6] == radii[7];
+//
+//        final float strokeHalf = strokeWidth / 2f;
+//
+//        if (isTop) {
+//            if (radiiAreSame) {
+//                canvas.save();
+//                if (canvas.clipRect(left, top, right, MathUtils.clamp(top + radii[0] * 2, top, bottom))) {
+//                    canvas.drawRoundRect(
+//                            left - strokeHalf,
+//                            top + strokeHalf,
+//                            right + strokeHalf,
+//                            bottom + strokeHalf,
+//                            radii[0], radii[0],
+//                            paint
+//                    );
+//                }
+//                canvas.restore();
+//            }
+//        } else {
+//            if (radiiAreSame) {
+//                canvas.save();
+//                if (canvas.clipRect(left, MathUtils.clamp(bottom - radii[4] * 2, top, bottom), right, bottom)) {
+//                    canvas.drawRoundRect(
+//                            left - strokeHalf,
+//                            top - strokeHalf,
+//                            right + strokeHalf,
+//                            bottom - strokeHalf,
+//                            radii[4], radii[4],
+//                            paint
+//                    );
+//                }
+//                canvas.restore();
+//            }
+//        }
     }
 
     public static void drawStroke(Canvas canvas, RectF rect,
@@ -382,32 +382,32 @@ public abstract class BlurredBackgroundDrawable extends Drawable {
 
     public static void drawStroke(Canvas canvas, float left, float top, float right, float bottom,
                                      float radii, float strokeWidth, boolean isTop, Paint paint) {
-        final float strokeHalf = strokeWidth / 2f;
-        canvas.save();
-        if (isTop) {
-            if (canvas.clipRect(left - strokeHalf, top, right + strokeHalf, MathUtils.clamp(top + radii, top, bottom))) {
-                canvas.drawRoundRect(
-                    left - strokeHalf,
-                    top + strokeHalf,
-                    right + strokeHalf,
-                    bottom + strokeHalf,
-                    radii, radii,
-                    paint
-                );
-            }
-        } else {
-            if (canvas.clipRect(left - strokeHalf, MathUtils.clamp(bottom - radii, top, bottom), right + strokeHalf, bottom)) {
-                canvas.drawRoundRect(
-                    left - strokeHalf,
-                    top - strokeHalf,
-                    right + strokeHalf,
-                    bottom - strokeHalf,
-                    radii, radii,
-                    paint
-                );
-            }
-        }
-        canvas.restore();
+//        final float strokeHalf = strokeWidth / 2f;
+//        canvas.save();
+//        if (isTop) {
+//            if (canvas.clipRect(left - strokeHalf, top, right + strokeHalf, MathUtils.clamp(top + radii, top, bottom))) {
+//                canvas.drawRoundRect(
+//                    left - strokeHalf,
+//                    top + strokeHalf,
+//                    right + strokeHalf,
+//                    bottom + strokeHalf,
+//                    radii, radii,
+//                    paint
+//                );
+//            }
+//        } else {
+//            if (canvas.clipRect(left - strokeHalf, MathUtils.clamp(bottom - radii, top, bottom), right + strokeHalf, bottom)) {
+//                canvas.drawRoundRect(
+//                    left - strokeHalf,
+//                    top - strokeHalf,
+//                    right + strokeHalf,
+//                    bottom - strokeHalf,
+//                    radii, radii,
+//                    paint
+//                );
+//            }
+//        }
+//        canvas.restore();
     }
 
     protected boolean inAppKeyboardOptimization;
@@ -501,17 +501,17 @@ public abstract class BlurredBackgroundDrawable extends Drawable {
     }
 
     private void drawStrokeInternalIfNeeded(Canvas canvas) {
-        final int strokeColorTop = Theme.multAlpha(this.strokeColorTop, alpha / 255f);
-        final int strokeColorBottom = Theme.multAlpha(this.strokeColorBottom, alpha / 255f);
-
-        if (Color.alpha(strokeColorTop) > 0) {
-            paintStrokeFill.setColor(strokeColorTop);
-            canvas.drawPath(boundProps.strokePathTop, paintStrokeFill);
-        }
-        if (Color.alpha(strokeColorBottom) > 0) {
-            paintStrokeFill.setColor(strokeColorBottom);
-            canvas.drawPath(boundProps.strokePathBottom, paintStrokeFill);
-        }
+//        final int strokeColorTop = Theme.multAlpha(this.strokeColorTop, alpha / 255f);
+//        final int strokeColorBottom = Theme.multAlpha(this.strokeColorBottom, alpha / 255f);
+//
+//        if (Color.alpha(strokeColorTop) > 0) {
+//            paintStrokeFill.setColor(strokeColorTop);
+//            canvas.drawPath(boundProps.strokePathTop, paintStrokeFill);
+//        }
+//        if (Color.alpha(strokeColorBottom) > 0) {
+//            paintStrokeFill.setColor(strokeColorBottom);
+//            canvas.drawPath(boundProps.strokePathBottom, paintStrokeFill);
+//        }
     }
 
     @RequiresApi(api = Build.VERSION_CODES.Q)

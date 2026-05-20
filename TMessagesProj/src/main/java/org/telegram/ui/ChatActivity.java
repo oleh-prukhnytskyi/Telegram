@@ -94,6 +94,7 @@ import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.ViewTreeObserver;
+import android.view.Window;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -4407,21 +4408,15 @@ public class ChatActivity extends BaseFragment implements
         contentView.needBlurBottom = false;
         contentView.setOccupyStatusBar(!inBubbleMode && !isInsideContainer && !inPreviewMode);
 
-        BlurredBackgroundWithFadeDrawable fadeDrawable = new BlurredBackgroundWithFadeDrawable(
-                navbarContentDrawableFactory.create(chatInputViewsContainer, null));
-        if (!SharedConfig.chatBlurEnabled() || LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)) {
-            fadeDrawable.setFadeHeight(dp(72), true);
-        }
+        AndroidUtilities.setNavigationBarColor(getParentActivity(), 0xff151e27);
 
         chatInputViewsContainer = new ChatInputViewsContainer(context);
         chatInputViewsContainer.setClipChildren(false);
-        chatInputViewsContainer.setBackgroundWithFadeDrawable(fadeDrawable);
         chatInputViewsContainer.setWindowInsetsProvider(windowInsetsStateHolder);
         chatInputViewsContainer.setInputIslandBubbleDrawable(
             glassBackgroundDrawableFactory.create(chatInputViewsContainer, blurredBackgroundColorProvider));
         chatInputViewsContainer.setUnderKeyboardBackgroundDrawable(
             glassBackgroundDrawableFactoryFrosted.create(chatInputViewsContainer, blurredBackgroundColorProvider));
-
 
         chatInputBubbleContainer = chatInputViewsContainer.getInputIslandBubbleContainer();
         chatInputBubbleContainer.setClipChildren(false);
@@ -7750,7 +7745,7 @@ public class ChatActivity extends BaseFragment implements
 
         chatActivityEnterView.setViewParentForEmoji(chatInputInAppContainer);
 
-        chatInputBubbleContainer.addView(chatActivityEnterView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM, 7, 0, 7, 0));
+        chatInputBubbleContainer.addView(chatActivityEnterView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM));
         contentView.addView(chatInputViewsContainer.getFadeView(), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         contentView.addView(chatInputViewsContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
@@ -16770,15 +16765,80 @@ public class ChatActivity extends BaseFragment implements
 
 
         @Override
-        public void addView(View child, int index, ViewGroup.LayoutParams params) {
-            super.addView(child, index, params);
-            if (chatActivityEnterView != null && child == chatActivityEnterView.botCommandsMenuContainer) {
-                BotCommandsMenuContainer botCommandsMenuContainer = (BotCommandsMenuContainer) child;
-                final BlurredBackgroundDrawable drawable = glassBackgroundDrawableFactory.create(botCommandsMenuContainer.listView, blurredBackgroundColorProviderWhite);
-                botCommandsMenuContainer.setBackgroundDrawable(drawable);
+        protected void drawList(Canvas blurCanvas, boolean top, ArrayList<IViewWithInvalidateCallback> views) {
+            float clipTop = chatListViewPaddingTop - chatListViewPaddingVisibleOffset - AndroidUtilities.dp(4);
+            for (int i = 0; i < chatListView.getChildCount(); i++) {
+                View child = chatListView.getChildAt(i);
+                if (child instanceof BaseCell) {
+                    ((BaseCell) child).setCaching(top, false);
+                }
             }
-            if (chatActivityEnterView != null && child == chatActivityEnterView.controlsView) {
-                chatActivityEnterView.controlsView.setBlurredBackgroundFactory(glassBackgroundDrawableFactory);
+            for (int i = 0; i < chatListView.getChildCount(); i++) {
+                View child = chatListView.getChildAt(i);
+                if (top && child.getY() > clipTop + AndroidUtilities.dp(40)) {
+                    continue;
+                }
+                if (!top && child.getY() + child.getMeasuredHeight() < AndroidUtilities.dp(203)) {
+                    continue;
+                }
+
+                blurCanvas.save();
+                if (top) {
+                    blurCanvas.translate(chatListView.getX() + child.getX(), chatListView.getY() + child.getY() - contentPanTranslation);
+                } else {
+                    blurCanvas.translate(chatListView.getX() + child.getX(), chatListView.getTop() + child.getY());
+                }
+                if (child instanceof ChatMessageCell) {
+                    ChatMessageCell cell = (ChatMessageCell) child;
+                    if (cell.drawBackgroundInParent()) {
+                        blurCanvas.save();
+                        blurCanvas.translate(0, cell.starsPriceTopPadding);
+                        cell.drawBackgroundInternal(blurCanvas, true);
+                        blurCanvas.restore();
+                    }
+                    if (views != null) {
+                        views.add(cell);
+                    }
+                    cell.setCaching(top, true);
+                    cell.drawCached(blurCanvas);
+//                    if (cell.hasOutboundsContent()) {
+//                        if (drawAsChild) {
+//                            blurCanvas.save();
+//                            blurCanvas.translate(cell.getX(), cell.getY());
+//                        }
+//                        cell.drawOutboundsContent(blurCanvas);
+//                        if (drawAsChild) {
+//                            blurCanvas.restore();
+//                        }
+//                    }
+                } else if (child instanceof ChatActionCell) {
+                    ChatActionCell cell = (ChatActionCell) child;
+                    cell.setCaching(top, true);
+                    cell.drawCached(blurCanvas);
+                    cell.drawOutboundsContent(blurCanvas);
+                    if (views != null) {
+                        views.add(cell);
+                    }
+                } else {
+                    child.draw(blurCanvas);
+                    if (views != null && child instanceof IViewWithInvalidateCallback) {
+                        views.add((IViewWithInvalidateCallback) child);
+                    }
+                }
+                blurCanvas.restore();
+            }
+
+            if (searchViewPager != null) {
+                for (int i = 0; i < searchViewPager.getChildCount(); i++) {
+                    View child = searchViewPager.getChildAt(i);
+                    if (child instanceof ChatActivityContainer) {
+                        ChatActivityFragmentView childFragmentView = ((ChatActivityContainer) child).chatActivity.contentView;
+                        blurCanvas.save();
+                        blurCanvas.translate(child.getTranslationX(), searchViewPager.getTop());
+                        childFragmentView.drawList(blurCanvas, top, views);
+                        blurCanvas.restore();
+                    }
+                }
             }
         }
 
