@@ -1847,7 +1847,7 @@ public class LiveCommentsView extends FrameLayout implements NotificationCenter.
             static { setup(new Factory()); }
 
             @Override
-            public LiveCommentView createView(Context context, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
+            public LiveCommentView createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
                 LiveCommentView view = new LiveCommentView(context, currentAccount, false);
                 view.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 return view;
@@ -2006,7 +2006,7 @@ public class LiveCommentsView extends FrameLayout implements NotificationCenter.
             static { setup(new Factory()); }
 
             @Override
-            public LiveTopSenderView createView(Context context, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
+            public LiveTopSenderView createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
                 return new LiveTopSenderView(context);
             }
 

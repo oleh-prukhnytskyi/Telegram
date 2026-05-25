@@ -315,7 +315,7 @@ public class CreateRtmpStreamBottomSheet extends BottomSheetWithRecyclerListView
     public static class TextDetailCellFactory extends UItem.UItemFactory<TextDetailCell> {
         static { setup(new TextDetailCellFactory()); }
         @Override
-        public TextDetailCell createView(Context context, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
+        public TextDetailCell createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
             TextDetailCell view = new TextDetailCell(context, resourcesProvider, true, false);
             view.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
             Drawable drawable = ContextCompat.getDrawable(context, R.drawable.msg_copy).mutate();

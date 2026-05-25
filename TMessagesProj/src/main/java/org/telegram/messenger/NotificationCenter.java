@@ -45,6 +45,8 @@ public class NotificationCenter {
     public static final int updateDefaultSendAsPeer = totalEvents++;
     public static final int messagesDidLoadWithoutProcess = totalEvents++;
     public static final int loadingMessagesFailed = totalEvents++;
+    public static final int dialogsUnreadPollVotesCounterChanged = totalEvents++;
+    public static final int updatedChatRanks = totalEvents++;
     public static final int messageReceivedByAck = totalEvents++;
     public static final int messageReceivedByServer = totalEvents++;
     public static final int messageReceivedByServer2 = totalEvents++;

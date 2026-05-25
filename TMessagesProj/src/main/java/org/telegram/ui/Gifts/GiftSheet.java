@@ -1908,7 +1908,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
             static { setup(new Factory()); }
 
             @Override
-            public GiftCell createView(Context context, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
+            public GiftCell createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
                 return new GiftCell(context, currentAccount, resourcesProvider);
             }
 
@@ -2804,7 +2804,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
             static { setup(new Factory()); }
 
             @Override
-            public Tabs createView(Context context, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
+            public Tabs createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
                 return new Tabs(context, true, resourcesProvider);
             }
 

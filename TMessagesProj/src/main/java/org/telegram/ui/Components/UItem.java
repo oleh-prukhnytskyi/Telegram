@@ -57,6 +57,7 @@ public class UItem extends AdapterWithDiffUtils.Item {
     public Utilities.Callback<Integer> intCallback;
 
     public View.OnClickListener clickCallback;
+    public View.OnClickListener clickCallback2;
 
     public Object object;
     public Object object2;
@@ -86,6 +87,23 @@ public class UItem extends AdapterWithDiffUtils.Item {
         UItem i = new UItem(UniversalAdapter.VIEW_TYPE_CUSTOM, false);
         i.view = view;
         return i;
+    }
+    public static UItem asCustomShadow(View view) {
+        UItem i = new UItem(UniversalAdapter.VIEW_TYPE_CUSTOM_SHADOW, false);
+        i.view = view;
+        i.intValue = LayoutHelper.MATCH_PARENT;
+        return i;
+    }
+    public static UItem asCustomShadow(View view, int heightDp) {
+        UItem i = new UItem(UniversalAdapter.VIEW_TYPE_CUSTOM_SHADOW, false);
+        i.view = view;
+        i.intValue = heightDp;
+        return i;
+    }
+
+    public UItem setClickCallback2(View.OnClickListener clickCallback) {
+        this.clickCallback2 = clickCallback;
+        return this;
     }
 
     public static UItem asFullyCustom(View view) {
@@ -674,7 +692,7 @@ public class UItem extends AdapterWithDiffUtils.Item {
             if (context == null) return;
             if (cache == null) cache = new ArrayList<>();
             for (int i = 0; i < cache.size() - count; ++i) {
-                cache.add(createView(context, currentAccount, classGuid, resourcesProvider));
+                cache.add(createView(context, null, currentAccount, classGuid, resourcesProvider));
             }
         }
 
@@ -685,7 +703,7 @@ public class UItem extends AdapterWithDiffUtils.Item {
             return null;
         }
 
-        public V createView(Context context, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
+        public V createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
             return null;
         }
 

@@ -204,6 +204,7 @@ public final class FloatingToolbar {
     }
 
     private static final int TRANSLATE = 16908353; // android.R.id.textAssist;
+    private static final int TRANSLATE2 = 16909808;
     private void doShow() {
         List<MenuItem> menuItems = getVisibleAndEnabledMenuItems(mMenu);
         Collections.sort(menuItems, mMenuItemComparator);
@@ -237,16 +238,24 @@ public final class FloatingToolbar {
     }
 
     private List<MenuItem> getVisibleAndEnabledMenuItems(Menu menu) {
-        List<MenuItem> menuItems = new ArrayList<>();
+        final List<MenuItem> menuItems = new ArrayList<>();
         for (int i = 0; (menu != null) && (i < menu.size()); i++) {
-            MenuItem menuItem = menu.getItem(i);
+            final MenuItem menuItem = menu.getItem(i);
             if (menuItem.isVisible() && menuItem.isEnabled()) {
                 Menu subMenu = menuItem.getSubMenu();
                 if (subMenu != null) {
                     menuItems.addAll(getVisibleAndEnabledMenuItems(subMenu));
                 } else if (menuItem.getItemId() == R.id.menu_quote && (quoteShowCallback != null && !quoteShowCallback.run())) {
                     continue;
-                } else if (menuItem.getItemId() != TRANSLATE && (menuItem.getItemId() != R.id.menu_regular || premiumLockClickListener == null)) {
+                } else if (
+                        !(
+                                (menuItem.getItemId() == TRANSLATE || menuItem.getItemId() == TRANSLATE2)
+                        ) &&
+                                (
+                                        menuItem.getItemId() != R.id.menu_regular ||
+                                                premiumLockClickListener == null
+                                )
+                ) {
                     menuItems.add(menuItem);
                 }
             }

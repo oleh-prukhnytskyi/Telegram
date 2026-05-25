@@ -267,109 +267,7 @@ public class StickersAlert extends BottomSheet implements NotificationCenter.Not
 
         @Override
         public void editSticker(TLRPC.Document document) {
-            final ChatActivity chatActivity;
-            if (parentFragment instanceof ChatActivity) {
-                chatActivity = (ChatActivity) parentFragment;
-            } else {
-                chatActivity = null;
-            }
-            if (MessageObject.isStaticStickerDocument(document)) {
-                final ArrayList<Object> photos = new ArrayList<>();
-                File file = FileLoader.getInstance(UserConfig.selectedAccount).getPathToAttach(document, true);
-                if (file == null || !file.exists()) {
-                    return;
-                }
-                AndroidUtilities.runOnUIThread(() -> {
-                    final MediaController.PhotoEntry entry = new MediaController.PhotoEntry(0, 0, 0, file.getAbsolutePath(), 0, false, 0, 0, 0);
-                    photos.add(entry);
-                    PhotoViewer.getInstance().setParentActivity(parentFragment.getParentActivity(), resourcesProvider);
-                    PhotoViewer.getInstance().openPhotoForSelect(photos, 0, PhotoViewer.SELECT_TYPE_STICKER, false, new PhotoViewer.EmptyPhotoViewerProvider() {
-                        @Override
-                        public boolean allowCaption() {
-                            return false;
-                        }
-                    }, chatActivity);
-                    PhotoViewer.getInstance().enableStickerMode(document, false, null);
-                    ContentPreviewViewer.getInstance().setStickerSetForCustomSticker(stickerSet);
-                }, 300);
-            } else {
-                AndroidUtilities.runOnUIThread(() -> {
-                    File file = StoryEntry.makeCacheFile(currentAccount, "webp");
-                    int w = 512, h = 512;
-                    int maxSide;
-                    switch (SharedConfig.getDevicePerformanceClass()) {
-                        case SharedConfig.PERFORMANCE_CLASS_LOW:
-                            maxSide = 1280;
-                            break;
-                        default:
-                        case SharedConfig.PERFORMANCE_CLASS_AVERAGE:
-                            maxSide = 2560;
-                            break;
-                        case SharedConfig.PERFORMANCE_CLASS_HIGH:
-                            maxSide = 3840;
-                            break;
-                    }
-                    Size size = new Size(w, h);
-                    size.width = maxSide;
-                    size.height = (float) Math.floor(size.width * h / w);
-                    if (size.height > maxSide) {
-                        size.height = maxSide;
-                        size.width = (float) Math.floor(size.height * w / h);
-                    }
-                    Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-                    try {
-                        b.compress(Bitmap.CompressFormat.WEBP, 100, new FileOutputStream(file));
-                    } catch (Throwable e) {
-                        FileLog.e(e);
-                    }
-                    b.recycle();
-
-                    ArrayList<Object> arrayList = new ArrayList<>();
-                    final MediaController.PhotoEntry entry = new MediaController.PhotoEntry(0, 0, 0, file.getAbsolutePath(), 0, false, 0, 0, 0);
-                    arrayList.add(entry);
-                    VideoEditedInfo.MediaEntity entity = new VideoEditedInfo.MediaEntity();
-                    entity.type = VideoEditedInfo.MediaEntity.TYPE_STICKER;
-                    entity.parentObject = stickerSet;
-                    entity.text = FileLoader.getInstance(UserConfig.selectedAccount).getPathToAttach(document, true).getAbsolutePath();
-                    entity.x = .5f - (float) Math.min(w, h) / w / 2f;
-                    entity.y = .5f - (float) Math.min(w, h) / h / 2f;
-                    entity.width = (float) Math.min(w, h) / w;
-                    entity.height = (float) Math.min(w, h) / h;
-                    float side = (float) Math.floor(size.width * 0.5);
-                    entity.viewWidth = (int) side;
-                    entity.viewHeight = (int) side;
-                    entity.scale = 2f;
-                    entity.document = document;
-                    if (MessageObject.isAnimatedStickerDocument(document, true) || MessageObject.isVideoStickerDocument(document)) {
-                        boolean isAnimatedSticker = MessageObject.isAnimatedStickerDocument(document, true);
-                        entity.subType |= isAnimatedSticker ? 1 : 4;
-                    }
-                    entry.mediaEntities = new ArrayList<>();
-                    entry.mediaEntities.add(entity);
-                    entry.averageDuration = 3000L;
-                    if (MessageObject.isAnimatedStickerDocument(document, true)) {
-                        File stickerFile = FileLoader.getInstance(UserConfig.selectedAccount).getPathToAttach(document, true);
-                        if (stickerFile != null) {
-                            try {
-                                entry.averageDuration = (long) (RLottieDrawable.getDuration(stickerFile.getAbsolutePath(), null) * 1000L);
-                            } catch (Exception e) {
-                                FileLog.e(e);
-                            }
-                        }
-                    } else if (MessageObject.isVideoStickerDocument(document)) {
-                        entry.averageDuration = (long) (MessageObject.getDocumentDuration(document) * 1000L);
-                    }
-                    PhotoViewer.getInstance().setParentActivity(parentFragment.getParentActivity(), resourcesProvider);
-                    PhotoViewer.getInstance().openPhotoForSelect(arrayList, 0, PhotoViewer.SELECT_TYPE_STICKER, false, new PhotoViewer.EmptyPhotoViewerProvider() {
-                        @Override
-                        public boolean allowCaption() {
-                            return false;
-                        }
-                    }, chatActivity);
-                    PhotoViewer.getInstance().enableStickerMode(document, true, null);
-                    ContentPreviewViewer.getInstance().setStickerSetForCustomSticker(stickerSet);
-                }, 300);
-            }
+            StickersAlert.editSticker(parentFragment, stickerSet, document);
         }
 
         @Override
@@ -390,6 +288,122 @@ public class StickersAlert extends BottomSheet implements NotificationCenter.Not
             return 0;
         }
     };
+
+    public static void editSticker(BaseFragment parentFragment, TLRPC.TL_messages_stickerSet stickerSet, TLRPC.Document document) {
+        if (parentFragment == null) return;
+        final ChatActivity chatActivity;
+        if (parentFragment instanceof ChatActivity) {
+            chatActivity = (ChatActivity) parentFragment;
+        } else {
+            chatActivity = null;
+        }
+        final boolean creator = stickerSet != null && stickerSet.set != null && stickerSet.set.creator;
+        if (MessageObject.isStaticStickerDocument(document)) {
+            final ArrayList<Object> photos = new ArrayList<>();
+            File file = FileLoader.getInstance(UserConfig.selectedAccount).getPathToAttach(document, true);
+            if (file == null || !file.exists()) {
+                return;
+            }
+            AndroidUtilities.runOnUIThread(() -> {
+                final MediaController.PhotoEntry entry = new MediaController.PhotoEntry(0, 0, 0, file.getAbsolutePath(), 0, false, 0, 0, 0);
+                photos.add(entry);
+                PhotoViewer.getInstance().setParentActivity(parentFragment.getParentActivity(), parentFragment.getResourceProvider());
+                PhotoViewer.getInstance().openPhotoForSelect(photos, 0, PhotoViewer.SELECT_TYPE_STICKER, false, new PhotoViewer.EmptyPhotoViewerProvider() {
+                    @Override
+                    public boolean allowCaption() {
+                        return false;
+                    }
+                    @Override
+                    public boolean isEditingSticker() {
+                        return true;
+                    }
+                }, chatActivity);
+                PhotoViewer.getInstance().enableStickerMode(document, creator ? document : null, false, null);
+                ContentPreviewViewer.getInstance().setStickerSetForCustomSticker(creator ? stickerSet : null);
+            }, 300);
+        } else {
+            AndroidUtilities.runOnUIThread(() -> {
+                File file = StoryEntry.makeCacheFile(parentFragment.getCurrentAccount(), "webp");
+                int w = 512, h = 512;
+                int maxSide;
+                switch (SharedConfig.getDevicePerformanceClass()) {
+                    case SharedConfig.PERFORMANCE_CLASS_LOW:
+                        maxSide = 1280;
+                        break;
+                    default:
+                    case SharedConfig.PERFORMANCE_CLASS_AVERAGE:
+                        maxSide = 2560;
+                        break;
+                    case SharedConfig.PERFORMANCE_CLASS_HIGH:
+                        maxSide = 3840;
+                        break;
+                }
+                Size size = new Size(w, h);
+                size.width = maxSide;
+                size.height = (float) Math.floor(size.width * h / w);
+                if (size.height > maxSide) {
+                    size.height = maxSide;
+                    size.width = (float) Math.floor(size.height * w / h);
+                }
+                Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                try {
+                    b.compress(Bitmap.CompressFormat.WEBP, 100, new FileOutputStream(file));
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
+                b.recycle();
+
+                ArrayList<Object> arrayList = new ArrayList<>();
+                final MediaController.PhotoEntry entry = new MediaController.PhotoEntry(0, 0, 0, file.getAbsolutePath(), 0, false, 0, 0, 0);
+                arrayList.add(entry);
+                VideoEditedInfo.MediaEntity entity = new VideoEditedInfo.MediaEntity();
+                entity.type = VideoEditedInfo.MediaEntity.TYPE_STICKER;
+                entity.parentObject = stickerSet;
+                entity.text = FileLoader.getInstance(UserConfig.selectedAccount).getPathToAttach(document, true).getAbsolutePath();
+                entity.x = .5f - (float) Math.min(w, h) / w / 2f;
+                entity.y = .5f - (float) Math.min(w, h) / h / 2f;
+                entity.width = (float) Math.min(w, h) / w;
+                entity.height = (float) Math.min(w, h) / h;
+                float side = (float) Math.floor(size.width * 0.5);
+                entity.viewWidth = (int) side;
+                entity.viewHeight = (int) side;
+                entity.scale = 2f;
+                entity.document = document;
+                if (MessageObject.isAnimatedStickerDocument(document, true) || MessageObject.isVideoStickerDocument(document)) {
+                    boolean isAnimatedSticker = MessageObject.isAnimatedStickerDocument(document, true);
+                    entity.subType |= isAnimatedSticker ? 1 : 4;
+                }
+                entry.mediaEntities = new ArrayList<>();
+                entry.mediaEntities.add(entity);
+                entry.averageDuration = 3000L;
+                if (MessageObject.isAnimatedStickerDocument(document, true)) {
+                    File stickerFile = FileLoader.getInstance(UserConfig.selectedAccount).getPathToAttach(document, true);
+                    if (stickerFile != null) {
+                        try {
+                            entry.averageDuration = (long) (RLottieDrawable.getDuration(stickerFile.getAbsolutePath(), null) * 1000L);
+                        } catch (Exception e) {
+                            FileLog.e(e);
+                        }
+                    }
+                } else if (MessageObject.isVideoStickerDocument(document)) {
+                    entry.averageDuration = (long) (MessageObject.getDocumentDuration(document) * 1000L);
+                }
+                PhotoViewer.getInstance().setParentActivity(parentFragment.getParentActivity(), parentFragment.getResourceProvider());
+                PhotoViewer.getInstance().openPhotoForSelect(arrayList, 0, PhotoViewer.SELECT_TYPE_STICKER, false, new PhotoViewer.EmptyPhotoViewerProvider() {
+                    @Override
+                    public boolean allowCaption() {
+                        return false;
+                    }
+                    @Override
+                    public boolean isEditingSticker() {
+                        return true;
+                    }
+                }, chatActivity);
+                PhotoViewer.getInstance().enableStickerMode(document, creator ? document : null, true, null);
+                ContentPreviewViewer.getInstance().setStickerSetForCustomSticker(creator ? stickerSet : null);
+            }, 300);
+        }
+    }
 
     public StickersAlert(Context context, Object parentObject, TLObject object, Theme.ResourcesProvider resourcesProvider) {
         super(context, false, resourcesProvider);

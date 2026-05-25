@@ -31,6 +31,8 @@ public class QuoteHighlight extends Path {
     public final ChatMessageCell cell;
     public final int id, start, end;
     public final boolean todo;
+    public final boolean poll;
+    public byte[] pollOptionId;
 
     private int cornerPathEffectSize;
     public final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -55,9 +57,9 @@ public class QuoteHighlight extends Path {
     private Rect lastRect;
 
     public QuoteHighlight(
-        ChatMessageCell cell,
-        int id,
-        int taskId
+            ChatMessageCell cell,
+            int id,
+            int taskId
     ) {
         this.cell = cell;
         this.t = new AnimatedFloat(0, () -> {
@@ -68,16 +70,37 @@ public class QuoteHighlight extends Path {
         this.start = -taskId;
         this.end = -taskId;
         this.todo = true;
+        this.poll = false;
 
         paint.setPathEffect(new CornerPathEffect(cornerPathEffectSize = dp(4)));
     }
 
     public QuoteHighlight(
-        View view, ViewParent parent,
-        int id,
-        ArrayList<MessageObject.TextLayoutBlock> blocks,
-        int start, int end,
-        float offsetX
+            ChatMessageCell cell,
+            int id,
+            byte[] taskId
+    ) {
+        this.cell = cell;
+        this.t = new AnimatedFloat(0, () -> {
+            if (cell != null) cell.invalidate();
+            if (cell.getParent() instanceof View) ((View) cell.getParent()).invalidate();
+        }, 350, 420, CubicBezierInterpolator.EASE_OUT_QUINT);
+        this.id = id;
+        this.pollOptionId = taskId;
+        this.start = 0; //-taskId;
+        this.end = 0; //-taskId;
+        this.todo = false;
+        this.poll = true;
+
+        paint.setPathEffect(new CornerPathEffect(cornerPathEffectSize = dp(4)));
+    }
+
+    public QuoteHighlight(
+            View view, ViewParent parent,
+            int id,
+            ArrayList<MessageObject.TextLayoutBlock> blocks,
+            int start, int end,
+            float offsetX
     ) {
         this.cell = null;
         this.t = new AnimatedFloat(0, () -> {
@@ -88,6 +111,7 @@ public class QuoteHighlight extends Path {
         this.start = start;
         this.end = end;
         this.todo = false;
+        this.poll = false;
         if (blocks == null) return;
 
         paint.setPathEffect(new CornerPathEffect(cornerPathEffectSize = dp(4)));
@@ -168,10 +192,10 @@ public class QuoteHighlight extends Path {
             }
 
             addRect(
-                Math.min(left, right),
-                layout.getLineTop(line),
-                Math.max(left, right),
-                layout.getLineBottom(line)
+                    Math.min(left, right),
+                    layout.getLineTop(line),
+                    Math.max(left, right),
+                    layout.getLineBottom(line)
             );
         }
     }
@@ -184,7 +208,18 @@ public class QuoteHighlight extends Path {
         final float t = this.t.set(1);
 
         canvas.save();
-        if (todo) {
+        if (poll) {
+            final int cornerRadius = lerp(dp(4), 0, t);
+            if (cornerPathEffectSize != cornerRadius) {
+                paint.setPathEffect(new CornerPathEffect(cornerPathEffectSize = cornerRadius));
+            }
+            path.rewind();
+            final int index = cell.getPollIndex(pollOptionId);
+            AndroidUtilities.rectTmp.set(cell.getBackgroundDrawableLeft(), cell.getPollButtonTop(index), cell.getBackgroundDrawableRight(), cell.getPollButtonBottom(index));
+            lerp(bounds, AndroidUtilities.rectTmp, t, AndroidUtilities.rectTmp);
+            path.addRect(AndroidUtilities.rectTmp, Path.Direction.CW);
+            path.closeRects();
+        } else if (todo) {
             final int cornerRadius = lerp(dp(4), 0, t);
             if (cornerPathEffectSize != cornerRadius) {
                 paint.setPathEffect(new CornerPathEffect(cornerPathEffectSize = cornerRadius));
@@ -201,11 +236,11 @@ public class QuoteHighlight extends Path {
             for (int i = 0; i < rectangles.size(); ++i) {
                 final Rect rect = rectangles.get(i);
                 path.addRect(
-                    lerp(bounds.left - textX, rect.left, t),
-                    lerp(rect.first ? bounds.top - textY : rect.prevTop, rect.top, t),
-                    lerp(bounds.right - textX, rect.right, t),
-                    lerp(rect.last ? bounds.bottom - textY : rect.nextBottom, rect.bottom, t),
-                    Path.Direction.CW
+                        lerp(bounds.left - textX, rect.left, t),
+                        lerp(rect.first ? bounds.top - textY : rect.prevTop, rect.top, t),
+                        lerp(bounds.right - textX, rect.right, t),
+                        lerp(rect.last ? bounds.bottom - textY : rect.nextBottom, rect.bottom, t),
+                        Path.Direction.CW
                 );
             }
             path.closeRects();

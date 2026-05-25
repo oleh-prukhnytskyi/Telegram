@@ -8,6 +8,11 @@
 
 package org.telegram.ui.Components;
 
+import static org.telegram.messenger.AndroidUtilities.dp;
+import static org.telegram.messenger.AndroidUtilities.dpf2;
+import static org.telegram.messenger.AndroidUtilities.lerp;
+import static org.telegram.ui.ActionBar.Theme.multAlpha;
+
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.annotation.SuppressLint;
@@ -15,8 +20,10 @@ import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PixelFormat;
 import android.graphics.PointF;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
@@ -30,6 +37,7 @@ import android.text.Layout;
 import android.text.SpannableStringBuilder;
 import android.text.StaticLayout;
 import android.text.TextPaint;
+import android.util.Pair;
 import android.util.SparseIntArray;
 import android.util.StateSet;
 import android.view.HapticFeedbackConstants;
@@ -45,6 +53,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 
 import androidx.annotation.IntDef;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
@@ -61,16 +70,23 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
+import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ChatActionCell;
 import org.telegram.ui.Cells.ChatMessageCell;
+import org.telegram.ui.Cells.GraySectionCell;
+import org.telegram.ui.Cells.ShadowSectionCell;
+import org.telegram.ui.Cells.TextInfoPrivacyCell;
+import org.telegram.ui.FiltersSetupActivity;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 
 @SuppressWarnings("JavaReflectionMemberAccess")
@@ -92,6 +108,7 @@ public class RecyclerListView extends RecyclerView {
 
     public final static int EMPTY_VIEW_ANIMATION_TYPE_ALPHA_SCALE = 1;
     public final static int EMPTY_VIEW_ANIMATION_TYPE_ALPHA = 0;
+    public static final int TAG_NOT_SECTION = -33024;
 
     private OnItemClickListener onItemClickListener;
     private OnItemClickListenerExtended onItemClickListenerExtended;
@@ -556,21 +573,21 @@ public class RecyclerListView extends RecyclerView {
             super(context);
             this.type = type;
             if (type == LETTER_TYPE) {
-                letterPaint.setTextSize(AndroidUtilities.dp(45));
+                letterPaint.setTextSize(dp(45));
                 isRtl = LocaleController.isRTL;
             } else {
                 isRtl = false;
-                letterPaint.setTextSize(AndroidUtilities.dp(13));
+                letterPaint.setTextSize(dp(13));
                 letterPaint.setTypeface(AndroidUtilities.bold());
                 paint2.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
                 fastScrollBackgroundDrawable = ContextCompat.getDrawable(context, R.drawable.calendar_date).mutate();
                 fastScrollBackgroundDrawable.setColorFilter(new PorterDuffColorFilter(ColorUtils.blendARGB(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider), Color.WHITE, 0.1f), PorterDuff.Mode.MULTIPLY));
             }
             for (int a = 0; a < 8; a++) {
-                radii[a] = AndroidUtilities.dp(44);
+                radii[a] = dp(44);
             }
 
-            scrollX = isRtl ? AndroidUtilities.dp(10) : AndroidUtilities.dp((type == LETTER_TYPE ? 132 : 240) - 15);
+            scrollX = isRtl ? dp(10) : dp((type == LETTER_TYPE ? 132 : 240) - 15);
             updateColors();
             setFocusableInTouchMode(true);
             ViewConfiguration vc = ViewConfiguration.get(context);
@@ -607,12 +624,12 @@ public class RecyclerListView extends RecyclerView {
                 case MotionEvent.ACTION_DOWN:
                     float x = event.getX();
                     startY = lastY = event.getY();
-                    float currentY = (float) Math.ceil((getMeasuredHeight() - AndroidUtilities.dp(24 + 30)) * progress) + AndroidUtilities.dp(12);
-                    if (isRtl && x > AndroidUtilities.dp(25) || !isRtl && x < AndroidUtilities.dp(107) || lastY < currentY || lastY > currentY + AndroidUtilities.dp(30)) {
+                    float currentY = (float) Math.ceil((getMeasuredHeight() - dp(24 + 30)) * progress) + dp(12);
+                    if (isRtl && x > dp(25) || !isRtl && x < dp(107) || lastY < currentY || lastY > currentY + dp(30)) {
                         return false;
                     }
                     if (type == DATE_TYPE && !floatingDateVisible) {
-                        if (isRtl && x > AndroidUtilities.dp(25) || !isRtl && x < (getMeasuredWidth() - AndroidUtilities.dp(25)) || lastY < currentY || lastY > currentY + AndroidUtilities.dp(30)) {
+                        if (isRtl && x > dp(25) || !isRtl && x < (getMeasuredWidth() - dp(25)) || lastY < currentY || lastY > currentY + dp(30)) {
                             return false;
                         }
                     }
@@ -637,8 +654,8 @@ public class RecyclerListView extends RecyclerView {
                     }
                     if (isMoving) {
                         float newY = event.getY();
-                        float minY = AndroidUtilities.dp(12) + startDy;
-                        float maxY = getMeasuredHeight() - AndroidUtilities.dp(12 + 30) + startDy;
+                        float minY = dp(12) + startDy;
+                        float maxY = getMeasuredHeight() - dp(12 + 30) + startDy;
                         if (newY < minY) {
                             newY = minY;
                         } else if (newY > maxY) {
@@ -646,7 +663,7 @@ public class RecyclerListView extends RecyclerView {
                         }
                         float dy = newY - lastY;
                         lastY = newY;
-                        progress += dy / (getMeasuredHeight() - AndroidUtilities.dp(24 + 30));
+                        progress += dy / (getMeasuredHeight() - dp(24 + 30));
                         if (progress < 0) {
                             progress = 0;
                         } else if (progress > 1) {
@@ -738,11 +755,11 @@ public class RecyclerListView extends RecyclerView {
                                 float lWidth = letterLayout.getLineWidth(0);
                                 float lleft = letterLayout.getLineLeft(0);
                                 if (isRtl) {
-                                    textX = AndroidUtilities.dp(10) + (AndroidUtilities.dp(88) - letterLayout.getLineWidth(0)) / 2 - letterLayout.getLineLeft(0);
+                                    textX = dp(10) + (dp(88) - letterLayout.getLineWidth(0)) / 2 - letterLayout.getLineLeft(0);
                                 } else {
-                                    textX = (AndroidUtilities.dp(88) - letterLayout.getLineWidth(0)) / 2 - letterLayout.getLineLeft(0);
+                                    textX = (dp(88) - letterLayout.getLineWidth(0)) / 2 - letterLayout.getLineLeft(0);
                                 }
-                                textY = (AndroidUtilities.dp(88) - letterLayout.getHeight()) / 2;
+                                textY = (dp(88) - letterLayout.getHeight()) / 2;
                             }
                         }
                     }
@@ -752,12 +769,12 @@ public class RecyclerListView extends RecyclerView {
 
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            setMeasuredDimension(AndroidUtilities.dp(type == LETTER_TYPE ? 132 : 240), MeasureSpec.getSize(heightMeasureSpec));
+            setMeasuredDimension(dp(type == LETTER_TYPE ? 132 : 240), MeasureSpec.getSize(heightMeasureSpec));
 
             arrowPath.reset();
             arrowPath.setLastPoint(0, 0);
-            arrowPath.lineTo(AndroidUtilities.dp(4), -AndroidUtilities.dp(4));
-            arrowPath.lineTo(-AndroidUtilities.dp(4), -AndroidUtilities.dp(4));
+            arrowPath.lineTo(dp(4), -dp(4));
+            arrowPath.lineTo(-dp(4), -dp(4));
             arrowPath.close();
 
         }
@@ -765,51 +782,51 @@ public class RecyclerListView extends RecyclerView {
         @Override
         protected void onDraw(Canvas canvas) {
             int topPadding = usePadding ? getPaddingTop() : topOffset;
-            int y = topPadding + (int) Math.ceil((getMeasuredHeight() - topPadding - AndroidUtilities.dp(24 + 30)) * progress);
-            rect.set(scrollX, AndroidUtilities.dp(12) + y, scrollX + AndroidUtilities.dp(5), AndroidUtilities.dp(12 + 30) + y);
+            int y = topPadding + (int) Math.ceil((getMeasuredHeight() - topPadding - dp(24 + 30)) * progress);
+            rect.set(scrollX, dp(12) + y, scrollX + dp(5), dp(12 + 30) + y);
             if (type == LETTER_TYPE) {
                 paint.setColor(ColorUtils.blendARGB(inactiveColor, activeColor, bubbleProgress));
-                canvas.drawRoundRect(rect, AndroidUtilities.dp(2), AndroidUtilities.dp(2), paint);
+                canvas.drawRoundRect(rect, dp(2), dp(2), paint);
             } else {
                 paint.setColor(ColorUtils.blendARGB(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider), Color.WHITE, 0.1f));
 
-                float cy = y + AndroidUtilities.dp(12 + 15);
+                float cy = y + dp(12 + 15);
                 fastScrollShadowDrawable.setBounds(getMeasuredWidth() - fastScrollShadowDrawable.getIntrinsicWidth(), (int) (cy - fastScrollShadowDrawable.getIntrinsicHeight() / 2), getMeasuredWidth(), (int) (cy + fastScrollShadowDrawable.getIntrinsicHeight() / 2));
                 fastScrollShadowDrawable.draw(canvas);
-                canvas.drawCircle(scrollX + AndroidUtilities.dp(8), y + AndroidUtilities.dp(12 + 15), AndroidUtilities.dp(24), paint);
+                canvas.drawCircle(scrollX + dp(8), y + dp(12 + 15), dp(24), paint);
 
                 paint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
                 canvas.save();
-                canvas.translate(scrollX + AndroidUtilities.dp(4), y + AndroidUtilities.dp(12 + 15 + 2 + 5) + AndroidUtilities.dp(2) * bubbleProgress);
+                canvas.translate(scrollX + dp(4), y + dp(12 + 15 + 2 + 5) + dp(2) * bubbleProgress);
                 canvas.drawPath(arrowPath, paint);
                 canvas.restore();
 
                 canvas.save();
-                canvas.translate(scrollX + AndroidUtilities.dp(4), y + AndroidUtilities.dp(12 + 15 + 2  - 5) - AndroidUtilities.dp(2) * bubbleProgress);
-                canvas.rotate(180, 0, -AndroidUtilities.dp(2));
+                canvas.translate(scrollX + dp(4), y + dp(12 + 15 + 2  - 5) - dp(2) * bubbleProgress);
+                canvas.rotate(180, 0, -dp(2));
                 canvas.drawPath(arrowPath, paint);
                 canvas.restore();
             }
             if (type == LETTER_TYPE) {
                 if ((isMoving || bubbleProgress != 0)) {
                     paint.setAlpha((int) (255 * bubbleProgress));
-                    int progressY = y + AndroidUtilities.dp(30);
-                    y -= AndroidUtilities.dp(46);
+                    int progressY = y + dp(30);
+                    y -= dp(46);
                     float diff = 0;
-                    if (y <= AndroidUtilities.dp(12)) {
-                        diff = AndroidUtilities.dp(12) - y;
-                        y = AndroidUtilities.dp(12);
+                    if (y <= dp(12)) {
+                        diff = dp(12) - y;
+                        y = dp(12);
                     }
                     float raduisTop;
                     float raduisBottom;
-                    canvas.translate(AndroidUtilities.dp(10), y);
-                    if (diff <= AndroidUtilities.dp(29)) {
-                        raduisTop = AndroidUtilities.dp(44);
-                        raduisBottom = AndroidUtilities.dp(4) + (diff / AndroidUtilities.dp(29)) * AndroidUtilities.dp(40);
+                    canvas.translate(dp(10), y);
+                    if (diff <= dp(29)) {
+                        raduisTop = dp(44);
+                        raduisBottom = dp(4) + (diff / dp(29)) * dp(40);
                     } else {
-                        diff -= AndroidUtilities.dp(29);
-                        raduisBottom = AndroidUtilities.dp(44);
-                        raduisTop = AndroidUtilities.dp(4) + (1.0f - diff / AndroidUtilities.dp(29)) * AndroidUtilities.dp(40);
+                        diff -= dp(29);
+                        raduisBottom = dp(44);
+                        raduisTop = dp(4) + (1.0f - diff / dp(29)) * dp(40);
                     }
                     if (isRtl && (radii[0] != raduisTop || radii[6] != raduisBottom) || !isRtl && (radii[2] != raduisTop || radii[4] != raduisBottom)) {
                         if (isRtl) {
@@ -820,7 +837,7 @@ public class RecyclerListView extends RecyclerView {
                             radii[4] = radii[5] = raduisBottom;
                         }
                         path.reset();
-                        rect.set(isRtl ? AndroidUtilities.dp(10) : 0, 0, AndroidUtilities.dp(isRtl ? 98 : 88), AndroidUtilities.dp(88));
+                        rect.set(isRtl ? dp(10) : 0, 0, dp(isRtl ? 98 : 88), dp(88));
                         path.addRoundRect(rect, radii, Path.Direction.CW);
                         path.close();
                     }
@@ -838,13 +855,13 @@ public class RecyclerListView extends RecyclerView {
                 if (letterLayout != null && floatingDateProgress != 0) {
                     canvas.save();
                     float s = 0.7f + 0.3f * floatingDateProgress;
-                    canvas.scale(s, s, rect.right - AndroidUtilities.dp(12), rect.centerY());
+                    canvas.scale(s, s, rect.right - dp(12), rect.centerY());
 
                     float cy = rect.centerY();
-                    float x = rect.left - AndroidUtilities.dp(30) * bubbleProgress - AndroidUtilities.dp(8);
-                    float r = letterLayout.getHeight() / 2f + AndroidUtilities.dp(6);
+                    float x = rect.left - dp(30) * bubbleProgress - dp(8);
+                    float r = letterLayout.getHeight() / 2f + dp(6);
                     float width = replaceLayoutProgress * letterLayout.getWidth() + fromWidth * (1f - replaceLayoutProgress);
-                    rect.set(x - width - AndroidUtilities.dp(36), cy - letterLayout.getHeight() / 2f - AndroidUtilities.dp(8),  x - AndroidUtilities.dp(12), cy + letterLayout.getHeight() / 2f + AndroidUtilities.dp(8));
+                    rect.set(x - width - dp(36), cy - letterLayout.getHeight() / 2f - dp(8),  x - dp(12), cy + letterLayout.getHeight() / 2f + dp(8));
 
                     int oldAlpha1 = paint2.getAlpha();
                     int oldAlpha2 = letterPaint.getAlpha();
@@ -865,12 +882,12 @@ public class RecyclerListView extends RecyclerView {
 
                     if (replaceLayoutProgress != 1f) {
                         canvas.save();
-                        rect.inset(AndroidUtilities.dp(4), AndroidUtilities.dp(2));
+                        rect.inset(dp(4), dp(2));
                         canvas.clipRect(rect);
                         if (outLetterLayout != null) {
                             letterPaint.setAlpha((int) (oldAlpha2 * floatingDateProgress * (1f - replaceLayoutProgress)));
                             canvas.save();
-                            canvas.translate(x - outLetterLayout.getWidth() - AndroidUtilities.dp(24), cy - outLetterLayout.getHeight() / 2f + (fromTop ? -1 : 1) * AndroidUtilities.dp(15) * replaceLayoutProgress);
+                            canvas.translate(x - outLetterLayout.getWidth() - dp(24), cy - outLetterLayout.getHeight() / 2f + (fromTop ? -1 : 1) * dp(15) * replaceLayoutProgress);
                             outLetterLayout.draw(canvas);
                             canvas.restore();
                         }
@@ -878,7 +895,7 @@ public class RecyclerListView extends RecyclerView {
                         if (inLetterLayout != null) {
                             letterPaint.setAlpha((int) (oldAlpha2 * floatingDateProgress * replaceLayoutProgress));
                             canvas.save();
-                            canvas.translate(x - inLetterLayout.getWidth() - AndroidUtilities.dp(24), cy - inLetterLayout.getHeight() / 2f + (fromTop ? 1 : -1) * AndroidUtilities.dp(15) * (1f - replaceLayoutProgress));
+                            canvas.translate(x - inLetterLayout.getWidth() - dp(24), cy - inLetterLayout.getHeight() / 2f + (fromTop ? 1 : -1) * dp(15) * (1f - replaceLayoutProgress));
                             inLetterLayout.draw(canvas);
                             canvas.restore();
                         }
@@ -886,7 +903,7 @@ public class RecyclerListView extends RecyclerView {
                         if (stableLetterLayout != null) {
                             letterPaint.setAlpha((int) (oldAlpha2 * floatingDateProgress));
                             canvas.save();
-                            canvas.translate(x - stableLetterLayout.getWidth() - AndroidUtilities.dp(24), cy - stableLetterLayout.getHeight() / 2f);
+                            canvas.translate(x - stableLetterLayout.getWidth() - dp(24), cy - stableLetterLayout.getHeight() / 2f);
                             stableLetterLayout.draw(canvas);
                             canvas.restore();
                         }
@@ -894,7 +911,7 @@ public class RecyclerListView extends RecyclerView {
                     } else {
                         letterPaint.setAlpha((int) (oldAlpha2 * floatingDateProgress));
                         canvas.save();
-                        canvas.translate(x - letterLayout.getWidth() - AndroidUtilities.dp(24), cy - letterLayout.getHeight() / 2f + AndroidUtilities.dp(15) * (1f - replaceLayoutProgress));
+                        canvas.translate(x - letterLayout.getWidth() - dp(24), cy - letterLayout.getHeight() / 2f + dp(15) * (1f - replaceLayoutProgress));
                         letterLayout.draw(canvas);
                         canvas.restore();
                     }
@@ -1001,7 +1018,7 @@ public class RecyclerListView extends RecyclerView {
         }
 
         public int getScrollBarY() {
-            return (int) Math.ceil((getMeasuredHeight() - AndroidUtilities.dp(24 + 30)) * progress) + AndroidUtilities.dp(17);
+            return (int) Math.ceil((getMeasuredHeight() - dp(24 + 30)) * progress) + dp(17);
         }
 
         public float getProgress() {
@@ -1611,7 +1628,7 @@ public class RecyclerListView extends RecyclerView {
             int topPadding = fastScroll.usePadding ? getPaddingTop() : fastScroll.topOffset;
             int height = getMeasuredHeight() - topPadding - getPaddingBottom();
             fastScroll.getLayoutParams().height = height;
-            fastScroll.measure(MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(132), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
+            fastScroll.measure(MeasureSpec.makeMeasureSpec(dp(132), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
         }
         touchSlop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
     }
@@ -1705,7 +1722,7 @@ public class RecyclerListView extends RecyclerView {
                                     minChild = child;
                                 }
                                 maxBottom = Math.max(maxBottom, bottom);
-                                if (bottom < sectionOffset + paddingTop + AndroidUtilities.dp(32)) {
+                                if (bottom < sectionOffset + paddingTop + dp(32)) {
                                     continue;
                                 }
                                 if (bottom < minBottomSection) {
@@ -1770,7 +1787,7 @@ public class RecyclerListView extends RecyclerView {
                                             if (child != null) {
                                                 headerTop = child.getTop() + paddingTop;
                                             } else {
-                                                headerTop = -AndroidUtilities.dp(100);
+                                                headerTop = -dp(100);
                                             }
                                             header.setTag(Math.min(headerTop, 0));
                                         } else {
@@ -1782,7 +1799,7 @@ public class RecyclerListView extends RecyclerView {
                                         if (child != null) {
                                             header.setTag(child.getTop() + paddingTop);
                                         } else {
-                                            header.setTag(-AndroidUtilities.dp(100));
+                                            header.setTag(-dp(100));
                                         }
                                         itemNum += count;
                                     }
@@ -1811,7 +1828,7 @@ public class RecyclerListView extends RecyclerView {
                                     minChild = child;
                                 }
                                 maxBottom = Math.max(maxBottom, bottom);
-                                if (bottom < sectionOffset + paddingTop + AndroidUtilities.dp(32)) {
+                                if (bottom < sectionOffset + paddingTop + dp(32)) {
                                     continue;
                                 }
                                 if (bottom < minBottomSection) {
@@ -1854,7 +1871,7 @@ public class RecyclerListView extends RecyclerView {
                                         headerTop = available - headerHeight;
                                     }
                                 } else {
-                                    headerTop = -AndroidUtilities.dp(100);
+                                    headerTop = -dp(100);
                                 }
                                 if (headerTop < 0) {
                                     pinnedHeader.setTag(paddingTop + sectionOffsetY + headerTop);
@@ -2730,10 +2747,28 @@ public class RecyclerListView extends RecyclerView {
 
     @Override
     public void requestLayout() {
-        if (fastScrollAnimationRunning) {
+        if (fastScrollAnimationRunning || ignoreLayout) {
             return;
         }
         super.requestLayout();
+    }
+
+    private boolean ignoreLayout;
+
+    public void setPadding(int left, int top, int right, int bottom, boolean doNotRequestLayout) {
+        if (doNotRequestLayout) {
+            setPaddingWithoutRequestLayout(left, top, right, bottom);
+        } else {
+            setPadding(left, top, right, bottom);
+        }
+    }
+
+    public void setPaddingWithoutRequestLayout(int left, int top, int right, int bottom) {
+        if (getPaddingLeft() != left || getPaddingTop() != top || getPaddingRight() != right || getPaddingBottom() != bottom) {
+            ignoreLayout = true;
+            setPadding(left, top, right, bottom);
+            ignoreLayout = false;
+        }
     }
 
     public ViewParent getTouchParent() {
@@ -2827,9 +2862,9 @@ public class RecyclerListView extends RecyclerView {
             if (multiSelectionGestureStarted) {
                 chekMultiselect(e.getX(), e.getY());
                 multiSelectionListener.getPaddings(listPaddings);
-                if (e.getY() > getMeasuredHeight() - AndroidUtilities.dp(56) - listPaddings[1] && !(currentSelectedPosition < startSelectionFrom && multiSelectionListener.limitReached())) {
+                if (e.getY() > getMeasuredHeight() - dp(56) - listPaddings[1] && !(currentSelectedPosition < startSelectionFrom && multiSelectionListener.limitReached())) {
                     startMultiselectScroll(false);
-                } else if (e.getY() < AndroidUtilities.dp(56) + listPaddings[0] && !(currentSelectedPosition > startSelectionFrom && multiSelectionListener.limitReached())) {
+                } else if (e.getY() < dp(56) + listPaddings[0] && !(currentSelectedPosition > startSelectionFrom && multiSelectionListener.limitReached())) {
                     startMultiselectScroll(true);
                 } else {
                     cancelMultiselectScroll();
@@ -2932,10 +2967,10 @@ public class RecyclerListView extends RecyclerView {
             int dy;
             multiSelectionListener.getPaddings(listPaddings);
             if (multiselectScrollToTop) {
-                dy = -AndroidUtilities.dp(12f);
+                dy = -dp(12f);
                 chekMultiselect(0, listPaddings[0]);
             } else {
-                dy = AndroidUtilities.dp(12f);
+                dy = dp(12f);
                 chekMultiselect(0, getMeasuredHeight() - listPaddings[1]);
             }
             multiSelectionListener.scrollBy(dy);
@@ -2995,5 +3030,474 @@ public class RecyclerListView extends RecyclerView {
 
     public void setDrawSelection(boolean drawSelection) {
         this.drawSelection = drawSelection;
+    }
+
+    private ListSectionsDecoration sectionsItemDecoration;
+    private Utilities.CallbackReturn<Integer, Boolean> isViewTypeSection;
+    private Utilities.Callback5<Canvas, RectF, Float, Float, Float> drawSectionBackground;
+    public ArrayList<Long> forcedSections;
+    private float sectionRadius;
+    private float[] sectionRadiusTop, sectionRadiusBottom;
+    public boolean applyPaddingToSections = false;
+
+    public void disableSections() {
+        setSelectorDrawableColor(getThemedColor(Theme.key_listSelector));
+        this.isViewTypeSection = null;
+        this.sectionRadius = 0;
+        this.sectionRadiusTop = null;
+        this.sectionRadiusBottom = null;
+        this.drawSectionBackground = null;
+        if (sectionsItemDecoration != null) {
+            removeItemDecoration(sectionsItemDecoration);
+            sectionsItemDecoration = null;
+        }
+    }
+
+    public void setSections() {
+        setSections(dp(12), dp(16), false);
+    }
+    public void setSections(boolean topPadding) {
+        setSections(dp(12), dp(16), topPadding);
+    }
+    public void setSections(int padding, float roundRadius, boolean topPadding) {
+        setSections(
+                view -> !(view instanceof TextInfoPrivacyCell || view instanceof ShadowSectionCell || view instanceof FiltersSetupActivity.HintInnerCell || view instanceof GraySectionCell) && !Objects.equals(view.getTag(), TAG_NOT_SECTION),
+                padding,
+                roundRadius,
+                this::drawBackgroundRect,
+                topPadding
+        );
+    }
+    private static Pair<Utilities.CallbackReturn<View, Boolean>, Utilities.CallbackReturn<Integer, Boolean>> cachedIsViewTypeShadow(RecyclerListView listView, Utilities.CallbackReturn<View, Boolean> isSectionView) {
+        SparseIntArray cache = new SparseIntArray();
+        return new Pair<>(
+                (view) -> {
+                    try {
+                        if (view.getParent() != listView) return false;
+                        final boolean isSection = isSectionView.run(view);
+                        final ViewHolder viewHolder = listView.getChildViewHolder(view);
+                        if (viewHolder != null) {
+                            cache.put(viewHolder.getItemViewType(), isSection ? 1 : 0);
+                        }
+                        return isSection;
+                    } catch (Exception e) {
+                        return false;
+                    }
+                },
+                (viewType) -> {
+                    int cached = cache.get(viewType, -1);
+                    if (cached == -1) return true;
+                    return cached == 1;
+                }
+        );
+    }
+    public void setSections(
+            Utilities.CallbackReturn<View, Boolean> isSectionView,
+            int padding,
+            float roundRadius,
+            Utilities.Callback5<Canvas, RectF, Float, Float, Float> drawSectionBackground,
+            boolean topPadding
+    ) {
+        final Pair<Utilities.CallbackReturn<View, Boolean>, Utilities.CallbackReturn<Integer, Boolean>> callbacks = cachedIsViewTypeShadow(this, isSectionView);
+        setSections(callbacks.first, callbacks.second, padding, roundRadius, drawSectionBackground, topPadding);
+    }
+    public void setSections(
+            Utilities.CallbackReturn<View, Boolean> isSectionView,
+            Utilities.CallbackReturn<Integer, Boolean> isViewTypeSection,
+            int padding,
+            float roundRadius,
+            Utilities.Callback5<Canvas, RectF, Float, Float, Float> drawSectionBackground,
+            boolean topPadding
+    ) {
+        setSelectorDrawableColor(getThemedColor(Theme.key_settings_listSelector));
+        this.isViewTypeSection = isViewTypeSection;
+        this.sectionRadius = roundRadius;
+        this.sectionRadiusTop = new float[] {
+                roundRadius, roundRadius,
+                roundRadius, roundRadius,
+                0, 0,
+                0, 0
+        };
+        this.sectionRadiusBottom = new float[] {
+                0, 0,
+                0, 0,
+                roundRadius, roundRadius,
+                roundRadius, roundRadius
+        };
+        this.drawSectionBackground = drawSectionBackground;
+        if (sectionsItemDecoration != null) {
+            removeItemDecoration(sectionsItemDecoration);
+        }
+        addItemDecoration(sectionsItemDecoration = new ListSectionsDecoration(this, isSectionView, padding, topPadding));
+//        if (getItemAnimator() != null) {
+//            getItemAnimator().listenToAnimationUpdates(this::invalidate);
+//        }
+    }
+
+    public static class ListSectionsDecoration extends RecyclerView.ItemDecoration {
+
+        public final Utilities.CallbackReturn<View, Boolean> isSectionItem;
+        public final RecyclerListView parent;
+        private int padding;
+        private boolean enableTopPadding;
+
+        public ListSectionsDecoration(RecyclerListView parent, Utilities.CallbackReturn<View, Boolean> isSectionItem, int padding, boolean enableTopPadding) {
+            this.parent = parent;
+            this.isSectionItem = isSectionItem;
+            this.padding = padding;
+            this.enableTopPadding = enableTopPadding;
+        }
+
+        @Override
+        public void getItemOffsets(
+                @NonNull Rect outRect,
+                @NonNull View view,
+                @NonNull RecyclerView parent,
+                @NonNull RecyclerView.State state
+        ) {
+            if (isSectionItem.run(view)) {
+                outRect.left = outRect.right = padding;
+
+                final ViewHolder viewHolder = parent.getChildViewHolder(view);
+                final Adapter adapter = parent.getAdapter();
+                if (viewHolder != null && adapter != null) {
+                    final int position = viewHolder.getAdapterPosition();
+                    if (position != RecyclerView.NO_POSITION) {
+                        final boolean first = position == 0;
+                        final boolean last = position == adapter.getItemCount() - 1;
+
+                        if (first) outRect.top = enableTopPadding ? padding : dp(4);
+                        if (last) outRect.bottom = padding;
+                    }
+                }
+            }
+        }
+
+        @Override
+        public void onDraw(@NonNull Canvas c, @NonNull RecyclerView parent, @NonNull State state) {
+//            if (parent instanceof RecyclerListView) {
+//                ((RecyclerListView) parent).drawSectionsBackgrounds(c);
+//            }
+        }
+    }
+
+    private final static Paint sectionBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final static Paint sectionBackgroundStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final static Path sectionBackgroundPath = new Path();
+    private final static float[] radii = new float[8];
+    public static void drawBackgroundRect(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha, Theme.ResourcesProvider resourcesProvider) {
+        if (SharedConfig.shadowsInSections) {
+            sectionBackgroundStrokePaint.setShadowLayer(dpf2(0.33f), 0, 0, multAlpha(0x0c000000, alpha));
+            sectionBackgroundStrokePaint.setColor(0);
+            sectionBackgroundPaint.setShadowLayer(dpf2(2), 0, dpf2(0.33f), multAlpha(0x0a000000, alpha));
+        } else {
+            sectionBackgroundPaint.setShadowLayer(0, 0, 0, 0);
+        }
+        sectionBackgroundPaint.setColor(multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider), alpha));
+        if (topRadius == bottomRadius) {
+            if (SharedConfig.shadowsInSections) {
+                canvas.drawRoundRect(rect, topRadius, topRadius, sectionBackgroundStrokePaint);
+            }
+            canvas.drawRoundRect(rect, topRadius, topRadius, sectionBackgroundPaint);
+        } else {
+            sectionBackgroundPath.rewind();
+            radii[0] = radii[1] = radii[2] = radii[3] = topRadius;
+            radii[4] = radii[5] = radii[6] = radii[7] = bottomRadius;
+            sectionBackgroundPath.addRoundRect(rect, radii, Path.Direction.CW);
+            if (SharedConfig.shadowsInSections) {
+                canvas.drawPath(sectionBackgroundPath, sectionBackgroundStrokePaint);
+            }
+            canvas.drawPath(sectionBackgroundPath, sectionBackgroundPaint);
+        }
+    }
+    public void drawBackgroundRect(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha) {
+        drawBackgroundRect(canvas, rect, topRadius, bottomRadius, alpha, resourcesProvider);
+    }
+
+    private final Path clipPath = new Path();
+    private void clipChild(Canvas canvas, View child) {
+        if (child == null || !sectionsItemDecoration.isSectionItem.run(child))
+            return;
+
+        boolean prev, next;
+        int position = getChildAdapterPosition(child);
+        if (position == RecyclerView.NO_POSITION) {
+            prev = next = false;
+        } else {
+            final View prevChild = findViewByPosition(position - 1);
+            final View nextChild = findViewByPosition(position + 1);
+            prev = prevChild != null && sectionsItemDecoration.isSectionItem.run(prevChild);
+            next = nextChild != null && sectionsItemDecoration.isSectionItem.run(nextChild);
+        }
+
+        AndroidUtilities.rectTmp.set(
+                child.getX(),
+                Math.max(applyPaddingToSections ? getPaddingTop() : -sectionRadius, child.getY()),
+                child.getX() + child.getWidth(),
+                Math.min(getHeight() - (applyPaddingToSections ? getPaddingBottom() : -sectionRadius), child.getY() + child.getHeight())
+        );
+        if (prev && next) {
+            prev = child.getY() >= AndroidUtilities.rectTmp.top;
+            next = child.getY() + child.getHeight() <= AndroidUtilities.rectTmp.bottom;
+            if (prev && next) return;
+        }
+        if (!prev && !next) {
+            clipPath.rewind();
+            clipPath.addRoundRect(AndroidUtilities.rectTmp, sectionRadius, sectionRadius, Path.Direction.CW);
+            canvas.clipPath(clipPath);
+        } else if (!prev) {
+            clipPath.rewind();
+            clipPath.addRoundRect(AndroidUtilities.rectTmp, sectionRadiusTop, Path.Direction.CW);
+            canvas.clipPath(clipPath);
+        } else if (!next) {
+            clipPath.rewind();
+            clipPath.addRoundRect(AndroidUtilities.rectTmp, sectionRadiusBottom, Path.Direction.CW);
+            canvas.clipPath(clipPath);
+        }
+    }
+
+    public View findViewByPosition(int position) {
+        if (position == NO_POSITION) return null;
+        for (int i = 0; i < getChildCount(); ++i) {
+            View child = getChildAt(i);
+            int childPosition = getChildAdapterPosition(child);
+            if (childPosition != NO_POSITION && childPosition == position) {
+                return child;
+            }
+        }
+        return null;
+    }
+
+    public boolean hasSections() {
+        return sectionsItemDecoration != null;
+    }
+
+    public Drawable getClipBackground(View child) {
+        if (child.getParent() != this || !hasSections() || !sectionsItemDecoration.isSectionItem.run(child)) return null;
+
+        boolean prev, next;
+        int position = getChildAdapterPosition(child);
+        if (position == RecyclerView.NO_POSITION) {
+            prev = next = false;
+        } else {
+            final View prevChild = findViewByPosition(position - 1);
+            final View nextChild = findViewByPosition(position + 1);
+            prev = prevChild != null && sectionsItemDecoration.isSectionItem.run(prevChild);
+            next = nextChild != null && sectionsItemDecoration.isSectionItem.run(nextChild);
+        }
+
+        final RectF rect = new RectF();
+        rect.set(
+                child.getX(),
+                Math.max(applyPaddingToSections ? getPaddingTop() : 0, child.getY()),
+                child.getX() + child.getWidth(),
+                Math.min(getHeight() - (applyPaddingToSections ? getPaddingBottom() : 0), child.getY() + child.getHeight())
+        );
+        if (prev && next) {
+            prev = child.getY() >= rect.top;
+            next = child.getY() + child.getHeight() <= rect.bottom;
+            if (prev && next) return Theme.createRoundRectDrawable(0, Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+        }
+        final Path clipPath = new Path();
+        if (!prev && !next) {
+            clipPath.rewind();
+            clipPath.addRoundRect(rect, sectionRadius, sectionRadius, Path.Direction.CW);
+        } else if (!prev) {
+            clipPath.rewind();
+            clipPath.addRoundRect(rect, sectionRadiusTop, Path.Direction.CW);
+        } else if (!next) {
+            clipPath.rewind();
+            clipPath.addRoundRect(rect, sectionRadiusBottom, Path.Direction.CW);
+        }
+
+        return new Drawable() {
+            private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override
+            public void draw(@NonNull Canvas canvas) {
+                canvas.save();
+                canvas.translate(-child.getX(), -child.getY());
+                canvas.clipPath(clipPath);
+                paint.setColor(ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider), paint.getAlpha()));
+                canvas.drawRect(rect, paint);
+                canvas.restore();
+            }
+
+            @Override
+            public void setAlpha(int alpha) {
+                paint.setAlpha(alpha);
+            }
+            @Override
+            public void setColorFilter(@Nullable ColorFilter colorFilter) {}
+            @Override
+            public int getOpacity() { return PixelFormat.TRANSPARENT; }
+        };
+    }
+
+    public static class SectionsDrawer {
+
+        public static class Section {
+            public float from, to;
+            public float alpha = 1.0f;
+
+            public Section(float from, float to, float alpha) {
+                this.from = from;
+                this.to = to;
+                this.alpha = alpha;
+            }
+        }
+
+        private static final ArrayList<float[]> groups = new ArrayList<>();
+
+        private static final float CONNECT_TOLERANCE = 1.5f;
+
+        public static void draw(
+                List<Section> sections,
+                float roundRadius,
+                Utilities.Callback5<Float, Float, Float, Float, Float> drawRoundRect
+        ) {
+            if (sections == null || sections.isEmpty()) return;
+
+            Collections.sort(sections, (a, b) -> Float.compare(a.from, b.from));
+
+            groups.clear();
+
+            int groupStart = 0;
+            while (groupStart < sections.size()) {
+                float groupTo = sections.get(groupStart).to;
+                int groupEnd = groupStart + 1;
+
+                while (groupEnd < sections.size() && sections.get(groupEnd).from <= groupTo + CONNECT_TOLERANCE) {
+                    groupTo = Math.max(groupTo, sections.get(groupEnd).to);
+                    groupEnd++;
+                }
+
+                float[] groupData = calculateGroup(sections, groupStart, groupEnd, roundRadius);
+                if (groupData != null) {
+                    groups.add(groupData);
+                }
+
+                groupStart = groupEnd;
+            }
+
+            for (int i = 0; i < groups.size(); i++) {
+                float[] g = groups.get(i);
+                float drawFrom = g[0];
+                float drawTo = g[1];
+                float topRadius = g[2];
+                float bottomRadius = g[3];
+                float alpha = g[4];
+
+                if (i > 0) {
+                    float[] prev = groups.get(i - 1);
+                    float gap = drawFrom - prev[1];
+                    if (gap < roundRadius * 0.2f) {
+                        float t = gap / (roundRadius * 0.2f);
+                        topRadius = Math.min(topRadius, roundRadius * t);
+                    }
+                }
+
+                if (i < groups.size() - 1) {
+                    float[] next = groups.get(i + 1);
+                    float gap = next[0] - drawTo;
+                    if (gap < roundRadius * 0.2f) {
+                        float t = gap / (roundRadius * 0.2f);
+                        bottomRadius = Math.min(bottomRadius, roundRadius * t);
+                    }
+                }
+
+                drawRoundRect.run(drawFrom, drawTo, topRadius, bottomRadius, alpha);
+            }
+        }
+
+        private static float[] calculateGroup(List<Section> sections, int start, int end, float roundRadius) {
+            float stableFrom = Float.MAX_VALUE;
+            float stableTo = Float.MIN_VALUE;
+            for (int i = start; i < end; i++) {
+                Section s = sections.get(i);
+                if (s.alpha >= 0.99f) {
+                    stableFrom = Math.min(stableFrom, s.from);
+                    stableTo = Math.max(stableTo, s.to);
+                }
+            }
+            boolean hasStable = stableFrom != Float.MAX_VALUE;
+
+            float minFrom = Float.MAX_VALUE;
+            float maxTo = Float.MIN_VALUE;
+            float maxAlpha = 0;
+            for (int i = start; i < end; i++) {
+                Section s = sections.get(i);
+                minFrom = Math.min(minFrom, s.from);
+                maxTo = Math.max(maxTo, s.to);
+                maxAlpha = Math.max(maxAlpha, s.alpha);
+            }
+
+            if (maxAlpha < 0.001f) return null;
+
+            float drawFrom, drawTo;
+            float topRadius, bottomRadius;
+            float alpha;
+
+            if (!hasStable) {
+                drawFrom = minFrom;
+                drawTo = maxTo;
+                alpha = maxAlpha;
+                topRadius = roundRadius;
+                bottomRadius = roundRadius;
+            } else {
+                alpha = 1f;
+
+                drawFrom = stableFrom;
+                drawTo = stableTo;
+                topRadius = roundRadius;
+                bottomRadius = roundRadius;
+
+                Section topExtender = null;
+                float topExtension = 0;
+                for (int i = start; i < end; i++) {
+                    Section s = sections.get(i);
+                    if (s.alpha >= 0.99f) continue;
+                    if (s.from < stableFrom) {
+                        float extension = (stableFrom - s.from) * s.alpha;
+                        if (extension > topExtension) {
+                            topExtension = extension;
+                            topExtender = s;
+                        }
+                    }
+                }
+
+                Section bottomExtender = null;
+                float bottomExtension = 0;
+                for (int i = start; i < end; i++) {
+                    Section s = sections.get(i);
+                    if (s.alpha >= 0.99f) continue;
+                    if (s.to > stableTo) {
+                        float extension = (s.to - stableTo) * s.alpha;
+                        if (extension > bottomExtension) {
+                            bottomExtension = extension;
+                            bottomExtender = s;
+                        }
+                    }
+                }
+
+                if (topExtender != null && topExtender.alpha > 0.001f) {
+                    float extendedFrom = lerp(stableFrom, topExtender.from, topExtender.alpha);
+                    drawFrom = extendedFrom;
+
+                    float t = (stableFrom - drawFrom) / (stableFrom - topExtender.from + 0.001f);
+                    topRadius = lerp(roundRadius, roundRadius * topExtender.alpha, t);
+                }
+                if (bottomExtender != null && bottomExtender.alpha > 0.001f) {
+                    float extendedTo = lerp(stableTo, bottomExtender.to, bottomExtender.alpha);
+                    drawTo = extendedTo;
+
+                    float t = (drawTo - stableTo) / (bottomExtender.to - stableTo + 0.001f);
+                    bottomRadius = lerp(roundRadius, roundRadius * bottomExtender.alpha, t);
+                }
+            }
+
+            if (drawTo <= drawFrom) return null;
+
+            return new float[]{drawFrom, drawTo, topRadius, bottomRadius, alpha};
+        }
     }
 }

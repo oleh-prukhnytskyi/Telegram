@@ -26,6 +26,11 @@ public class BlurredBackgroundColorProviderThemed implements BlurredBackgroundCo
 
     private int backgroundColor, shadowColor, strokeColorTop, strokeColorBottom;
 
+    public boolean isDark() {
+        final int color = Theme.getColor(backgroundColorId, resourcesProvider);
+        return AndroidUtilities.computePerceivedBrightness(color) < .721f;
+    }
+
     public void updateColors() {
         final int color = Theme.getColor(backgroundColorId, resourcesProvider);
         final boolean isDark = AndroidUtilities.computePerceivedBrightness(color) < .721f;

@@ -59,6 +59,7 @@ import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.LinkSpanDrawable;
 import org.telegram.ui.Components.RLottieDrawable;
+import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.ScaleStateListAnimator;
 import org.telegram.ui.Components.SizeNotifierFrameLayout;
 import org.telegram.ui.Components.TypefaceSpan;
@@ -1152,7 +1153,7 @@ public class ResaleGiftsFragment extends BaseFragment {
             static { setup(new Factory()); }
 
             @Override
-            public EmptyView createView(Context context, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
+            public EmptyView createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
                 return new EmptyView(context, resourcesProvider);
             }
 
@@ -1299,7 +1300,7 @@ public class ResaleGiftsFragment extends BaseFragment {
             static { setup(new Factory()); }
 
             @Override
-            public ModelItem createView(Context context, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
+            public ModelItem createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
                 return new ModelItem(context, currentAccount, resourcesProvider);
             }
 
@@ -1402,7 +1403,7 @@ public class ResaleGiftsFragment extends BaseFragment {
             static { setup(new Factory()); }
 
             @Override
-            public PatternItem createView(Context context, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
+            public PatternItem createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
                 return new PatternItem(context, currentAccount, resourcesProvider);
             }
 
@@ -1466,7 +1467,7 @@ public class ResaleGiftsFragment extends BaseFragment {
             static { setup(new Factory()); }
 
             @Override
-            public BackdropItem createView(Context context, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
+            public BackdropItem createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
                 return new BackdropItem(context, resourcesProvider);
             }
 

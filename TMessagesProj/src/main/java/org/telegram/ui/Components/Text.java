@@ -197,6 +197,11 @@ public class Text {
         return this;
     }
 
+    public Text setAlpha(int alpha) {
+        paint.setAlpha(alpha);
+        return this;
+    }
+
     public void draw(Canvas canvas, int color) {
         if (layout == null) {
             return;

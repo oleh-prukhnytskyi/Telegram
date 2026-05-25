@@ -53,24 +53,25 @@ import java.util.ArrayList;
 public class SelectAudioAlert extends BottomSheetWithRecyclerListView implements NotificationCenter.NotificationCenterDelegate, DownloadController.FileDownloadProgressListener {
 
     private final int tag;
-    private final boolean local;
+    private boolean local;
     private final SelectAudioAlert parentAlert;
     private final ArrayList<MessageObject> localAudio = new ArrayList<>();
     private final ArrayList<MessageObject> sharedAudio = new ArrayList<>();
     private final MessagesController.SavedMusicList savedMusicList;
     private final Utilities.Callback<MessageObject> onAudioSelected;
     private MessageObject downloadingMessageObject;
+    private boolean withoutSavedMusic;
 
     private final FrameLayout searchFieldContainer;
     private final FrameLayout searchField;
     private final EditTextCaption searchFieldEditText;
 
-    public SelectAudioAlert(Context context, Utilities.Callback<MessageObject> onAudioSelected) {
-        this(context, false, null, onAudioSelected);
+    public SelectAudioAlert(Context context, Utilities.Callback<MessageObject> onAudioSelected, Theme.ResourcesProvider resourcesProvider) {
+        this(context, false, null, onAudioSelected, resourcesProvider);
     }
 
-    public SelectAudioAlert(Context context, boolean local, SelectAudioAlert parentAlert, Utilities.Callback<MessageObject> onAudioSelected) {
-        super(context, null, true, false, false, ActionBarType.SLIDING, new DarkThemeResourceProvider());
+    public SelectAudioAlert(Context context, boolean local, SelectAudioAlert parentAlert, Utilities.Callback<MessageObject> onAudioSelected, Theme.ResourcesProvider resourcesProvider) {
+        super(context, null, true, false, false, ActionBarType.SLIDING, resourcesProvider);
 
         topPadding = 0.35f;
         fixNavigationBar();
@@ -171,7 +172,7 @@ public class SelectAudioAlert extends BottomSheetWithRecyclerListView implements
             } else {
                 final UItem item = adapter.getItem(position - 1);
                 if (item != null && item.id == 1) {
-                    new SelectAudioAlert(getContext(), true, this, onAudioSelected).show();
+                    new SelectAudioAlert(getContext(), true, this, onAudioSelected, resourcesProvider).show();
                 } else if (item != null && item.id == 2) {
                     savedMusicList.load();
                 } else if (item != null && item.id == 3) {
@@ -179,6 +180,13 @@ public class SelectAudioAlert extends BottomSheetWithRecyclerListView implements
                 }
             }
         });
+    }
+
+    public SelectAudioAlert withoutSavedMusic() {
+        this.withoutSavedMusic = true;
+        this.local = false;
+        adapter.update(true);
+        return this;
     }
 
     private void done(MessageObject messageObject) {

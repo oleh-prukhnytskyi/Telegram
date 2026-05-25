@@ -11,6 +11,10 @@ import java.util.HashMap;
 
 public class ThemeColors {
 
+    public static final int TELEGRAM_COLOR = 0xFF229AF0;        // -14509328
+    public static final int TELEGRAM_COLOR_TEXT = 0xFF298ACF;   // -14054705
+    public static final int DEFAULT_BLACK_TEXT = 0xFF1A1D21;   // -15065823
+
     private static SparseArray<String> colorKeysMap;
     private static HashMap<String, Integer> colorKeysStringMap;
     public static int[] createDefaultColors() {
@@ -806,6 +810,11 @@ public class ThemeColors {
         defaultColors[key_code_number] = 0xFF327FE5;
         defaultColors[key_code_comment] = 0x80000000;
         defaultColors[key_code_function] = 0xFFF28C39;
+        defaultColors[key_pollCreateIcons] = 0xff909599;
+        defaultColors[key_settings_listSelector] = 0x1d000010;
+        defaultColors[key_telegram_color_dialogsLogo] = 0xFF168bdb;
+        defaultColors[key_telegram_color] = TELEGRAM_COLOR;
+        defaultColors[key_telegram_color_text] = TELEGRAM_COLOR_TEXT;
 
         defaultColors[key_iv_background] = 0xFFFFFFFF;
         defaultColors[key_iv_backgroundGray] = 0xfff0f0f0;
@@ -832,6 +841,7 @@ public class ThemeColors {
         colorKeysMap.put(key_dialogTextBlue2, "dialogTextBlue2");
         colorKeysMap.put(key_dialogTextBlue4, "dialogTextBlue4");
         colorKeysMap.put(key_dialogTextGray, "dialogTextGray");
+        colorKeysMap.put(key_pollCreateIcons, "pollCreateIcons");
         colorKeysMap.put(key_dialogTextGray2, "dialogTextGray2");
         colorKeysMap.put(key_dialogTextGray3, "dialogTextGray3");
         colorKeysMap.put(key_dialogTextGray4, "dialogTextGray4");
@@ -1587,6 +1597,9 @@ public class ThemeColors {
         colorKeysMap.put(key_share_linkBackground, "share_linkBackground");
         colorKeysMap.put(key_glass_defaultIcon, "glass_defaultIcon");
         colorKeysMap.put(key_glass_defaultText, "glass_defaultText");
+        colorKeysMap.put(key_telegram_color, "telegram_color");
+        colorKeysMap.put(key_telegram_color_text, "telegram_color_text");
+        colorKeysMap.put(key_telegram_color_dialogsLogo, "telegram_color_dialogsLogo");
 
         return colorKeysMap;
     }

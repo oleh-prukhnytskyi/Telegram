@@ -1339,7 +1339,7 @@ public class StickerMakerView extends FrameLayout implements NotificationCenter.
         }
     }
 
-    public void uploadStickerFile(String path, VideoEditedInfo videoEditedInfo, String emoji, CharSequence stickerPackName, boolean addToFavorite, TLRPC.StickerSet stickerSet, TLRPC.Document replacedSticker, String thumbPath, Utilities.Callback<Boolean> whenDone, Utilities.Callback2<String, TLRPC.InputDocument> customStickerHandler) {
+    public void uploadStickerFile(String path, VideoEditedInfo videoEditedInfo, String emoji, CharSequence stickerPackName, boolean addToFavorite, long dialogId, TLRPC.StickerSet stickerSet, TLRPC.Document replacedSticker, TLRPC.Document uploadedSticker, String thumbPath, Utilities.Callback<Boolean> whenDone, Utilities.Callback2<String, TLRPC.InputDocument> customStickerHandler) {
         AndroidUtilities.runOnUIThread(() -> {
             final boolean newStickerUploader = !(whenDone != null && stickerUploader != null && stickerUploader.uploaded);
             if (newStickerUploader) {
@@ -1352,8 +1352,10 @@ public class StickerMakerView extends FrameLayout implements NotificationCenter.
             stickerUploader.path = stickerUploader.finalPath = path;
             stickerUploader.stickerPackName = stickerPackName;
             stickerUploader.addToFavorite = addToFavorite;
+            stickerUploader.sendToDialogId = dialogId;
             stickerUploader.stickerSet = stickerSet;
             stickerUploader.replacedSticker = replacedSticker;
+            stickerUploader.uploadedSticker = uploadedSticker;
             stickerUploader.videoEditedInfo = videoEditedInfo;
             stickerUploader.thumbPath = thumbPath;
             stickerUploader.whenDone = whenDone;
@@ -1361,7 +1363,13 @@ public class StickerMakerView extends FrameLayout implements NotificationCenter.
             stickerUploader.setupFiles();
             if (!newStickerUploader) {
                 afterUploadingMedia();
-            } else if (videoEditedInfo != null) {
+            } else if (uploadedSticker != null) {
+                stickerUploader.tlInputStickerSetItem = MediaDataController.getInputStickerSetItem(uploadedSticker, stickerUploader.emoji);
+                stickerUploader.mediaDocument = new TLRPC.TL_messageMediaDocument();
+                stickerUploader.mediaDocument.flags |= 1;
+                stickerUploader.mediaDocument.document = uploadedSticker;
+                afterUploadingMedia();
+            } if (videoEditedInfo != null) {
                 TLRPC.TL_message message = new TLRPC.TL_message();
                 message.id = 1;
                 stickerUploader.finalPath = message.attachPath = StoryEntry.makeCacheFile(UserConfig.selectedAccount, "webm").getAbsolutePath();
@@ -1567,8 +1575,10 @@ public class StickerMakerView extends FrameLayout implements NotificationCenter.
         public TLRPC.TL_messageMediaDocument mediaDocument;
         public TLRPC.InputFile file;
         public boolean addToFavorite;
+        public long sendToDialogId;
         public TLRPC.StickerSet stickerSet;
         public TLRPC.Document replacedSticker;
+        public TLRPC.Document uploadedSticker;
         public String thumbPath;
         public Utilities.Callback2<String, TLRPC.InputDocument> customHandler;
         public Utilities.Callback<Boolean> whenDone;

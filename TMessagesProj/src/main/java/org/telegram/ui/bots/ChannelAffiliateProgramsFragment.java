@@ -575,7 +575,7 @@ public class ChannelAffiliateProgramsFragment extends GradientHeaderActivity imp
             static { setup(new Factory()); }
 
             @Override
-            public BotCell createView(Context context, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
+            public BotCell createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
                 return new BotCell(context, currentAccount, resourcesProvider);
             }
 
@@ -625,7 +625,7 @@ public class ChannelAffiliateProgramsFragment extends GradientHeaderActivity imp
             static { setup(new Factory()); }
 
             @Override
-            public HeaderSortCell createView(Context context, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
+            public HeaderSortCell createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
                 return new HeaderSortCell(context, resourcesProvider);
             }
 

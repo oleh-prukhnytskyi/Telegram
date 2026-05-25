@@ -200,7 +200,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         disableScroll = b;
     }
 
-    private ValueAnimator keyboardContentAnimator;
+    public ValueAnimator keyboardContentAnimator;
     public boolean smoothKeyboardAnimationEnabled;
     public boolean smoothKeyboardByBottom;
     private boolean openNoDelay;
@@ -900,6 +900,10 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
             containerView.requestLayout();
         });
         animator.start();
+    }
+
+    protected void onContainerViewTranslation() {
+
     }
 
     @RequiresApi(api = Build.VERSION_CODES.Q)

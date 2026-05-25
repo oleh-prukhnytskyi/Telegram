@@ -213,7 +213,7 @@ public class RadialProgress {
 
         if (progress) {
             if (animatedProgressValue != 1) {
-                radOffset += 360 * dt / 3000.0f;
+                radOffset += 360 * dt / rotationSpeed;
                 float progressDiff = currentProgress - animationProgressStart;
                 if (progressDiff > 0) {
                     currentProgressTime += dt;
@@ -355,6 +355,12 @@ public class RadialProgress {
         } else {
             invalidateParent();
         }
+    }
+
+    private float rotationSpeed = 3000;
+
+    public void setRotationTime(float rotationSpeed) {
+        this.rotationSpeed = rotationSpeed;
     }
 
     public void setMiniBackground(Drawable drawable, boolean withRound, boolean animated) {

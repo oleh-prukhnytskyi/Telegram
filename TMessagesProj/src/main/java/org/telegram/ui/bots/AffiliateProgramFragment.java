@@ -602,7 +602,7 @@ public class AffiliateProgramFragment extends GradientHeaderActivity implements 
             static { setup(new Factory()); }
 
             @Override
-            public FeatureCell createView(Context context, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
+            public FeatureCell createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
                 return new FeatureCell(context, resourcesProvider);
             }
 
@@ -729,7 +729,7 @@ public class AffiliateProgramFragment extends GradientHeaderActivity implements 
             static { setup(new Factory()); }
 
             @Override
-            public ColorfulTextCell createView(Context context, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
+            public ColorfulTextCell createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
                 return new ColorfulTextCell(context, resourcesProvider);
             }
 

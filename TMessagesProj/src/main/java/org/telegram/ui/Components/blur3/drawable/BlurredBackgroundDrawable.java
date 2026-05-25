@@ -29,6 +29,7 @@ import androidx.core.math.MathUtils;
 
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
+import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider;
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSource;
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceBitmap;
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceColor;
@@ -55,21 +56,23 @@ public abstract class BlurredBackgroundDrawable extends Drawable {
         }
     }
 
-    public void setPadding(int padding) {
+    public BlurredBackgroundDrawable setPadding(int padding) {
         if (boundProps.padding != padding) {
             boundProps.padding = padding;
             boundProps.build();
 
             onBoundPropsChanged();
         }
+        return this;
     }
 
-    public void setRadius(float radius) {
+    public BlurredBackgroundDrawable setRadius(float radius) {
         Arrays.fill(boundProps.radii, radius);
         Arrays.fill(boundProps.shaderRadii, radius);
         boundProps.build();
 
         onBoundPropsChanged();
+        return this;
     }
 
     public void setRadius(float topLeft, float topRight, float bottomRight, float bottomLeft) {
@@ -151,9 +154,16 @@ public abstract class BlurredBackgroundDrawable extends Drawable {
     protected BlurredBackgroundColorProvider colorProvider;
     protected int shadowColor, backgroundColor, strokeColorTop, strokeColorBottom;
 
-    public void setColorProvider(BlurredBackgroundColorProvider colorProvider) {
+    public BlurredBackgroundDrawable setColorProvider(BlurredBackgroundColorProvider colorProvider) {
         this.colorProvider = colorProvider;
         updateColors();
+
+        if (colorProvider instanceof BlurredBackgroundProvider) {
+            BlurredBackgroundProvider provider = (BlurredBackgroundProvider) colorProvider;
+            setStrokeWidth(provider.getStrokeWidthTop(), provider.getStrokeWidthBottom());
+            setShadowParams(provider.getShadowRadius(), provider.getShadowDx(), provider.getShadowDy());
+        }
+        return this;
     }
 
     @CallSuper
@@ -177,6 +187,7 @@ public abstract class BlurredBackgroundDrawable extends Drawable {
         public final float[] radii = new float[8];
         public final float[] shaderRadii = new float[8];
         public int padding;
+        public boolean hasPadding;
         public int liquidThickness;
         public float liquidIntensity = 0.75f;
         public float liquidIndex = 1.5f;
@@ -380,6 +391,11 @@ public abstract class BlurredBackgroundDrawable extends Drawable {
         drawStroke(canvas, rect.left, rect.top, rect.right, rect.bottom, radii, strokeWidth, isTop, paint);
     }
 
+    public void setStrokeWidth(float strokeWidthTop, float strokeWidthBottom) {
+        boundProps.strokeWidthTop = strokeWidthTop;
+        boundProps.strokeWidthBottom = strokeWidthBottom;
+    }
+
     public static void drawStroke(Canvas canvas, float left, float top, float right, float bottom,
                                      float radii, float strokeWidth, boolean isTop, Paint paint) {
 //        final float strokeHalf = strokeWidth / 2f;
@@ -415,7 +431,31 @@ public abstract class BlurredBackgroundDrawable extends Drawable {
         inAppKeyboardOptimization = true;
     }
 
+    protected float shadowLayerRadius;
+    protected float shadowLayerDx;
+    protected float shadowLayerDy;
+    protected float shadowAlpha = 1.0f;
 
+    public void setShadowParams(float radius, float dx, float dy) {
+        shadowLayerRadius = radius;
+        shadowLayerDx = dx;
+        shadowLayerDy = dy;
+    }
+
+    public void setShadowAlpha(float alpha) {
+        shadowAlpha = alpha;
+    }
+
+    public BlurredBackgroundDrawable setHasPadding(boolean hasPadding) {
+        boundProps.hasPadding = hasPadding;
+        return this;
+    }
+
+    @Override
+    public boolean getPadding(@NonNull Rect padding) {
+        padding.set(boundProps.padding, boundProps.padding, boundProps.padding, boundProps.padding);
+        return boundProps.hasPadding;
+    }
 
 
     /* Universal */

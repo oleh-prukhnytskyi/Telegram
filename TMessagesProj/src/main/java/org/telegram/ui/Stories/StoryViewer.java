@@ -1821,9 +1821,6 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
         AndroidUtilities.hideKeyboard(fragment.getFragmentView());
     }
 
-    static int J = 0;
-    int j = J++;
-
     private void showKeyboard() {
         PeerStoriesView currentPeerView = storiesViewPager.getCurrentPeerView();
         if (currentPeerView != null) {

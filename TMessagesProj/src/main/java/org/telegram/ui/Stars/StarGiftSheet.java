@@ -2834,7 +2834,34 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             name = getString(R.string.Gift2AttributeBackdrop);
         } else return;
 
-        tableView.addRow(name, attr.name, percents(attr.rarity_permille), null);
+        final Integer[] color = new Integer[1];
+        final CharSequence rarity = getRarityName(attr.rarity, color);
+        tableView.addRow(name, attr.name, rarity, null, color[0]);
+    }
+
+    public static CharSequence getRarityName(TL_stars.StarGiftAttributeRarity rarity) {
+        return getRarityName(rarity, null);
+    }
+    public static CharSequence getRarityName(TL_stars.StarGiftAttributeRarity rarity, Integer[] color) {
+        if (rarity instanceof TL_stars.TL_starGiftAttributeRarityUncommon) {
+            if (color != null) color[0] = 0xFF40A920;
+            return getString(R.string.GiftRarityUncommon);
+        } else if (rarity instanceof TL_stars.TL_starGiftAttributeRarityRare) {
+            if (color != null) color[0] = 0xFF11AABE;
+            return getString(R.string.GiftRarityRare);
+        } else if (rarity instanceof TL_stars.TL_starGiftAttributeRarityEpic) {
+            if (color != null) color[0] = 0xFF955CDB;
+            return getString(R.string.GiftRarityEpic);
+        } else if (rarity instanceof TL_stars.TL_starGiftAttributeRarityLegendary) {
+            if (color != null) color[0] = 0xFFBF7600;
+            return getString(R.string.GiftRarityLegendary);
+        } else if (rarity instanceof TL_stars.TL_starGiftAttributeRarity) {
+            final int permille = ((TL_stars.TL_starGiftAttributeRarity) rarity).permille;
+            if (permille <= 0)
+                return "<0.1%";
+            return percents(permille);
+        }
+        return "";
     }
 
     private void addAttributeRow(TL_stars.StarGiftAttribute attr) {
@@ -2872,7 +2899,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             }
         } else {
             final ButtonSpan.TextViewButtons[] textViewArr = new ButtonSpan.TextViewButtons[1];
-            final TableRow row = tableView.addRow(name, attr.name, percents(attr.rarity_permille), () -> showHint(LocaleController.formatString(R.string.Gift2RarityHint, percents(attr.rarity_permille)), textViewArr[0], false));
+            final TableRow row = tableView.addRow(name, attr.name, percents(attr.getRarityPermille()), () -> showHint(LocaleController.formatString(R.string.Gift2RarityHint, percents(attr.getRarityPermille())), textViewArr[0], false));
             textViewArr[0] = (ButtonSpan.TextViewButtons) ((TableView.TableRowContent) row.getChildAt(1)).getChildAt(0);
         }
     }
@@ -3313,7 +3340,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
 
             public Sticker(View parentView, TL_stars.starGiftAttributeModel model) {
                 name = model.name;
-                rarity_permille = model.rarity_permille;
+                rarity_permille = model.getRarityPermille();
 
                 mine = true;
                 imageReceiver = new ImageReceiver(parentView);
@@ -3322,7 +3349,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
 
             public Sticker(BackupImageView fromView, TL_stars.starGiftAttributeModel model) {
                 name = model.name;
-                rarity_permille = model.rarity_permille;
+                rarity_permille = model.getRarityPermille();
 
                 mine = false;
                 imageReceiver = fromView.getImageReceiver();
@@ -3348,7 +3375,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
 
             public Symbol(TL_stars.starGiftAttributePattern pattern) {
                 name = pattern.name;
-                rarity_permille = pattern.rarity_permille;
+                rarity_permille = pattern.getRarityPermille();
 
                 attr = pattern;
             }
@@ -3365,7 +3392,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
 
             public Background(TL_stars.starGiftAttributeBackdrop backdrop) {
                 this.name = backdrop.name;
-                this.rarity_permille = backdrop.rarity_permille;
+                this.rarity_permille = backdrop.getRarityPermille();
 
                 if (backdrop != null) {
                     backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);

@@ -172,7 +172,7 @@ public class AcquiredGiftsSheet extends BottomSheetWithRecyclerListView {
             static { setup(new Factory()); }
 
             @Override
-            public AcquiredGiftsCell createView(Context context, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
+            public AcquiredGiftsCell createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
                 AcquiredGiftsCell cell = new AcquiredGiftsCell(context, resourcesProvider, currentAccount);
                 cell.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
                 return cell;

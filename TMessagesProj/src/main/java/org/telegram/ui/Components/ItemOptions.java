@@ -60,6 +60,8 @@ import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.SharedPhotoVideoCell2;
 import org.telegram.ui.Cells.UserCell;
+import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
+import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider;
 import org.telegram.ui.Gifts.GiftSheet;
 import org.telegram.ui.ProfileActivity;
 import org.telegram.ui.Stories.StoriesController;
@@ -604,10 +606,13 @@ public class ItemOptions {
     }
 
     public ItemOptions addSpaceGap() {
+        return addSpaceGap(true);
+    }
+    public ItemOptions addSpaceGap(boolean vertical) {
         if (!(layout instanceof LinearLayout)) {
             layout = new LinearLayout(context);
-            ((LinearLayout) layout).setOrientation(LinearLayout.VERTICAL);
-            layout.addView(lastLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            ((LinearLayout) layout).setOrientation(vertical ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+            layout.addView(lastLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, maxHeight > 0 ? maxHeight / AndroidUtilities.density : LayoutHelper.WRAP_CONTENT, Gravity.TOP));
         }
         lastLayout = new ActionBarPopupWindow.ActionBarPopupWindowLayout(context, resourcesProvider);
         lastLayout.setDispatchKeyEventListener(keyEvent -> {
@@ -615,7 +620,7 @@ public class ItemOptions {
                 dismiss();
             }
         });
-        layout.addView(lastLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, -8, 0, 0));
+        layout.addView(lastLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, !vertical ? -8 : 0, vertical ? -8 : 0, 0, 0));
         return this;
     }
 
@@ -705,6 +710,34 @@ public class ItemOptions {
         return this;
     }
 
+    public ItemOptions addProfileCustom(TLObject obj, CharSequence text, Runnable onClickListener) {
+        final FrameLayout userButton = new FrameLayout(context);
+        userButton.setBackground(Theme.createRadSelectorDrawable(Theme.getColor(Theme.key_listSelector, resourcesProvider), 0, 12));
+
+        final BackupImageView imageView = new BackupImageView(context);
+        imageView.setRoundRadius(dp(17));
+        AvatarDrawable avatarDrawable = new AvatarDrawable();
+        avatarDrawable.setInfo(obj);
+        imageView.setForUserOrChat(obj, avatarDrawable);
+        userButton.addView(imageView, LayoutHelper.createFrame(34, 34, Gravity.LEFT | Gravity.TOP, 13, 11, 0, 11));
+
+        final TextView titleText = new TextView(context);
+        titleText.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
+        titleText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        titleText.setText(text);
+        titleText.setMaxWidth(dp(150));
+        titleText.setLineSpacing(dp(3), 1);
+        userButton.addView(titleText, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.FILL_HORIZONTAL | Gravity.TOP, 59, 8, 16, 0));
+        userButton.setOnClickListener(v -> {
+            dismiss();
+            if (onClickListener != null) {
+                onClickListener.run();
+            }
+        });
+        addView(userButton, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        return this;
+    }
 
     public ItemOptions addText(CharSequence text, int textSizeDp) {
         return addText(text, textSizeDp, -1);
@@ -859,6 +892,14 @@ public class ItemOptions {
         return layout;
     }
 
+    public ItemOptions setBlurBackgroundForSwipeback(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundProvider colorProvider, boolean multiwindow) {
+        if (linearLayout != null) {
+            linearLayout.setBackground(factory.create(linearLayout, multiwindow)
+                    .setColorProvider(colorProvider));
+        }
+        return this;
+    }
+
     public ItemOptions setBlurBackground(BlurringShader.BlurManager blurManager, float ox, float oy) {
         Drawable baseDrawable = context.getResources().getDrawable(R.drawable.popup_fixed_alert2).mutate();
         if (layout instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout) {
@@ -943,6 +984,11 @@ public class ItemOptions {
             }
         }
     }
+    private boolean offsetByContainer;
+    public ItemOptions offsetByContainer() {
+        this.offsetByContainer = true;
+        return this;
+    }
     public ItemOptions show() {
         if (actionBarPopupWindow != null || linearLayout != null) {
             return this;
@@ -989,6 +1035,12 @@ public class ItemOptions {
             getPointOnScreen(scrimView, container, point);
             y = point[1];
             x = point[0];
+            if (offsetByContainer) {
+                int[] p = new int[2];
+                container.getLocationOnScreen(p);
+                x += p[0];
+                y += p[1];
+            }
         }
         RectF scrimViewBounds = new RectF();
         if (scrimView instanceof ScrimView) {
@@ -1204,18 +1256,20 @@ public class ItemOptions {
     private Integer gapBackgroundColor;
     public ItemOptions setGapBackgroundColor(int color) {
         gapBackgroundColor = color;
-        for (int j = 0; j < layout.getChildCount(); ++j) {
-            View child = j == layout.getChildCount() - 1 ? lastLayout : layout.getChildAt(j);
-            if (child instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout) {
-                ActionBarPopupWindow.ActionBarPopupWindowLayout l = (ActionBarPopupWindow.ActionBarPopupWindowLayout) child;
-                for (int i = 0; i < l.getItemsCount(); ++i) {
-                    View child2 = l.getItemAt(i);
-                    if (child2 instanceof ActionBarPopupWindow.GapView) {
-                        ((ActionBarPopupWindow.GapView) child2).setColor(color);
+        if (layout != null) {
+            for (int j = 0; j < layout.getChildCount(); ++j) {
+                View child = j == layout.getChildCount() - 1 ? lastLayout : layout.getChildAt(j);
+                if (child instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout) {
+                    ActionBarPopupWindow.ActionBarPopupWindowLayout l = (ActionBarPopupWindow.ActionBarPopupWindowLayout) child;
+                    for (int i = 0; i < l.getItemsCount(); ++i) {
+                        View child2 = l.getItemAt(i);
+                        if (child2 instanceof ActionBarPopupWindow.GapView) {
+                            ((ActionBarPopupWindow.GapView) child2).setColor(color);
+                        }
                     }
+                } else if (child instanceof ActionBarPopupWindow.GapView) {
+                    ((ActionBarPopupWindow.GapView) child).setColor(color);
                 }
-            } else if (child instanceof ActionBarPopupWindow.GapView) {
-                ((ActionBarPopupWindow.GapView) child).setColor(color);
             }
         }
         return this;

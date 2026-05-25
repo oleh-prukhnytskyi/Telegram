@@ -213,6 +213,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
     public final static int PREMIUM_FEATURE_BUSINESS_CHAT_LINKS = 37;
     public final static int PREMIUM_FEATURE_MESSAGE_EFFECTS = 38;
     public final static int PREMIUM_FEATURE_TODO = 39;
+    public final static int PREMIUM_FEATURE_AI_EDITOR = 42;
 
     public final static int FEATURE_GIFTS = 40;
 
@@ -276,6 +277,8 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
                 return PREMIUM_FEATURE_TODO;
             case "gifts":
                 return FEATURE_GIFTS;
+            case "ai_compose":
+                return PREMIUM_FEATURE_AI_EDITOR;
 
             case "stories":
                 return PREMIUM_FEATURE_STORIES;
@@ -397,6 +400,8 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
                 return "message_privacy";
             case PREMIUM_FEATURE_FOLDER_TAGS:
                 return "folder_tags";
+            case PREMIUM_FEATURE_AI_EDITOR:
+                return "ai_compose";
 
             case PREMIUM_FEATURE_BUSINESS:
                 return "business";
@@ -920,6 +925,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
         premiumFeatures.add(new PremiumFeatureData(PREMIUM_FEATURE_BUSINESS, R.drawable.filled_premium_business, getString(R.string.TelegramBusiness), getString(R.string.PremiumPreviewBusinessDescription)));
         premiumFeatures.add(new PremiumFeatureData(PREMIUM_FEATURE_MESSAGE_EFFECTS, R.drawable.menu_premium_effects, getString(R.string.PremiumPreviewEffects), getString(R.string.PremiumPreviewEffectsDescription)));
         premiumFeatures.add(new PremiumFeatureData(PREMIUM_FEATURE_TODO, R.drawable.msg_premium_icons, getString(R.string.PremiumPreviewTodo), getString(R.string.PremiumPreviewTodoDescription)));
+        premiumFeatures.add(new PremiumFeatureData(PREMIUM_FEATURE_AI_EDITOR, R.drawable.premium_ai_editor, getString(R.string.PremiumPreviewAIEditor), getString(R.string.PremiumPreviewAIEditorDescription)));
 
         if (messagesController.premiumFeaturesTypesToPosition.size() > 0) {
             for (int i = 0; i < premiumFeatures.size(); i++) {
