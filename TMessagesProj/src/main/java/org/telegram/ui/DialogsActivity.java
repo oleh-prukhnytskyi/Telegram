@@ -3291,7 +3291,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (isArchive()) {
             optionsItem = menu.addItem(4, R.drawable.ic_ab_other);
             optionsItem.addSubItem(5, R.drawable.msg_customize, getString(R.string.ArchiveSettings)).setColors(getThemedColor(Theme.key_actionBarDefaultSubmenuItem), getThemedColor(Theme.key_actionBarDefaultSubmenuItem));
-            optionsItem.addSubItem(6, R.drawable.msg_help, getString(R.string.HowDoesItWork)).setColors(getThemedColor(Theme.key_actionBarDefaultSubmenuItem), getThemedColor(Theme.key_actionBarDefaultSubmenuItem));
             optionsItem.setOnClickListener(v -> {
                 getContactsController().loadGlobalPrivacySetting();
                 optionsItem.toggleSubMenu();
@@ -7007,7 +7006,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         super.onBecomeFullyVisible();
         if (isArchive()) {
             SharedPreferences preferences = MessagesController.getGlobalMainSettings();
-            boolean showArchiveHint = preferences.getBoolean("archivehint", true);
+            boolean showArchiveHint = preferences.getBoolean("archivehint", false);
             final boolean isEmpty = getDialogsArray(currentAccount, initialDialogsType, folderId, false).isEmpty();
             if (showArchiveHint && isEmpty) {
                 showArchiveHint = false;

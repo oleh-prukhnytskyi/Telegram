@@ -899,7 +899,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private EditCoverButton editCoverButton;
     private ArrayList<HintView2> muteHints;
     private VideoCompressButton compressItem;
-    private HintView2 compressPhotoHint;
     private ArrayList<HintView2> livePhotoHints;
     private GroupedPhotosListView groupedPhotosListView;
     private Tooltip tooltip;
@@ -7625,10 +7624,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 Object object = imagesArrLocals.get(currentIndex);
                 if (object instanceof MediaController.PhotoEntry) {
                     MediaController.PhotoEntry photoEntry = (MediaController.PhotoEntry) object;
-                    if (!photoEntry.isVideo) {
-                        photoEntry.highQuality = Boolean.FALSE.equals(photoEntry.highQuality);
-                        compressItem.setPhotoState(photoEntry.highQuality);
-                        showPhotoQualityHint(photoEntry.highQuality);
+                    if (!photoEntry.isVideo || photoEntry.isLivePhoto) {
+                        photoEntry.highQuality = !photoEntry.isHighQuality();
+                        compressItem.setPhotoState(photoEntry.isHighQuality());
+
+                        SharedConfig.photoHighQualityDefault = photoEntry.isHighQuality();
+                        final SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
+                        prefs.edit().putBoolean("photoHighQualityDefault", SharedConfig.photoHighQualityDefault).apply();
                         return;
                     }
                 }
@@ -22842,14 +22844,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
         if (MessagesController.getInstance(currentAccount).shouldShowMoveCaptionHint()) {
             MessagesController.getInstance(currentAccount).incrementMoveCaptionHint();
-            BulletinFactory.of(above ? bottomBulletinUnderCaption : topBulletinUnderCaption, new DarkThemeResourceProvider())
-                .createSimpleBulletin(
-                    above ? R.raw.caption_up : R.raw.caption_down,
-                    getString(above ? R.string.MovedCaptionUp : R.string.MovedCaptionDown),
-                    getString(above ? R.string.MovedCaptionUpText : R.string.MovedCaptionDownText)
-                )
-                .setImageScale(.8f)
-                .show(!above);
         }
 
         if (captionEdit != null) {
@@ -23105,24 +23099,5 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         } else if (videoSurfaceView != null) {
             videoPlayer.setSurfaceView(videoSurfaceView);
         }
-    }
-
-    private void showPhotoQualityHint(boolean highQuality) {
-        if (compressPhotoHint != null) {
-            compressPhotoHint.hide();
-            compressPhotoHint = null;
-        }
-        if (activityContext == null) return;
-        compressPhotoHint = new HintView2(activityContext, HintView2.DIRECTION_BOTTOM);
-        final SpannableStringBuilder sb = new SpannableStringBuilder("x ").append(getString(highQuality ? R.string.PhotoWillBeSentInHD : R.string.PhotoWillBeSentInSD));
-        sb.setSpan(new ColoredImageSpan(highQuality ? R.drawable.menu_quality_hd_filled : R.drawable.menu_quality_sd_filled), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        compressPhotoHint.setText(sb);
-        containerView.addView(compressPhotoHint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 100, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL, 0, 0, 0, 48));
-        compressPhotoHint.setTranslationY(pickerView.getTranslationY());
-        compressPhotoHint.setJointPx(0, itemsLayout.getX() + compressItem.getX() + compressItem.getWidth() / 2.f);
-        final View thisHint = compressPhotoHint;
-        compressPhotoHint.setOnHiddenListener(() -> AndroidUtilities.removeFromParent(thisHint));
-        compressPhotoHint.setDuration(3500);
-        compressPhotoHint.show();
     }
 }

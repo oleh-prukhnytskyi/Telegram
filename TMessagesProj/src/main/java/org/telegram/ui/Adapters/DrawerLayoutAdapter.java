@@ -53,6 +53,7 @@ public class DrawerLayoutAdapter extends RecyclerListView.SelectionAdapter {
 
     public DrawerLayoutAdapter(Activity activity, Context context, SideMenultItemAnimator animator, DrawerLayoutContainer drawerLayoutContainer) {
         mContext = context;
+        mActivity = activity;
         mDrawerLayoutContainer = drawerLayoutContainer;
         itemAnimator = animator;
         accountsShown = UserConfig.getActivatedAccountsCount() > 1 && MessagesController.getGlobalMainSettings().getBoolean("accountsShown", true);
@@ -257,7 +258,7 @@ public class DrawerLayoutAdapter extends RecyclerListView.SelectionAdapter {
         int newChannelIcon;
         int contactsIcon;
         int callsIcon;
-        int storyIcon = R.drawable.outline_attach_camera_24;
+        int storyIcon = R.drawable.msg_camera;
         int savedIcon;
         int settingsIcon;
         int inviteIcon;

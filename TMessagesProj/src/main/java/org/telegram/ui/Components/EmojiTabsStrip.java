@@ -70,7 +70,6 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
             R.raw.msg_emoji_other,
             R.raw.msg_emoji_flags
     };
-    private int settingsDrawableId = R.drawable.smiles_tab_settings;
 
     private boolean forceTabsShow = !UserConfig.getInstance(UserConfig.selectedAccount).isPremium();
     private boolean showSelected = true;
@@ -82,7 +81,6 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
     public EmojiTabButton toggleEmojiStickersTab;
     public EmojiTabButton recentTab;
     public EmojiTabButton giftsTab;
-    private EmojiTabButton settingsTab;
     private EmojiTabsView emojiTabs;
     private HashMap<View, Rect> removingViews = new HashMap<>();
 
@@ -147,7 +145,7 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
                     int x = getPaddingLeft();
                     for (int i = 0; i < getChildCount(); ++i) {
                         View child = getChildAt(i);
-                        if (child == settingsTab || removingViews.containsKey(child)) {
+                        if (removingViews.containsKey(child)) {
                             continue;
                         }
                         if (child != null) {
@@ -172,21 +170,6 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
                                 continue;
                             }
                             x += child.getMeasuredWidth() + AndroidUtilities.dp(3);
-                        }
-                    }
-                    if (settingsTab != null) {
-                        Long id = settingsTab.id;
-                        if (x + settingsTab.getMeasuredWidth() + getPaddingRight() <= EmojiTabsStrip.this.getMeasuredWidth()) {
-                            settingsTab.layout(x = (r - l - getPaddingRight() - settingsTab.getMeasuredWidth()), cy - settingsTab.getMeasuredHeight() / 2, r - l - getPaddingRight(), cy + settingsTab.getMeasuredHeight() / 2);
-                        } else {
-                            settingsTab.layout(x, cy - settingsTab.getMeasuredHeight() / 2, x + settingsTab.getMeasuredWidth(), cy + settingsTab.getMeasuredHeight() / 2);
-                        }
-                        if (id != null) {
-                            if (lastX.get(id) != null && lastX.get(id) != x) {
-                                settingsTab.setTranslationX(lastX.get(id) - x);
-                                settingsTab.animate().translationX(0).setDuration(350).start();
-                            }
-                            lastX.put(id, x);
                         }
                     }
                 } else {
@@ -349,11 +332,6 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
                 emojiTabs.id = (long) "tabs".hashCode();
             }
             packsIndexStart = contentView.getChildCount();
-            if (onSettingsOpen != null) {
-                contentView.addView(settingsTab = new EmojiTabButton(context, settingsDrawableId, false, true));
-                settingsTab.id = (long) "settings".hashCode();
-                settingsTab.setAlpha(0);
-            }
             updateClickListeners();
         }
     }
@@ -524,7 +502,7 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
             }
             emojiPacks = freePacks;
         }
-        int childCount = contentView.getChildCount() - packsIndexStart - (settingsTab != null ? 1 : 0);
+        int childCount = contentView.getChildCount() - packsIndexStart;
         boolean first = childCount == 0 && emojiPacks.size() > 0 && appearCount != emojiPacks.size() && wasDrawn;
         boolean doAppearAnimation = false; // emojipackTabs.size() == 0 && emojiPacks.size() > 0 && appearCount != emojiPacks.size() && wasDrawn;
         if (appearAnimation != null && appearCount != emojiPacks.size()) {
@@ -602,12 +580,6 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
                 }
             }
         }
-        if (settingsTab != null) {
-            settingsTab.bringToFront();
-            if (settingsTab.getAlpha() < 1) {
-                settingsTab.animate().alpha(1f).setDuration(HwEmojis.isHwEnabledOrPreparing() ? 0 : 200).setInterpolator(CubicBezierInterpolator.DEFAULT).start();
-            }
-        }
         for (int i = 0; i < attachedEmojiPacks.size(); i++) {
             attachedEmojiPacks.get(i).keepAttached = false;
             attachedEmojiPacks.get(i).updateAttachState();
@@ -633,13 +605,6 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
                     onTabClick(index);
                 });
             }
-        }
-        if (settingsTab != null) {
-            settingsTab.setOnClickListener(e -> {
-                if (onSettingsOpenRunnable != null) {
-                    onSettingsOpenRunnable.run();
-                }
-            });
         }
     }
 
@@ -1371,9 +1336,6 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
                     int x = getPaddingLeft(), cy = (b - t) / 2;
                     for (int i = 0; i < getChildCount(); ++i) {
                         View child = getChildAt(i);
-                        if (child == settingsTab) {
-                            continue;
-                        }
                         if (child != null) {
                             child.layout(x, cy - child.getMeasuredHeight() / 2, x + child.getMeasuredWidth(), cy + child.getMeasuredHeight() / 2);
                             x += child.getMeasuredWidth() + AndroidUtilities.dp(2);
@@ -1413,7 +1375,7 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
 
         public int maxWidth() {
 //            return AndroidUtilities.dp((30 + 2) * (clip() ? Math.min(5.7f, contentView.getChildCount()) : contentView.getChildCount()));
-            int customPacksCount = EmojiTabsStrip.this.contentView.getChildCount() - EmojiTabsStrip.this.packsIndexStart - (settingsTab != null ? 1 : 0);
+            int customPacksCount = EmojiTabsStrip.this.contentView.getChildCount() - EmojiTabsStrip.this.packsIndexStart;
             final boolean isUserPremium = UserConfig.getInstance(UserConfig.selectedAccount).isPremium() || forceTabsShow;
             if (customPacksCount <= 0 || !isUserPremium) {
                 return AndroidUtilities.dp((30 + 2) * contentView.getChildCount());

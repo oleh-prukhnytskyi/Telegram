@@ -1983,16 +1983,6 @@ public class ChatActivity extends BaseFragment implements
         }
 
         @Override
-        public void onSwitchRecordMode(boolean video) {
-            showVoiceHint(false, video);
-        }
-
-        @Override
-        public void onPreAudioVideoRecord() {
-            showVoiceHint(true, false);
-        }
-
-        @Override
         public void onUpdateSlowModeButton(View button, boolean show, CharSequence time) {
             showSlowModeHint(button, show, time);
             if (headerItem != null && headerItem.getVisibility() != View.VISIBLE) {
@@ -2302,6 +2292,16 @@ public class ChatActivity extends BaseFragment implements
             if (instantCameraView != null) {
                 instantCameraView.changeVideoPreviewState(state, seekProgress);
             }
+        }
+
+        @Override
+        public void onSwitchRecordMode(boolean video) {
+
+        }
+
+        @Override
+        public void onPreAudioVideoRecord() {
+
         }
 
         @Override
@@ -12718,33 +12718,6 @@ public class ChatActivity extends BaseFragment implements
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         showDialog(builder.create());
-    }
-
-    private void showVoiceHint(boolean hide, boolean video) {
-        if (getParentActivity() == null || fragmentView == null || hide && voiceHintTextView == null || chatMode != 0 || chatActivityEnterView == null  || chatActivityEnterView.getAudioVideoButtonContainer() == null || chatActivityEnterView.getAudioVideoButtonContainer().getVisibility() != View.VISIBLE || isInPreviewMode()) {
-            return;
-        }
-        if (voiceHintTextView == null) {
-            SizeNotifierFrameLayout frameLayout = contentView;
-            int index = frameLayout.indexOfChild(chatInputViewsContainer);
-            if (index == -1) {
-                return;
-            }
-            voiceHintTextView = new HintView(getParentActivity(), 9, themeDelegate);
-            frameLayout.addView(voiceHintTextView, index + 1,  LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 10, 0, 10, 0));
-        }
-        if (hide) {
-            voiceHintTextView.hide();
-            return;
-        }
-
-        if (chatActivityEnterView.hasRecordVideo()) {
-            voiceHintTextView.setText(video ? LocaleController.getString(R.string.HoldToVideo) : LocaleController.getString(R.string.HoldToAudio));
-        } else {
-            voiceHintTextView.setText(LocaleController.getString(R.string.HoldToAudioOnly));
-        }
-
-        voiceHintTextView.showForView(chatActivityEnterView.getAudioVideoButtonContainer(), true);
     }
 
     public boolean checkSlowMode(View view) {
@@ -23536,7 +23509,6 @@ public class ChatActivity extends BaseFragment implements
             }
             int time = (Integer) args[2];
             if (time < 100) {
-                showVoiceHint(false, (Boolean) args[1]);
             }
         } else if (id == NotificationCenter.videoLoadingStateChanged) {
             if (chatListView != null) {
@@ -26483,7 +26455,6 @@ public class ChatActivity extends BaseFragment implements
                 int showCount = preferences.getInt(key, 0);
                 if (showCount < 3) {
                     if (Utilities.random.nextFloat() <= 0.2f) {
-                        showVoiceHint(false, chatActivityEnterView.isInVideoMode());
                         preferences.edit().putInt(key, ++showCount).commit();
                         hintShown = true;
                     }
