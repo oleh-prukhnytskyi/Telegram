@@ -1935,7 +1935,6 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
     private HintTextView hintTextView;
     private HintTextView collageHintTextView;
     private ZoomControlView zoomControlView;
-    private HintView2 cameraHint;
     private StoryThemeSheet themeSheet;
 
     /* PAGE_PREVIEW */
@@ -2974,14 +2973,6 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
         controlContainer.addView(startLiveButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL, 20, 20, 20, 20));
         startLiveButton.setOnClickListener(v -> startLive());
 
-        cameraHint = new HintView2(activity, HintView2.DIRECTION_BOTTOM)
-                .setMultilineText(true)
-                .setText(getString(R.string.StoryCameraHint2))
-                .setMaxWidth(320)
-                .setDuration(5000L)
-                .setTextAlign(Layout.Alignment.ALIGN_CENTER);
-        controlContainer.addView(cameraHint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.BOTTOM, 0, 0, 0, 100));
-
         zoomControlView = new ZoomControlView(context);
         zoomControlView.enabledTouch = false;
         zoomControlView.setAlpha(0.0f);
@@ -3034,9 +3025,6 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
                 }
                 if (savedDualHint != null) {
                     savedDualHint.hide();
-                }
-                if (cameraHint != null) {
-                    cameraHint.hide();
                 }
                 collageLayoutView.setLayout(null, true);
                 collageLayoutView.clear(true);
@@ -3835,7 +3823,6 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
             if (takingPhoto || awaitingPlayer || currentPage != PAGE_CAMERA || cameraView == null || !cameraView.isInited()) {
                 return;
             }
-            cameraHint.hide();
             if (outputFile != null) {
                 try {
                     outputFile.delete();
@@ -4014,7 +4001,6 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
             if (savedDualHint != null) {
                 savedDualHint.hide();
             }
-            cameraHint.hide();
             takingVideo = true;
             if (qrScanner != null) {
                 qrScanner.setPaused(true);
@@ -4258,9 +4244,6 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
             }
             if (muteHint != null) {
                 muteHint.hide();
-            }
-            if (cameraHint != null) {
-                cameraHint.hide();
             }
         }
         if (animatedRecording == recording && animatedRecordingWasInCheck == inCheck()) {
@@ -5070,7 +5053,6 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
             if (draftSavedHint != null) {
                 draftSavedHint.setVisibility(View.GONE);
             }
-            cameraHint.hide();
             if (dualHint != null) {
                 dualHint.hide();
             }
@@ -6946,7 +6928,6 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
 //        collageLayoutView.getLast().addView(cameraView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
         collageLayoutView.setCameraView(cameraView);
         if (MessagesController.getGlobalMainSettings().getInt("storyhint2", 0) < 1) {
-            cameraHint.show();
             MessagesController.getGlobalMainSettings().edit().putInt("storyhint2", MessagesController.getGlobalMainSettings().getInt("storyhint2", 0) + 1).apply();
         } else if (!cameraView.isSavedDual() && cameraView.dualAvailable() && MessagesController.getGlobalMainSettings().getInt("storydualhint", 0) < 2) {
             dualHint.show();

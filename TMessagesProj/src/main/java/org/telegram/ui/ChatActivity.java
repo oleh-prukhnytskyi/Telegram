@@ -480,9 +480,6 @@ public class ChatActivity extends BaseFragment implements
     private HashtagHistoryView hashtagHistoryView;
     private AlertDialog scheduleNowDialog;
 
-    private HintView2 savedMessagesHint;
-	private HintView2 savedMessagesSearchHint;
-    private HintView2 savedMessagesTagHint;
     private HintView2 groupEmojiPackHint;
     private HintView2 botMessageHint;
     private HintView2 factCheckHint;
@@ -6674,15 +6671,6 @@ public class ChatActivity extends BaseFragment implements
 
                 checkTranslation(false);
 
-                if (savedMessagesTagHint != null) {
-                    if (savedMessagesTagHint.shown()) {
-                        savedMessagesTagHint.hide();
-                    } else if (!savedMessagesTagHintShown) {
-                        lastScrollTime = System.currentTimeMillis();
-                        AndroidUtilities.cancelRunOnUIThread(ChatActivity.this::checkSavedMessagesTagHint);
-                        AndroidUtilities.runOnUIThread(ChatActivity.this::checkSavedMessagesTagHint, 2000);
-                    }
-                }
                 if (videoConversionTimeHint != null && videoConversionTimeHint.shown()) {
                     videoConversionTimeHint.hide();
                 }
@@ -8616,42 +8604,6 @@ public class ChatActivity extends BaseFragment implements
             }
         }
 
-        if (getDialogId() == getUserConfig().getClientUserId() && chatMode != MODE_SAVED) {
-            savedMessagesHint = new HintView2(context, HintView2.DIRECTION_TOP);
-            savedMessagesHint.setMultilineText(true);
-            savedMessagesHint.setTextAlign(Layout.Alignment.ALIGN_CENTER);
-            savedMessagesHint.setText(AndroidUtilities.replaceTags(LocaleController.getString(R.string.SavedMessagesHint)));
-            savedMessagesHint.setMaxWidthPx(HintView2.cutInFancyHalf(savedMessagesHint.getText(), savedMessagesHint.getTextPaint()));
-            if (AndroidUtilities.isTablet()) {
-                savedMessagesHint.setJoint(0, 77);
-            } else {
-                savedMessagesHint.setJoint(0.5f, 0);
-            }
-            savedMessagesHint.setCloseButton(true);
-			savedMessagesHint.setOnHiddenListener(() -> {
-                if (searchContainer == null || searchContainer.getVisibility() != View.VISIBLE) {
-                    if (savedMessagesSearchHint != null) {
-                        savedMessagesSearchHint.show();
-                    }
-                }
-			});
-			savedMessagesHint.setDuration(-1);
-            savedMessagesHint.setPadding(dp(8), 0, dp(8), 0);
-            contentView.addView(savedMessagesHint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 120, Gravity.TOP | Gravity.FILL_HORIZONTAL, 0, -8, 0, 0));
-
-            savedMessagesSearchHint = new HintView2(context, HintView2.DIRECTION_TOP)
-                    .setMultilineText(true)
-                    .setTextAlign(Layout.Alignment.ALIGN_CENTER)
-                    .setDuration(-1)
-                    .setHideByTouch(true)
-                    .useScale(true)
-                    .setCloseButton(true)
-                    .setJointPx(1, -dp(56))
-                    .setRounding(8);
-			savedMessagesSearchHint.setText(LocaleController.getString(R.string.SavedTagSearchTooltipHint));
-			contentView.addView(savedMessagesSearchHint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 120, Gravity.TOP | Gravity.FILL_HORIZONTAL, 16, -8, 16, 0));
-        }
-
         if (getDialogId() == getUserConfig().getClientUserId()) {
             actionBarSearchTags = new SearchTagsList(context, ChatActivity.this, contentView, currentAccount, getSavedDialogId(), themeDelegate, true) {
                 @Override
@@ -8824,9 +8776,6 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void hideHints() {
-        if (savedMessagesTagHint != null && savedMessagesTagHint.shown()) {
-            savedMessagesTagHint.hide();
-        }
         if (videoConversionTimeHint != null && videoConversionTimeHint.shown()) {
             videoConversionTimeHint.hide();
         }
@@ -16683,12 +16632,6 @@ public class ChatActivity extends BaseFragment implements
                         if (tagSelector != null) {
                             tagSelector.setTranslationY(contentPanTranslation + (actionBarSearchTags != null ? actionBarSearchTags.getCurrentHeight() : 0));
                         }
-                        if (savedMessagesSearchHint != null) {
-                            savedMessagesSearchHint.setTranslationY(y);
-                        }
-                        if (savedMessagesHint != null) {
-                            savedMessagesHint.setTranslationY(y);
-                        }
                         if (actionBarSearchTags != null) {
                             actionBarSearchTags.setTranslationY(y);
                         }
@@ -17812,9 +17755,6 @@ public class ChatActivity extends BaseFragment implements
                 if (topUndoView != null && topUndoView.getVisibility() == View.VISIBLE) {
                     super.drawChild(canvas, topUndoView, SystemClock.uptimeMillis());
                 }
-                if (savedMessagesTagHint != null && savedMessagesTagHint.getVisibility() == View.VISIBLE) {
-                    super.drawChild(canvas, savedMessagesTagHint, SystemClock.uptimeMillis());
-                }
                 if (videoConversionTimeHint != null && videoConversionTimeHint.getVisibility() == View.VISIBLE) {
                     super.drawChild(canvas, videoConversionTimeHint, SystemClock.uptimeMillis());
                 }
@@ -18275,12 +18215,6 @@ public class ChatActivity extends BaseFragment implements
             actionBar.setTranslationY(0);
             if (tagSelector != null) {
                 tagSelector.setTranslationY((actionBarSearchTags != null ? actionBarSearchTags.getCurrentHeight() : 0));
-            }
-            if (savedMessagesSearchHint != null) {
-                savedMessagesSearchHint.setTranslationY(0);
-            }
-            if (savedMessagesHint != null) {
-                savedMessagesHint.setTranslationY(0);
             }
             if (actionBarSearchTags != null) {
                 actionBarSearchTags.setTranslationY(0);
@@ -23826,7 +23760,6 @@ public class ChatActivity extends BaseFragment implements
                 }
             }
         } else if (id == NotificationCenter.savedMessagesDialogsUpdate) {
-            checkSavedMessagesHint();
             if (avatarContainer != null) {
                 avatarContainer.updateSubtitle(true);
             }
@@ -25351,9 +25284,6 @@ public class ChatActivity extends BaseFragment implements
         }
         invalidatePremiumBlocked();
 
-        if (savedMessagesTagHint != null && savedMessagesTagHint.shown()) {
-            savedMessagesTagHint.hide();
-        }
         if (videoConversionTimeHint != null && videoConversionTimeHint.shown()) {
             videoConversionTimeHint.hide();
         }
@@ -25765,9 +25695,6 @@ public class ChatActivity extends BaseFragment implements
         }
         invalidatePremiumBlocked();
 
-        if (savedMessagesTagHint != null && savedMessagesTagHint.shown()) {
-            savedMessagesTagHint.hide();
-        }
         if (videoConversionTimeHint != null && videoConversionTimeHint.shown()) {
             videoConversionTimeHint.hide();
         }
@@ -26191,9 +26118,6 @@ public class ChatActivity extends BaseFragment implements
             }
             keyboardWasVisible = false;
         }
-        if (savedMessagesHint != null) {
-            AndroidUtilities.runOnUIThread(this::checkSavedMessagesHint, 600);
-        }
         if (convertingToast && !convertingToastShown) {
             convertingToastShown = true;
             BulletinFactory.of(this)
@@ -26254,71 +26178,6 @@ public class ChatActivity extends BaseFragment implements
         } else {
             AndroidUtilities.cancelRunOnUIThread(ChatActivity.this::checkConversionDateTimeToast);
             AndroidUtilities.runOnUIThread(ChatActivity.this::checkConversionDateTimeToast, 2000);
-        }
-    }
-
-    private boolean checkedSavedMessagesHint;
-    private boolean savedMessagesHintShown;
-    private void checkSavedMessagesHint() {
-        if (checkedSavedMessagesHint)
-            return;
-        checkedSavedMessagesHint = true;
-        if (!savedMessagesHintShown && chatMode == 0 && !getMessagesController().getSavedMessagesController().unsupported && getMessagesController().getSavedMessagesController().getAllCount() > 2) {
-            if (savedMessagesHint != null && MessagesController.getGlobalMainSettings().getInt("savedhint", 0) < 1) {
-                savedMessagesHint.show();
-                savedMessagesHintShown = true;
-                MessagesController.getGlobalMainSettings().edit()
-                        .putInt("savedhint", MessagesController.getGlobalMainSettings().getInt("savedhint", 0) + 1)
-                        .putInt("savedsearchhint", MessagesController.getGlobalMainSettings().getInt("savedsearchhint", 0) + 1)
-                        .apply();
-            } else if (savedMessagesSearchHint != null && MessagesController.getGlobalMainSettings().getInt("savedsearchhint", 0) < 1) {
-                savedMessagesSearchHint.show();
-                savedMessagesHintShown = true;
-                MessagesController.getGlobalMainSettings().edit().putInt("savedsearchhint", MessagesController.getGlobalMainSettings().getInt("savedsearchhint", 0) + 1).apply();
-            } else {
-                checkSavedMessagesTagHint();
-            }
-        }
-    }
-
-    private long lastScrollTime;
-    private boolean savedMessagesTagHintShown;
-    private void checkSavedMessagesTagHint() {
-        if (savedMessagesTagHint == null || savedMessagesTagHint.shown() || savedMessagesTagHintShown || !checkedSavedMessagesHint) {
-            return;
-        }
-        if (savedMessagesTagHint != null && (messagesSearchListContainer == null || messagesSearchListContainer.getTag() == null) && System.currentTimeMillis() - lastScrollTime > 1800 && MessagesController.getGlobalMainSettings().getInt("savedsearchtaghint", 0) < 1) {
-            final int[] loc = new int[2];
-            ChatMessageCell foundCell = null;
-            for (int i = chatListView.getChildCount() - 1; i >= 0; --i) {
-                View child = chatListView.getChildAt(i);
-                if (child instanceof ChatMessageCell) {
-                    ChatMessageCell cell = (ChatMessageCell) child;
-                    if (cell.areTags() && !cell.reactionsLayoutInBubble.reactionButtons.isEmpty()) {
-                        cell.getLocationInWindow(loc);
-
-                        final float y = loc[1] + cell.reactionsLayoutInBubble.y;
-                        if (y >= dp(240) && y <= AndroidUtilities.displaySize.y - dp(25) - AndroidUtilities.navigationBarHeight) {
-                            foundCell = cell;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            if (foundCell != null) {
-                savedMessagesTagHintShown = true;
-                ReactionsLayoutInBubble.ReactionButton btn = foundCell.reactionsLayoutInBubble.reactionButtons.get(0);
-                foundCell.getLocationInWindow(loc);
-                savedMessagesTagHint.setTranslationY(loc[1] - savedMessagesTagHint.getTop() - dp(120) + foundCell.reactionsLayoutInBubble.y);
-                savedMessagesTagHint.setJointPx(0, -dp(16) + loc[0] + foundCell.reactionsLayoutInBubble.x + btn.width / 2f);
-                savedMessagesTagHint.show();
-
-                MessagesController.getGlobalMainSettings().edit().putInt("savedsearchtaghint", 1).apply();
-            } else {
-                AndroidUtilities.cancelRunOnUIThread(ChatActivity.this::checkSavedMessagesTagHint);
-                AndroidUtilities.runOnUIThread(ChatActivity.this::checkSavedMessagesTagHint, 2000);
-            }
         }
     }
 
@@ -34217,14 +34076,6 @@ public class ChatActivity extends BaseFragment implements
 
     public void openSearchWithText(String text) {
         boolean delay = false;
-        if (savedMessagesHint != null && savedMessagesHint.shown()) {
-            savedMessagesHint.hide();
-            delay = true;
-        }
-        if (savedMessagesSearchHint != null && savedMessagesSearchHint.shown()) {
-            savedMessagesSearchHint.hide();
-            delay = true;
-        }
         if (delay) {
             AndroidUtilities.runOnUIThread(() -> openSearchWithText(text), 200);
             return;
@@ -34276,14 +34127,6 @@ public class ChatActivity extends BaseFragment implements
         }
 
         boolean delay = false;
-        if (savedMessagesHint != null && savedMessagesHint.shown()) {
-            savedMessagesHint.hide();
-            delay = true;
-        }
-        if (savedMessagesSearchHint != null && savedMessagesSearchHint.shown()) {
-            savedMessagesSearchHint.hide();
-            delay = true;
-        }
         if (delay) {
             AndroidUtilities.runOnUIThread(() -> openHashtagSearch(hashtag), 200);
             return;
@@ -34369,14 +34212,6 @@ public class ChatActivity extends BaseFragment implements
     boolean preventReopenSearchWithText = false;
     private void openSearchWithUser(TLRPC.User user) {
         boolean delay = false;
-        if (savedMessagesHint != null && savedMessagesHint.shown()) {
-            savedMessagesHint.hide();
-            delay = true;
-        }
-        if (savedMessagesSearchHint != null && savedMessagesSearchHint.shown()) {
-            savedMessagesSearchHint.hide();
-            delay = true;
-        }
         if (delay) {
             AndroidUtilities.runOnUIThread(() -> openSearchWithUser(user), 200);
             return;
@@ -34422,14 +34257,6 @@ public class ChatActivity extends BaseFragment implements
     }
     private void openSearchWithChat(TLRPC.Chat chat) {
         boolean delay = false;
-        if (savedMessagesHint != null && savedMessagesHint.shown()) {
-            savedMessagesHint.hide();
-            delay = true;
-        }
-        if (savedMessagesSearchHint != null && savedMessagesSearchHint.shown()) {
-            savedMessagesSearchHint.hide();
-            delay = true;
-        }
         if (delay) {
             AndroidUtilities.runOnUIThread(() -> openSearchWithChat(chat), 200);
             return;
@@ -39056,9 +38883,6 @@ public class ChatActivity extends BaseFragment implements
             if (getParentActivity() == null || getContext() == null) {
                 return false;
             }
-            if (savedMessagesTagHint != null && savedMessagesTagHint.shown()) {
-                savedMessagesTagHint.hide();
-            }
             if (videoConversionTimeHint != null && videoConversionTimeHint.shown()) {
                 videoConversionTimeHint.hide();
             }
@@ -39359,9 +39183,6 @@ public class ChatActivity extends BaseFragment implements
         public boolean didLongPressPollOption(ChatMessageCell cell, TLRPC.PollAnswer answer) {
             if (getParentActivity() == null || getContext() == null) {
                 return false;
-            }
-            if (savedMessagesTagHint != null && savedMessagesTagHint.shown()) {
-                savedMessagesTagHint.hide();
             }
             if (videoConversionTimeHint != null && videoConversionTimeHint.shown()) {
                 videoConversionTimeHint.hide();
@@ -43802,9 +43623,6 @@ public class ChatActivity extends BaseFragment implements
     public void didPressReaction(View cell, TLRPC.ReactionCount reaction, boolean longpress, float x, float y) {
         if (getParentActivity() == null || getContext() == null) {
             return;
-        }
-        if (savedMessagesTagHint != null && savedMessagesTagHint.shown()) {
-            savedMessagesTagHint.hide();
         }
         if (videoConversionTimeHint != null && videoConversionTimeHint.shown()) {
             videoConversionTimeHint.hide();

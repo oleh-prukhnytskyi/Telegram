@@ -402,7 +402,6 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
     private boolean movingReaction;
     private float movingReactionProgress;
     private int movingReactionFromX, movingReactionFromY, movingReactionFromSize;
-    private Runnable reactionsTooltipRunnable;
     private float viewsThumbScale;
     private float viewsThumbPivotY;
     private boolean userCanSeeViews;
@@ -1199,10 +1198,6 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
             }
         });
         likeButtonContainer.setOnLongClickListener(v -> {
-            if (reactionsTooltipRunnable != null) {
-                AndroidUtilities.cancelRunOnUIThread(reactionsTooltipRunnable);
-                reactionsTooltipRunnable = null;
-            }
             SharedConfig.setStoriesReactionsLongPressHintUsed(true);
             if (reactionsLongpressTooltip != null) {
                 reactionsLongpressTooltip.hide();
@@ -5558,25 +5553,6 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
         headerView.titleView.setPadding(0, 0, storyViewer.storiesList != null && storyViewer.storiesList.getCount() != linesCount ? AndroidUtilities.dp(56) : 0, 0);
 
         MessagesController.getInstance(currentAccount).getTranslateController().detectStoryLanguage(currentStory.storyItem);
-
-        if (!preload && !isSelf && reactionsTooltipRunnable == null && !SharedConfig.storyReactionsLongPressHint && SharedConfig.storiesIntroShown) {
-            AndroidUtilities.runOnUIThread(reactionsTooltipRunnable = () -> {
-                if (!storyViewer.isShown()) {
-                    return;
-                }
-                reactionsTooltipRunnable = null;
-                if (reactionsLongpressTooltip == null) {
-                    reactionsLongpressTooltip = new HintView2(getContext(), HintView2.DIRECTION_BOTTOM).setJoint(1, -22);
-                    reactionsLongpressTooltip.setBgColor(ColorUtils.setAlphaComponent(ColorUtils.blendARGB(Color.BLACK, Color.WHITE, 0.13f), 240));
-                    reactionsLongpressTooltip.setBounce(false);
-                    reactionsLongpressTooltip.setText(getString(R.string.ReactionLongTapHint));
-                    reactionsLongpressTooltip.setPadding(AndroidUtilities.dp(8), 0, AndroidUtilities.dp(8), AndroidUtilities.dp(1));
-                    storyContainer.addView(reactionsLongpressTooltip, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.BOTTOM, 0, 0, 0, BIG_SCREEN ? 0 : 56));
-                }
-                reactionsLongpressTooltip.show();
-                SharedConfig.setStoriesReactionsLongPressHintUsed(true);
-            }, 500);
-        }
 
         if ((soundTooltip == null || !soundTooltip.shown()) && currentStory.hasSound() && !storyViewer.soundEnabled() && MessagesController.getGlobalMainSettings().getInt("taptostorysoundhint", 0) < 2) {
             AndroidUtilities.cancelRunOnUIThread(showTapToSoundHint);

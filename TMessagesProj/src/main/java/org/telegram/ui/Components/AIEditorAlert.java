@@ -109,8 +109,6 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView {
     private Tabs styleTabs;
     private ImageView closeView;
 
-    private HintView2 styleHint;
-
     private LinearLayout buttonContainer;
     private ButtonWithCounterView allButton;
     private ButtonWithCounterView button;
@@ -283,16 +281,8 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView {
         itemAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
         itemAnimator.setDurations(350);
         recyclerListView.setItemAnimator(itemAnimator);
-        recyclerListView.setOnScrollListener(new RecyclerView.OnScrollListener() {
-            @Override
-            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
-                updateStyleHintY();
-            }
-        });
 
         adapter.update(false);
-
-        AndroidUtilities.runOnUIThread(this::showStyleHint);
     }
 
     private void updateSendButtonIcon() {
@@ -338,50 +328,8 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView {
         }
     }
 
-    private void showStyleHint() {
-        if (styleHint != null) {
-            styleHint.hide();
-            styleHint = null;
-        }
-
-        styleHint = new HintView2(getContext(), HintView2.DIRECTION_TOP);
-        styleHint.setText(getString(R.string.AIEditorChooseStyle));
-        styleHint.setJoint(0.5f, 0);
-        styleHint.setDuration(8000L);
-        containerView.addView(styleHint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 200, Gravity.TOP | Gravity.FILL_HORIZONTAL, 0, 0, 0, 0));
-        styleHint.show();
-
-        updateStyleHintY();
-    }
-
-    private void updateStyleHintY() {
-        if (styleHint == null) return;
-
-        View targetView = null;
-        for (int i = 0; i < recyclerListView.getChildCount(); ++i) {
-            final View child = recyclerListView.getChildAt(i);
-            final int position = recyclerListView.getChildAdapterPosition(child) - 1;
-            final UItem item = adapter.getItem(position);
-
-            if (item != null && item.view == this.styleTabsContainer) {
-                targetView = child;
-                break;
-            }
-        }
-        if (targetView != null) {
-            styleHint.setVisibility(View.VISIBLE);
-            styleHint.setTranslationY(recyclerListView.getY() + targetView.getY() + targetView.getHeight());
-        } else {
-            styleHint.setVisibility(View.INVISIBLE);
-            styleHint.hide();
-        }
-    }
-
     private void selectTab(int tab) {
         if (tabs.getSelectedTab() == tab) return;
-        if (styleHint != null) {
-            styleHint.hide();
-        }
         tabs.selectTab(tab);
         request();
         adapter.update(true);
@@ -389,9 +337,6 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView {
 
     private void selectStyle(int tab) {
         if (styleTabs.getSelectedTab() == tab) return;
-        if (styleHint != null) {
-            styleHint.hide();
-        }
         styleTabs.selectTab(tab);
         request();
         adapter.update(true);
@@ -663,9 +608,6 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView {
         tabs.setPadding(dp(8), dp(8), dp(8), dp(8));
         tabs.setRoundRadius(12);
         final Utilities.Callback<Integer> selectStyle = tab -> {
-            if (styleHint != null) {
-                styleHint.hide();
-            }
             translateTone = tab == 0 ? null : tones[tab - 1];
             translateToneTitle = tab == 0 ? null : toneTitles[tab - 1];
             request();
