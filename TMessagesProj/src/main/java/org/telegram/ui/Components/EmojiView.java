@@ -7245,17 +7245,6 @@ public class EmojiView extends FrameLayout implements NotificationCenter.Notific
                         pack.expanded = true;
                         emojipacksProcessed.add(pack);
                     }
-                    if (premiumEmojis.size() > 0) {
-                        EmojiPack pack = new EmojiPack();
-                        pack.index = index++;
-                        pack.set = set.set;
-                        pack.documents = new ArrayList<>(premiumEmojis);
-                        pack.free = false;
-                        pack.installed = mediaDataController.isStickerPackInstalled(set.set.id);
-                        pack.featured = false;
-                        pack.expanded = expandedEmojiSets.contains(pack.set.id);
-                        emojipacksProcessed.add(pack);
-                    }
                 }
             }
             for (int i = 0; i < featuredEmojiSets.size(); ++i) {
@@ -7290,6 +7279,9 @@ public class EmojiView extends FrameLayout implements NotificationCenter.Notific
                     }
                 }
                 pack.free = !premium;
+                if (!isPremium && !pack.free) {
+                    continue;
+                }
                 pack.expanded = expandedEmojiSets.contains(pack.set.id);
                 pack.featured = true;
                 emojipacksProcessed.add(pack);
@@ -7816,7 +7808,7 @@ public class EmojiView extends FrameLayout implements NotificationCenter.Notific
                                 });
                             },
                             next -> {
-                                if (SharedConfig.suggestAnimatedEmoji || UserConfig.getInstance(currentAccount).isPremium()) {
+                                if (UserConfig.getInstance(currentAccount).isPremium() || allowEmojisForNonPremium) {
                                     final String q = translitSafe((query + "").toLowerCase());
                                     final ArrayList<TLRPC.TL_messages_stickerSet> sets = MediaDataController.getInstance(currentAccount).getStickerSets(MediaDataController.TYPE_EMOJIPACKS);
 

@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Adapters;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.view.View;
@@ -34,6 +35,7 @@ import org.telegram.ui.Cells.DrawerUserCell;
 import org.telegram.ui.Cells.EmptyCell;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.SideMenultItemAnimator;
+import org.telegram.ui.Stories.recorder.StoryRecorder;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -41,6 +43,7 @@ import java.util.Collections;
 public class DrawerLayoutAdapter extends RecyclerListView.SelectionAdapter {
 
     private Context mContext;
+    private Activity mActivity;
     private DrawerLayoutContainer mDrawerLayoutContainer;
     private ArrayList<Item> items = new ArrayList<>(11);
     private ArrayList<Integer> accountNumbers = new ArrayList<>();
@@ -48,7 +51,7 @@ public class DrawerLayoutAdapter extends RecyclerListView.SelectionAdapter {
     public DrawerProfileCell profileCell;
     private SideMenultItemAnimator itemAnimator;
 
-    public DrawerLayoutAdapter(Context context, SideMenultItemAnimator animator, DrawerLayoutContainer drawerLayoutContainer) {
+    public DrawerLayoutAdapter(Activity activity, Context context, SideMenultItemAnimator animator, DrawerLayoutContainer drawerLayoutContainer) {
         mContext = context;
         mDrawerLayoutContainer = drawerLayoutContainer;
         itemAnimator = animator;
@@ -254,6 +257,7 @@ public class DrawerLayoutAdapter extends RecyclerListView.SelectionAdapter {
         int newChannelIcon;
         int contactsIcon;
         int callsIcon;
+        int storyIcon = R.drawable.outline_attach_camera_24;
         int savedIcon;
         int settingsIcon;
         int inviteIcon;
@@ -337,6 +341,9 @@ public class DrawerLayoutAdapter extends RecyclerListView.SelectionAdapter {
         //items.add(new Item(3, LocaleController.getString(R.string.NewSecretChat), newSecretIcon));
         //items.add(new Item(4, LocaleController.getString(R.string.NewChannel), newChannelIcon));
         items.add(new Item(6, LocaleController.getString(R.string.Contacts), contactsIcon));
+        items.add(new Item(999, LocaleController.getString("Story", R.string.Story), storyIcon).onClick(v -> {
+            StoryRecorder.getInstance(mActivity, UserConfig.selectedAccount).open(null, true);
+        }));
         items.add(null);
         items.add(new Item(8, LocaleController.getString(R.string.Settings), settingsIcon));
     }

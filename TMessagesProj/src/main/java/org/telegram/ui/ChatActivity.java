@@ -4427,8 +4427,6 @@ public class ChatActivity extends BaseFragment implements
         contentView.needBlurBottom = false;
         contentView.setOccupyStatusBar(!inBubbleMode && !isInsideContainer && !inPreviewMode);
 
-        AndroidUtilities.setNavigationBarColor(getParentActivity(), 0xff151e27);
-
         chatInputViewsContainer = new ChatInputViewsContainer(context);
         chatInputViewsContainer.setClipChildren(false);
         chatInputViewsContainer.setWindowInsetsProvider(windowInsetsStateHolder);
@@ -8652,19 +8650,6 @@ public class ChatActivity extends BaseFragment implements
                     .setRounding(8);
 			savedMessagesSearchHint.setText(LocaleController.getString(R.string.SavedTagSearchTooltipHint));
 			contentView.addView(savedMessagesSearchHint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 120, Gravity.TOP | Gravity.FILL_HORIZONTAL, 16, -8, 16, 0));
-
-            if (getUserConfig().isPremium()) {
-                savedMessagesTagHint = new HintView2(context, HintView2.DIRECTION_BOTTOM)
-                        .setMultilineText(true)
-                        .setTextAlign(Layout.Alignment.ALIGN_CENTER)
-                        .setDuration(-1)
-                        .setHideByTouch(true)
-                        .useScale(true)
-                        .setCloseButton(true)
-                        .setRounding(8);
-                savedMessagesTagHint.setText(LocaleController.getString(R.string.SavedTagLongpressHint));
-                contentView.addView(savedMessagesTagHint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 120, Gravity.TOP | Gravity.FILL_HORIZONTAL, 16, 0, 16, 0));
-            }
         }
 
         if (getDialogId() == getUserConfig().getClientUserId()) {
@@ -31487,19 +31472,10 @@ public class ChatActivity extends BaseFragment implements
                 scrimPopupContainerLayout.addView(optionsView);
             } else {
                 final boolean tags = getUserConfig().getClientUserId() == getDialogId();
-                reactionsLayout = new ReactionsContainerLayout(tags ? ReactionsContainerLayout.TYPE_TAGS : ReactionsContainerLayout.TYPE_DEFAULT, ChatActivity.this, contentView.getContext(), currentAccount, getResourceProvider());
-                if (tags) {
-                    reactionsLayout.setHint(getUserConfig().isPremium() ? LocaleController.getString(R.string.SavedTagReactionsHint2) : AndroidUtilities.replaceSingleTag(LocaleController.getString(R.string.SavedTagReactionsPremiumHint), Theme.key_windowBackgroundWhiteBlueText2, 0, () -> {
-                        closeMenu(false);
-                        PremiumFeatureBottomSheet sheet = new PremiumFeatureBottomSheet(ChatActivity.this, PremiumPreviewFragment.PREMIUM_FEATURE_SAVED_TAGS, true);
-                        sheet.setDimBehind(false);
-                        sheet.setOnHideListener(d -> {
-                            dimBehindView(false);
-                        });
-                        sheet.show();
-                    }));
+                if (!tags) {
+                    reactionsLayout = new ReactionsContainerLayout(ReactionsContainerLayout.TYPE_DEFAULT, ChatActivity.this, contentView.getContext(), currentAccount, getResourceProvider());
                 }
-                if (isReactionsAvailable && (!tags || !getMessagesController().premiumFeaturesBlocked())) {
+                if (isReactionsAvailable && reactionsLayout != null) {
                     int pad = 22;
                     int sPad = 24;
                     reactionsLayout.setPadding(dp(4) + (LocaleController.isRTL ? 0 : sPad), dp(4), dp(4) + (LocaleController.isRTL ? sPad : 0), dp(pad));
@@ -41283,6 +41259,7 @@ public class ChatActivity extends BaseFragment implements
             if (avatarContainer != null) {
                 avatarContainer.updateColors();
             }
+            setNavigationBarColor(getThemedColor(Theme.key_windowBackgroundGray));
             if (pinnedMessageView != null) {
                 pinnedMessageView.backgroundColor = getThemedColor(Theme.key_chat_topPanelBackground);
             }
@@ -44881,10 +44858,10 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
-    @Override
-    public boolean isSupportEdgeToEdge() {
-        return true;
-    }
+//    @Override
+//    public boolean isSupportEdgeToEdge() {
+//        return true;
+//    }
 
 
     /* */
