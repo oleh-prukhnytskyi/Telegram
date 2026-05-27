@@ -11715,7 +11715,11 @@ public class ChatActivity extends BaseFragment implements
         if (topicsTabs != null) {
             topicsTabs.setSideMenuBackgroundMarginTop(0);//Math.max(0, paddingTop - blurredViewTopOffset - dp(5)));
         }
-        chatListViewPaddingsAnimator.setPaddings(paddingTop, paddingBottom, wasManualScroll && !chatListView.fastScrollAnimationRunning);
+        float actualPaddingBottom = paddingBottom;
+        if (currentChat != null && ChatObject.isChannel(currentChat) && !currentChat.megagroup && !ChatObject.canPost(currentChat)) {
+            actualPaddingBottom = windowInsetsStateHolder != null ? windowInsetsStateHolder.getAnimatedMaxBottomInset() : 0;
+        }
+        chatListViewPaddingsAnimator.setPaddings(paddingTop, actualPaddingBottom, wasManualScroll && !chatListView.fastScrollAnimationRunning);
         if (messageMetricsView != null) {
             messageMetricsView.setViewportPadding(
                     getTopicTabsSideSize(TopicsTabsView.Position.LEFT),
@@ -27205,6 +27209,22 @@ public class ChatActivity extends BaseFragment implements
         bottomChannelButtonsLayout.showButton(ChatActivityChannelButtonsLayout.BUTTON_GIGA_GROUP_INFO, showGigaGroupButton && bottomChannelButtonsLayout.getVisibility() == View.VISIBLE, animated);
 
         checkRaiseSensors();
+
+        if (currentChat != null && ChatObject.isChannel(currentChat) && !currentChat.megagroup && !ChatObject.canPost(currentChat)) {
+            if (bottomOverlay != null) {
+                bottomOverlay.setVisibility(View.GONE);
+            }
+            if (chatActivityEnterView != null) {
+                chatActivityEnterView.setVisibility(View.GONE);
+            }
+            if (chatInputViewsContainer != null) {
+                chatInputViewsContainer.setVisibility(View.GONE);
+            }
+        } else {
+            if (chatInputViewsContainer != null && chatInputViewsContainer.getVisibility() != View.VISIBLE) {
+                chatInputViewsContainer.setVisibility(View.VISIBLE);
+            }
+        }
     }
 
     private boolean shouldDisplaySwipeToLeftToReplyInForum() {

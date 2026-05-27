@@ -4469,12 +4469,6 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
         }
         int bottom = top + Theme.chat_composeShadowDrawable.getIntrinsicHeight();
 
-        if (withComposeShadowDrawable) {
-            Theme.chat_composeShadowDrawable.setAlpha((int) (composeShadowAlpha * 0xFF));
-            Theme.chat_composeShadowDrawable.setBounds(0, top, getMeasuredWidth(), bottom);
-            Theme.chat_composeShadowDrawable.draw(canvas);
-        }
-
         if (allowBlur) {
             backgroundPaint.setColor(getThemedColor(Theme.key_chat_messagePanelBackground));
             if (SharedConfig.chatBlurEnabled() && sizeNotifierLayout != null) {

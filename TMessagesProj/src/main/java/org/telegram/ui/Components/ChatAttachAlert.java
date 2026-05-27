@@ -5934,7 +5934,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
         private int documentButton;
         private int musicButton;
         private int pollButton;
-        private int todoButton;
         private int contactButton;
         private int quickRepliesButton;
         private int locationButton;
@@ -5990,9 +5989,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                     } else if (position == quickRepliesButton) {
                         attachButton.setTextAndIcon(11, getString(R.string.AttachQuickReplies), getContext().getResources().getDrawable(R.drawable.ic_ab_reply).mutate(), Theme.key_chat_attachContactBackground, Theme.key_chat_attachContactText);
                         attachButton.setTag(11);
-                    } else if (position == todoButton) {
-                        attachButton.setTextAndIcon(12, getString(R.string.Todo), Theme.chat_attachButtonDrawables[6], Theme.key_chat_attachTodoBackground, Theme.key_chat_attachTodoText);
-                        attachButton.setTag(12);
                     } else if (position == stickerButton) {
                         attachButton.setTextAndIcon(1, getString(R.string.ChatSticker), Theme.chat_attachButtonDrawables[0], Theme.key_chat_attachGalleryBackground, Theme.key_chat_attachGalleryText);
                         attachButton.setTag(LAYOUT_TYPE_STICKERS);
@@ -6044,7 +6040,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
             documentButton = -1;
             musicButton = -1;
             pollButton = -1;
-            todoButton = -1;
             contactButton = -1;
             quickRepliesButton = -1;
             locationButton = -1;
@@ -6121,9 +6116,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
 
                 if (pollsEnabled) {
                     pollButton = buttonsCount++;
-                }
-                if (todoEnabled) {
-                    todoButton = buttonsCount++;
                 }
                 if (plainTextEnabled) {
                     contactButton = buttonsCount++;
