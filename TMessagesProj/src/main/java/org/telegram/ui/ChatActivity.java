@@ -4427,6 +4427,7 @@ public class ChatActivity extends BaseFragment implements
         chatInputViewsContainer = new ChatInputViewsContainer(context);
         chatInputViewsContainer.setClipChildren(false);
         chatInputViewsContainer.setWindowInsetsProvider(windowInsetsStateHolder);
+        chatInputViewsContainer.setNavigationBarBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
         chatInputViewsContainer.setInputIslandBubbleDrawable(
             glassBackgroundDrawableFactory.create(chatInputViewsContainer, blurredBackgroundColorProvider));
         chatInputViewsContainer.setUnderKeyboardBackgroundDrawable(
@@ -11666,7 +11667,7 @@ public class ChatActivity extends BaseFragment implements
         }
         float actualPaddingBottom = paddingBottom;
         if (currentChat != null && ChatObject.isChannel(currentChat) && !currentChat.megagroup && !ChatObject.canPost(currentChat)) {
-            actualPaddingBottom = windowInsetsStateHolder != null ? windowInsetsStateHolder.getAnimatedMaxBottomInset() : 0;
+            actualPaddingBottom *= 0.5f;
         }
         chatListViewPaddingsAnimator.setPaddings(paddingTop, actualPaddingBottom, wasManualScroll && !chatListView.fastScrollAnimationRunning);
         if (messageMetricsView != null) {
@@ -41095,6 +41096,7 @@ public class ChatActivity extends BaseFragment implements
                 avatarContainer.getTimeItem().invalidate();
             }
             if (chatInputViewsContainer != null) {
+                chatInputViewsContainer.setNavigationBarBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
                 chatInputViewsContainer.updateColors();
             }
             if (sideControlsButtonsLayout != null) {
@@ -44667,10 +44669,10 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
-//    @Override
-//    public boolean isSupportEdgeToEdge() {
-//        return true;
-//    }
+    @Override
+    public boolean isSupportEdgeToEdge() {
+        return true;
+    }
 
 
     /* */

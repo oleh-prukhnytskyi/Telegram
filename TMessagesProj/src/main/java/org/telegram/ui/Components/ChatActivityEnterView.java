@@ -271,7 +271,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
     public interface ChatActivityEnterViewDelegate {
 
         default void onEditTextScroll() {};
-        
+
         default void onContextMenuOpen() {};
 
         default void onContextMenuClose() {};
@@ -2548,7 +2548,10 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
             @Override
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-                final int height = Math.max(dp(48), getMeasuredHeight());
+                int height = Math.max(dp(DEFAULT_HEIGHT), getMeasuredHeight());
+                if (sizeNotifierLayout != null && sizeNotifierLayout.getMeasuredHeight() > 0 && height > sizeNotifierLayout.getMeasuredHeight() / 2) {
+                    height = Math.max(dp(DEFAULT_HEIGHT), (int) animatorInputFieldHeight.getToFactor());
+                }
                 if (animatorInputFieldHeight.getFactor() > 0) {
                     animatorInputFieldHeight.animateTo(height);
                 } else {
@@ -9924,7 +9927,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
             attachButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_chat_messagePanelIcons), PorterDuff.Mode.MULTIPLY));
         }
         if (messageEditText != null) {
-            messageEditText.setHintTextColor(getThemedColor(Theme.key_chat_messagePanelHint));
+            messageEditText.setHintColor(getThemedColor(Theme.key_chat_messagePanelHint));
         }
         audioVideoSendButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_chat_messagePanelIcons), PorterDuff.Mode.SRC_IN));
         emojiButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_chat_messagePanelIcons), PorterDuff.Mode.SRC_IN));
@@ -11602,7 +11605,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
             if (emojiView != null) {
                 if (show != 2 || AndroidUtilities.usingHardwareInput || AndroidUtilities.isInMultiwindow) {
                     if (smoothKeyboard && !keyboardVisible && !stickersExpanded) {
-                        if (emojiViewVisible = true) {
+                        if (emojiViewVisible) {
                             animatingContentType = 0;
                         }
                         emojiView.setShowing(false);
@@ -14111,7 +14114,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
         text.text = message[0].toString();
         return text;
     }
-    
+
     private WindowInsetsInAppController windowInsetsInAppController;
 
     public void setInAppInsetsController(WindowInsetsInAppController inAppInsetsController) {

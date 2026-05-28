@@ -4,6 +4,7 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -75,6 +76,7 @@ public class ChatInputViewsContainer extends FrameLayout {
 
     private BlurredBackgroundDrawable blurredBackgroundDrawable;
     private BlurredBackgroundDrawable underKeyboardBackgroundDrawable;
+    private final Paint navigationBarBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     public void setInputIslandBubbleDrawable(BlurredBackgroundDrawable drawable) {
         blurredBackgroundDrawable = drawable;
         blurredBackgroundDrawable.setPadding(0);
@@ -92,6 +94,13 @@ public class ChatInputViewsContainer extends FrameLayout {
         blurredBackgroundDrawable.updateColors();
         underKeyboardBackgroundDrawable.updateColors();
         invalidate();
+    }
+
+    public void setNavigationBarBackgroundColor(int color) {
+        if (navigationBarBackgroundPaint.getColor() != color) {
+            navigationBarBackgroundPaint.setColor(color);
+            invalidate();
+        }
     }
 
 
@@ -147,11 +156,13 @@ public class ChatInputViewsContainer extends FrameLayout {
 
     private float maxBottomInset;
     private float imeBottomInset;
+    private int navigationBarInset;
     private boolean needDrawInAppKeyboard;
 
     public void checkInsets() {
         maxBottomInset = windowInsetsProvider.getAnimatedMaxBottomInset();
         imeBottomInset = windowInsetsProvider.getAnimatedImeBottomInset();
+        navigationBarInset = windowInsetsProvider.getCurrentNavigationBarInset();
 
         needDrawInAppKeyboard = windowInsetsProvider.inAppViewIsVisible();
 
@@ -272,6 +283,16 @@ public class ChatInputViewsContainer extends FrameLayout {
         }
 
         super.dispatchDraw(canvas);
+
+        if (navigationBarInset > 0) {
+            canvas.drawRect(
+                0,
+                getMeasuredHeight() - navigationBarInset,
+                getMeasuredWidth(),
+                getMeasuredHeight(),
+                navigationBarBackgroundPaint
+            );
+        }
     }
 
     @Override
