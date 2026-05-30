@@ -241,7 +241,6 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
     private boolean sendButtonEnabled = true;
     private TLRPC.UserFull userInfo;
     public HintView2 birthdayHint;
-    public HintView2 aiHint;
     private HintView2 sendSuggestHintView;
 
     public boolean voiceOnce;
@@ -1136,7 +1135,6 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
 
     public class ControlsView extends FrameLayout {
 
-        private HintView2 pauseHint;
         private HintView2 onceHint;
 
         private Drawable tooltipBackground;
@@ -1211,27 +1209,6 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
             }
         }
 
-        public void showPauseHint() {
-            if (MessagesController.getGlobalMainSettings().getInt("voicepausehint", 0) > 3) {
-                return;
-            }
-            hideHintView();
-            pauseHint = new HintView2(getContext(), HintView2.DIRECTION_RIGHT);
-            pauseHint.setJoint(1, 0);
-            pauseHint.setMultilineText(true);
-            pauseHint.setText(getString(R.string.VoicePauseHint));
-            MessagesController.getGlobalMainSettings().edit().putInt("voicepausehint", MessagesController.getGlobalMainSettings().getInt("voicepausehint", 0) + 1).apply();
-            addView(pauseHint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL, 0, 0, 54, 58));
-            final HintView2 thisHintView = pauseHint;
-            pauseHint.setOnHiddenListener(() -> {
-                removeView(thisHintView);
-                if (pauseHint == thisHintView) {
-                    pauseHint = null;
-                }
-            });
-            pauseHint.show();
-        }
-
         public void showOnceHint() {
             hideHintView();
             onceHint = new HintView2(getContext(), HintView2.DIRECTION_RIGHT);
@@ -1262,12 +1239,6 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
         }
 
         public void hideHintView() {
-            if (pauseHint != null) {
-                HintView2 oldPauseHintView = pauseHint;
-                oldPauseHintView.setOnHiddenListener(() -> removeView(oldPauseHintView));
-                oldPauseHintView.hide();
-                pauseHint = null;
-            }
             if (onceHint != null) {
                 HintView2 oldHintView = onceHint;
                 oldHintView.setOnHiddenListener(() -> removeView(oldHintView));
@@ -1505,10 +1476,6 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
 
             pauseRect.set(rectF);
             scale(pauseRect, s);
-            if (pauseHint != null) {
-                pauseHint.setJointPx(0, rectF.centerY());
-                pauseHint.invalidate();
-            }
 
             rectF.set(
                 cx - dpf2(6) - dpf2(2) * (1f - transformToPauseProgress),
@@ -1696,9 +1663,6 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                                 slideText.setEnabled(false);
                             }
                         };
-                        if (pauseHint != null && pauseHint.shown()) {
-                            hideHintView();
-                        }
                         if (audioTimelineView != null) {
                             audioTimelineView.setPlaying(false);
                         }
@@ -2030,9 +1994,6 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
             }
             if (startTranslation - lockAnimatedTranslation >= dp(57)) {
                 sendButtonVisible = true;
-                if (controlsView != null) {
-                    controlsView.showPauseHint();
-                }
                 return 2;
             }
             return 1;
@@ -3702,6 +3663,11 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
         }
 
         doneButton = new SendButton(getContext(), R.drawable.input_done, resourcesProvider, false) {
+            @Override
+            public boolean shouldDrawBackground() {
+                return true;
+            }
+
             @Override
             public boolean isOpen() {
                 return true;
@@ -5738,32 +5704,6 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                 .start();
         if (show) {
             aiButton.postDelayed(aiButtonIcon::animate, 220);
-
-            if (aiHint != null) {
-                aiHint.hide();
-                aiHint = null;
-            }
-
-            if (
-                    MessagesController.getGlobalMainSettings().getInt("aihintshown", 0) < 3
-            ) {
-                final HintView2 thisHint = aiHint = new HintView2(getContext(), HintView2.DIRECTION_BOTTOM);
-                aiHint.setMultilineText(true);
-                aiHint.setText(getString(R.string.AIEditorHint));
-                aiHint.setJointPx(1f, -aiButton.getWidth() / 2f + dp(4));
-                addView(aiHint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 200, Gravity.TOP, 0, -200 + 4, 0, 0));
-                aiHint.setOnHiddenListener(() -> removeView(thisHint));
-                aiHint.setDuration(4000L);
-                aiHint.show();
-                MessagesController.getGlobalMainSettings().edit().putInt("aihintshown",
-                        MessagesController.getGlobalMainSettings().getInt("aihintshown", 0) + 1
-                ).apply();
-            }
-        } else {
-            if (aiHint != null) {
-                aiHint.hide();
-                aiHint = null;
-            }
         }
     }
 
@@ -6012,7 +5952,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
         topViewShowed = false;
         needShowTopView = false;
         if (allowShowTopView) {
-            animatorTopViewVisibility.setValue(false, animated);
+            animatorTopViewVisibility.setValue(false, false);
         }
     }
 
@@ -6095,12 +6035,11 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
         }
 
         LayoutParams layoutParams = (LayoutParams) textFieldContainer.getLayoutParams();
-        layoutParams.topMargin = (show ? topView.getLayoutParams().height : 0);
-        layoutParams.topMargin += dp(9); // for prevent clipping
+        layoutParams.topMargin = dp(2) + (show ? topView.getLayoutParams().height : 0);
         textFieldContainer.setLayoutParams(layoutParams);
 
         resizeForTopViewLastShow = show;
-        setMinimumHeight(dp(44) + (show ? topView.getLayoutParams().height : 0));
+        setMinimumHeight(dp(51) + (show ? topView.getLayoutParams().height : 0));
         if (stickersExpanded) {
             if (searchingType == 0) {
                 setStickersExpanded(false, true, false);
@@ -9506,7 +9445,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                 doneButton.requestLayout();
             } else {
                 doneButton.setStarsPrice(0, 1, true);
-                doneButton.setLayoutParams(LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT));
+                doneButton.setLayoutParams(LayoutHelper.createFrame(38, 38, Gravity.BOTTOM | Gravity.RIGHT));
                 doneButton.requestLayout();
             }
 
@@ -13326,13 +13265,6 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                     .translationY(0)
                     .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).setDuration(420)
                     .start();
-            if (aiHint != null) {
-                aiHint.setTranslationY(aiHint.getTranslationY() + textFieldContainer.getMeasuredHeight() - wasHeight);
-                aiHint.animate()
-                        .translationY(0)
-                        .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).setDuration(420)
-                        .start();
-            }
         }
     }
 
@@ -13431,15 +13363,13 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
-        if (emojiView == null || emojiView.getVisibility() != View.VISIBLE || emojiView.getStickersExpandOffset() == 0) {
-            super.dispatchDraw(canvas);
-        } else {
-            canvas.save();
-            canvas.clipRect(0, dp(2), getMeasuredWidth(), getMeasuredHeight());
-            canvas.translate(0, -emojiView.getStickersExpandOffset());
-            super.dispatchDraw(canvas);
-            canvas.restore();
+        super.dispatchDraw(canvas);
+        if (topView == null || topView.getVisibility() != View.VISIBLE || getTopViewEnterProgress() <= 0f) {
+            return;
         }
+        final int y = Math.round(getMeasuredHeight() - animatorInputFieldHeight.getFactor());
+        backgroundPaint.setColor(0x33000000);
+        canvas.drawRect(0, y, getMeasuredWidth(), y + 1, backgroundPaint);
     }
 
     private int getThemedColor(int key) {

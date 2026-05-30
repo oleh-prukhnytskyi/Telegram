@@ -6677,23 +6677,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 }
             }
             if (muteVideo) {
-                final HintView2 hint = new HintView2(parentActivity, HintView2.DIRECTION_BOTTOM);
-                hint.setMultilineText(true);
-                hint.setText(getString(R.string.EditorMuteHint));
-                hint.setMaxWidthPx(HintView2.cutInFancyHalf(hint.getText(), hint.getTextPaint()));
-                hint.setPadding(dp(6), 0, dp(6), 0);
-                hint.setJoint(0, 12 + 16 - 6);
-                hint.setOnHiddenListener(() -> {
-                    if (muteHints != null) {
-                        muteHints.remove(hint);
-                    }
-                });
                 if (muteHints == null) {
                     muteHints = new ArrayList<>();
                 }
-                containerView.addView(hint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 200, Gravity.LEFT | Gravity.BOTTOM));
-                muteHints.add(hint);
-                hint.show();
             }
             updateMuteButton();
             updateVideoInfo();

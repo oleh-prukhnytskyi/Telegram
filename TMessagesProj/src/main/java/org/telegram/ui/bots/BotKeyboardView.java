@@ -43,8 +43,8 @@ import me.vkryl.core.lambda.Destroyable;
 
 @SuppressLint("ViewConstructor")
 public class BotKeyboardView extends LinearLayout implements InAppKeyboardInsetView, ReplaceAnimator.Callback {
-    private static final int BORDER_MARGIN = 10;
-    private static final int MIDDLE_MARGIN = 4;
+    private static final int BORDER_MARGIN = 15;
+    private static final int MIDDLE_MARGIN = 10;
 
     private final Theme.ResourcesProvider resourcesProvider;
     private final FrameLayout frameLayout;
@@ -78,7 +78,7 @@ public class BotKeyboardView extends LinearLayout implements InAppKeyboardInsetV
 
     public void updateColors() {
         AndroidUtilities.setScrollViewEdgeEffectColor(scrollView, getThemedColor(Theme.key_chat_emojiPanelBackground));
-        // setBackgroundColor(getThemedColor(Theme.key_chat_emojiPanelBackground));
+        setBackgroundColor(getThemedColor(Theme.key_chat_emojiPanelBackground));
         for (int i = 0; i < buttonViews.size(); i++) {
             buttonViews.get(i).setTextColor(getThemedColor(Theme.key_chat_botKeyboardButtonText));
             buttonViews.get(i).setBackground(Theme.createSimpleSelectorRoundRectDrawable(dp(4), getThemedColor(Theme.key_chat_botKeyboardButtonBackground), getThemedColor(Theme.key_chat_botKeyboardButtonBackgroundPressed)));
@@ -151,7 +151,6 @@ public class BotKeyboardView extends LinearLayout implements InAppKeyboardInsetV
                 for (int b = 0; b < row.buttons.size(); b++) {
                     TLRPC.KeyboardButton button = row.buttons.get(b);
                     Button textView = new Button(getContext(), button);
-                    textView.setBackground(b == 0, a == 0, b == row.buttons.size() - 1, a == buttons.rows.size() - 1);
 
                     FrameLayout frame = new FrameLayout(getContext());
                     frame.addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
@@ -186,27 +185,12 @@ public class BotKeyboardView extends LinearLayout implements InAppKeyboardInsetV
 
             setTag(button);
             setTextColor(getThemedColor(Theme.key_chat_botKeyboardButtonText));
+            setBackground(Theme.createSimpleSelectorRoundRectDrawable(dp(4), getThemedColor(Theme.key_chat_botKeyboardButtonBackground), getThemedColor(Theme.key_chat_botKeyboardButtonBackgroundPressed)));
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
             setGravity(Gravity.CENTER);
             setPadding(dp(4), 0, dp(4), 0);
             setText(Emoji.replaceEmoji(button.text, getPaint().getFontMetricsInt(), false));
         }
-
-        public void setBackground(boolean isLeft, boolean isTop, boolean isRight, boolean isBottom) {
-            final int br = dp(ChatInputViewsContainer.INPUT_KEYBOARD_RADIUS - BORDER_MARGIN);
-            final int dr = dp(4);
-
-            setBackground(Theme.createSimpleSelectorRoundRectDrawable(
-                isLeft && isTop ? br : dr,
-                isRight && isTop ? br : dr,
-                isRight && isBottom ? br : dr,
-                isLeft && isBottom ? br : dr,
-                getThemedColor(Theme.key_chat_botKeyboardButtonBackground),
-                getThemedColor(Theme.key_chat_botKeyboardButtonBackgroundPressed),
-                getThemedColor(Theme.key_chat_botKeyboardButtonBackgroundPressed)
-            ));
-        }
-
     }
 
     public int getKeyboardHeight() {

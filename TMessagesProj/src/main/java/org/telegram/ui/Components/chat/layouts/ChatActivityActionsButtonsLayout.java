@@ -19,7 +19,6 @@ import android.widget.TextView;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
-import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
@@ -32,7 +31,6 @@ import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
 import org.telegram.ui.Components.chat.buttons.ChatActivityBlurredRoundButton;
 
-import me.vkryl.android.AnimatorUtils;
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 
@@ -70,12 +68,13 @@ public class ChatActivityActionsButtonsLayout extends LinearLayout {
         addTextView(forwardButton, LocaleController.getString(R.string.Forward), R.drawable.input_forward, true);
 
         setOrientation(HORIZONTAL);
-        setGravity(Gravity.CENTER_HORIZONTAL);
-        setPadding(dp(24), 0, dp(24), 0);
+        setGravity(Gravity.CENTER_VERTICAL);
+        setPadding(0, 0, 0, 0);
         setClipChildren(false);
         setWillNotDraw(false);
 
         addView(replyButton.button, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 48));
+        addView(new View(context), LayoutHelper.createLinear(0, 48, 1f));
         addView(forwardButton.button, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 48));
         updateColors();
     }
@@ -183,14 +182,9 @@ public class ChatActivityActionsButtonsLayout extends LinearLayout {
 
     private void checkHolderPositionsAndVisibility(ButtonHolder holder) {
         final float visibility = totalVisibilityFactor * holder.visibilityAnimator.getFloatValue();
-        final float offsetY = dp(54) * (1f - visibility);
-        float offsetX = getMeasuredWidth() / 2f * (1f - AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(visibility));
-        if (holder == replyButton) {
-            offsetX *= -1;
-        }
 
-        holder.button.setTranslationX(offsetX);
-        holder.button.setTranslationY(offsetY);
+        holder.button.setTranslationX(0);
+        holder.button.setTranslationY(0);
         holder.button.setAlpha(visibility);
         holder.button.setVisibility(visibility > 0 ? VISIBLE : INVISIBLE);
     }

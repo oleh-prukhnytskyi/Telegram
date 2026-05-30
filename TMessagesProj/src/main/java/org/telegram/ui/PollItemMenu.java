@@ -679,9 +679,6 @@ public class PollItemMenu extends Dialog {
                     }
 
                     if (SharedConfig.messageSeenHintCount > 0 && chatActivity.contentView.getKeyboardHeight() < AndroidUtilities.dp(20)) {
-                        chatActivity.messageSeenPrivacyBulletin = BulletinFactory.of(Bulletin.BulletinWindow.make(getContext()), resourcesProvider).createErrorBulletin(AndroidUtilities.replaceTags(LocaleController.getString(R.string.MessageSeenTooltipMessage)));
-                        chatActivity.messageSeenPrivacyBulletin.setDuration(4000);
-                        chatActivity.messageSeenPrivacyBulletin.show();
                         SharedConfig.updateMessageSeenHintCount(SharedConfig.messageSeenHintCount - 1);
                     }
 

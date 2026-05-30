@@ -2039,6 +2039,7 @@ public class ContentPreviewViewer {
             return;
         }
         if (blurrBitmap != null) {
+            scrimBlur3SourceBitmap.setBitmap(null);
             blurrBitmap.recycle();
             blurrBitmap = null;
         }
@@ -2089,10 +2090,11 @@ public class ContentPreviewViewer {
 
             if (blurProgress != 0 && blurrBitmap != null) {
                 paint.setAlpha((int) (blurProgress * 255));
-                if (paint.getAlpha() != 255) {
-                    canvas.drawColor(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider), blurProgress));
-                }
-                canvas.drawPaint(paint);
+                canvas.save();
+                canvas.scale(12f, 12f);
+                canvas.drawColor(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider), blurProgress));
+                canvas.drawBitmap(blurrBitmap, 0, 0, paint);
+                canvas.restore();
             }
         }
 
@@ -2214,6 +2216,7 @@ public class ContentPreviewViewer {
                     }
                 });
                 if (blurrBitmap != null) {
+                    scrimBlur3SourceBitmap.setBitmap(null);
                     blurrBitmap.recycle();
                     blurrBitmap = null;
                 }
@@ -2242,7 +2245,15 @@ public class ContentPreviewViewer {
             return;
         }
         preparingBitmap = true;
-        centerImage.setVisible(false, false);
+        AndroidUtilities.makeGlobalBlurBitmap(bitmap -> {
+            blurrBitmap = bitmap;
+            scrimBlur3SourceBitmap.setBitmap(bitmap);
+            preparingBitmap = false;
+            scrimBlur3Factory.invalidateAllLinkedViews();
+            if (containerView != null) {
+                containerView.invalidate();
+            }
+        }, 12);
     }
 
     public boolean showMenuFor(View view) {
