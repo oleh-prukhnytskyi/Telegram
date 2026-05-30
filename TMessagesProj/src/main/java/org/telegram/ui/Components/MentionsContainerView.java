@@ -325,7 +325,8 @@ public class MentionsContainerView extends FrameLayout implements NotificationCe
 
     @Override
     public void dispatchDraw(@NonNull Canvas canvas) {
-        if (backgroundDrawable != null) {
+        boolean useInputPanelStyle = adapter != null && adapter.isBotCommands();
+        if (backgroundDrawable != null && !useInputPanelStyle) {
             backgroundDrawable.draw(canvas);
             canvas.save();
             canvas.clipPath(clipPath);
@@ -340,7 +341,7 @@ public class MentionsContainerView extends FrameLayout implements NotificationCe
         containerPadding = AndroidUtilities.dp(2 + (topPadding ? 2 : 0));
         canvas.save();
 
-        float r = AndroidUtilities.dp(6);
+        float r = AndroidUtilities.dp(useInputPanelStyle ? 8 : 6);
         float wasContainerTop = containerTop;
         if (reversed) {
             int paddingViewTop = paddedAdapter.paddingViewAttached ? paddedAdapter.paddingView.getTop() : getHeight();
@@ -373,6 +374,10 @@ public class MentionsContainerView extends FrameLayout implements NotificationCe
 
         if (paint == null) {
             paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        }
+        if (useInputPanelStyle) {
+            paint.clearShadowLayer();
+        } else {
             paint.setShadowLayer(dp(4), 0, 0, 0x1e000000);
         }
         paint.setColor(color != null ? color : getThemedColor(Theme.key_chat_messagePanelBackground));
@@ -509,12 +514,12 @@ public class MentionsContainerView extends FrameLayout implements NotificationCe
                 }
             } else {
                 listViewTranslationAnimator =
-                    new SpringAnimation(new FloatValueHolder(fromTranslation))
-                        .setSpring(
-                            new SpringForce(toTranslation)
-                                .setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY)
-                                .setStiffness(550.0f)
-                        );
+                        new SpringAnimation(new FloatValueHolder(fromTranslation))
+                                .setSpring(
+                                        new SpringForce(toTranslation)
+                                                .setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY)
+                                                .setStiffness(550.0f)
+                                );
                 listViewTranslationAnimator.addUpdateListener((anm, val, vel) -> {
                     listView.setTranslationY(val);
                     onAnimationScroll();
@@ -658,7 +663,7 @@ public class MentionsContainerView extends FrameLayout implements NotificationCe
                         Paint.FontMetricsInt fontMetrics = null;
                         try {
                             fontMetrics = delegate.getFontMetrics();
-                           // chatActivityEnterView.getEditField().getPaint().getFontMetricsInt();
+                            // chatActivityEnterView.getEditField().getPaint().getFontMetricsInt();
                         } catch (Exception e) {
                             FileLog.e(e, false);
                         }
@@ -972,10 +977,10 @@ public class MentionsContainerView extends FrameLayout implements NotificationCe
 
         if (backgroundDrawable != null) {
             backgroundDrawable.setBounds(
-                0,
-                (int) containerTop - dp(5),
-                getMeasuredWidth(),
-                (int) containerBottom + dp(5)
+                    0,
+                    (int) containerTop - dp(5),
+                    getMeasuredWidth(),
+                    (int) containerBottom + dp(5)
             );
 
 
@@ -984,15 +989,15 @@ public class MentionsContainerView extends FrameLayout implements NotificationCe
             if (isGif()) {
                 clipBounds.inset(dp(2), dp(2));
                 clipPath.addRoundRect(clipBounds,
-                    dp(20),
-                    dp(20),
-                    Path.Direction.CW
+                        dp(20),
+                        dp(20),
+                        Path.Direction.CW
                 );
             } else {
                 clipPath.addRoundRect(clipBounds,
-                    dp(22),
-                    dp(22),
-                    Path.Direction.CW
+                        dp(22),
+                        dp(22),
+                        Path.Direction.CW
                 );
             }
             clipPath.close();
@@ -1002,7 +1007,7 @@ public class MentionsContainerView extends FrameLayout implements NotificationCe
 
     private boolean isGif() {
         return listView != null && gridLayoutManager != null
-            && listView.getLayoutManager() == gridLayoutManager && adapter != null && adapter.isBotContext();
+                && listView.getLayoutManager() == gridLayoutManager && adapter != null && adapter.isBotContext();
     }
 
 
@@ -1012,7 +1017,7 @@ public class MentionsContainerView extends FrameLayout implements NotificationCe
         }
 
         final boolean isGif = isGif();
-        if (backgroundDrawable == null) {
+        if (backgroundDrawable == null || adapter != null && adapter.isBotCommands()) {
             listView.setPadding(0, 0, 0, 0);
         } else {
             listView.setPadding(dp(isGif ? 7 : 5), isGif ? dp(2) : 0, dp(isGif ? 7 : 5), isGif ? dp(2) : 0);

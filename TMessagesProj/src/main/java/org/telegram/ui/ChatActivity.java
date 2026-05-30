@@ -537,8 +537,6 @@ public class ChatActivity extends BaseFragment implements
     private HintView mediaBanTooltip;
     private HintView scheduledOrNoSoundHint;
     private boolean scheduledOrNoSoundHintShown;
-    private HintView scheduledHint;
-    private boolean scheduledHintShown;
     private boolean searchAsListHintShown;
     private HintView fwdRestrictedTopHint;
     private HintView fwdRestrictedBottomHint;
@@ -1047,8 +1045,6 @@ public class ChatActivity extends BaseFragment implements
     private boolean startedTrackingSlidingView;
 
     private boolean canShowPagedownButton;
-    private TextSelectionHint textSelectionHint;
-    private boolean textSelectionHintWasShowed;
     private float lastTouchY;
     ContentPreviewViewer.ContentPreviewViewerDelegate contentPreviewViewerDelegate;
 
@@ -2125,8 +2121,7 @@ public class ChatActivity extends BaseFragment implements
             }
             ReactionsEffectOverlay.dismissAll();
             if (!fromDraft) {
-                if ((scheduledOrNoSoundHint != null && scheduledOrNoSoundHint.getVisibility() == View.VISIBLE)
-                        || (scheduledHint != null && scheduledHint.getVisibility() == View.VISIBLE)) {
+                if ((scheduledOrNoSoundHint != null && scheduledOrNoSoundHint.getVisibility() == View.VISIBLE)) {
                     hideSendButtonHints();
                 } else {
                     showScheduledHint();
@@ -2359,9 +2354,6 @@ public class ChatActivity extends BaseFragment implements
             if (scheduledOrNoSoundHint != null) {
                 scheduledOrNoSoundHint.hide();
             }
-            if (scheduledHint != null) {
-                scheduledHint.hide();
-            }
         }
 
         @Override
@@ -2455,16 +2447,6 @@ public class ChatActivity extends BaseFragment implements
             return;
         }
         SharedConfig.increaseScheduledHintShowed();
-        if (scheduledHint == null) {
-            scheduledHint = new HintView(getParentActivity(), 4, themeDelegate);
-            scheduledHint.createCloseButton();
-            scheduledHint.setAlpha(0);
-            scheduledHint.setVisibility(View.INVISIBLE);
-            scheduledHint.setText(LocaleController.getString(R.string.ScheduledHint));
-            contentView.addView(scheduledHint, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 10, 0, 10, 0));
-        }
-        scheduledHint.showForView(anchor, true);
-        scheduledHintShown = true;
     };
 
     public boolean isInsideContainer;
@@ -3570,7 +3552,6 @@ public class ChatActivity extends BaseFragment implements
             selectedMessagesCanStarIds[a].clear();
         }
         scheduledOrNoSoundHint = null;
-        scheduledHint = null;
         infoTopView = null;
         aspectRatioFrameLayout = null;
         videoTextureView = null;
@@ -3578,7 +3559,6 @@ public class ChatActivity extends BaseFragment implements
         noSoundHintView = null;
         forwardHintView = null;
         checksHintView = null;
-        textSelectionHint = null;
         emojiButtonRed = null;
         gifHintTextView = null;
         emojiHintTextView = null;
@@ -7788,9 +7768,7 @@ public class ChatActivity extends BaseFragment implements
             updateSelectedMessageReactions();
         });
         bottomViewsVisibilityController.setViewVisible(MESSAGE_ACTION_CONTAINER, false, false);
-        actionsButtonsLayout.setPadding(0, dp(56), 0, 0);
-        actionsButtonsLayout.setClipToPadding(false);
-        chatInputBubbleContainer.addView(actionsButtonsLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 106, Gravity.BOTTOM));
+        chatInputBubbleContainer.addView(actionsButtonsLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.BOTTOM));
         chatActivityEnterView.setSuggestionButtonVisible(ChatObject.isMonoForum(currentChat), false);
 
         chatActivityEnterTopView = new ChatActivityEnterTopView(context) {
@@ -8430,9 +8408,6 @@ public class ChatActivity extends BaseFragment implements
                     }
                     maybeStartTrackingSlidingView = false;
                     startedTrackingSlidingView = false;
-                    if (textSelectionHint != null) {
-                        textSelectionHint.hide();
-                    }
                 }
                 updatePagedownButtonVisibility(true);
             }
@@ -12700,9 +12675,6 @@ public class ChatActivity extends BaseFragment implements
             if (scheduledOrNoSoundHint != null) {
                 scheduledOrNoSoundHint.hide();
             }
-            if (scheduledHint != null) {
-                scheduledHint.hide();
-            }
         }
         if (fwdRestrictedBottomHint != null) {
             fwdRestrictedBottomHint.hide();
@@ -12736,9 +12708,6 @@ public class ChatActivity extends BaseFragment implements
     private void hideSendButtonHints() {
         if (scheduledOrNoSoundHint != null) {
             scheduledOrNoSoundHint.hide();
-        }
-        if (scheduledHint != null) {
-            scheduledHint.hide();
         }
     }
 
@@ -12779,7 +12748,7 @@ public class ChatActivity extends BaseFragment implements
 
     private void showScheduledHint() {
         boolean disableNoSound = (UserObject.isUserSelf(currentUser) || (chatInfo != null && chatInfo.slowmode_next_send_date > 0) && chatMode == 0);
-        if (scheduledHintShown || scheduledOrNoSoundHintShown || disableNoSound || SharedConfig.scheduledHintShows >= 3 || chatActivityEnterView.isEditingMessage()) {
+        if (scheduledOrNoSoundHintShown || disableNoSound || SharedConfig.scheduledHintShows >= 3 || chatActivityEnterView.isEditingMessage()) {
             return;
         }
         AndroidUtilities.cancelRunOnUIThread(showScheduledHintRunnable);
@@ -12975,35 +12944,10 @@ public class ChatActivity extends BaseFragment implements
         if (!canShowText && text != null) {
             canShowText = true; // text.length() > 200;
         }
-        if (!canShowText || SharedConfig.textSelectionHintShows > 2 || textSelectionHintWasShowed || lastTouchY > chatActivityEnterView.getTop() - AndroidUtilities.dp(60)) {
+        if (!canShowText || SharedConfig.textSelectionHintShows > 2 || lastTouchY > chatActivityEnterView.getTop() - AndroidUtilities.dp(60)) {
             return;
         }
-        textSelectionHintWasShowed = true;
         SharedConfig.increaseTextSelectionHintShowed();
-        if (textSelectionHint == null) {
-            textSelectionHint = new TextSelectionHint(getParentActivity(), themeDelegate) {
-
-                @Override
-                protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                    super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-                    updatePosition();
-                }
-
-                @Override
-                protected void onDraw(Canvas canvas) {
-                    super.onDraw(canvas);
-                    updatePosition();
-                }
-
-                public void updatePosition() {
-                    int start = -(getMeasuredHeight() + AndroidUtilities.dp(16));
-                    int end = chatActivityEnterView.getTop() - contentView.getMeasuredHeight();
-                    setTranslationY(end - (end + start) * (1f - getPrepareProgress()));
-                }
-            };
-            contentView.addView(textSelectionHint, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 56, Gravity.BOTTOM | Gravity.LEFT, 8, 0, 8, 8));
-        }
-        textSelectionHint.show();
     }
 
     public boolean showEmojiHint() {
@@ -17319,9 +17263,6 @@ public class ChatActivity extends BaseFragment implements
             updatePagedownButtonsPosition();
             if (scheduledOrNoSoundHint != null && scheduledOrNoSoundHint.isShowing()) {
                 scheduledOrNoSoundHint.updatePosition();
-            }
-            if (scheduledHint != null && scheduledHint.isShowing()) {
-                scheduledHint.updatePosition();
             }
             int restoreToCount = -1;
             if (switchingFromTopics) {
@@ -30003,13 +29944,9 @@ public class ChatActivity extends BaseFragment implements
             textSelectionHelper.clear(true);
             textSelectionHelper.cancelAllAnimators();
         }
-        if (textSelectionHint != null) {
-            textSelectionHint.hide();
-        }
         if (chatActivityEnterView != null) {
             chatActivityEnterView.preventInput = false;
         }
-        textSelectionHintWasShowed = false;
 
         if (tagSelector != null) {
             hideTagSelector();
@@ -44659,7 +44596,7 @@ public class ChatActivity extends BaseFragment implements
 
     private void checkUi_botMenuPosition() {
         final float margin = windowInsetsStateHolder.getAnimatedMaxBottomInset() +
-            (chatInputViewsContainer.getInputBubbleHeight() + dp(9 + 6));
+            chatInputViewsContainer.getInputBubbleHeight();
 
         if (chatActivityEnterView != null && chatActivityEnterView.botCommandsMenuContainer != null) {
             chatActivityEnterView.botCommandsMenuContainer.setTranslationY(-margin);

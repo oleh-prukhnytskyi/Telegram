@@ -5,6 +5,9 @@ import static org.telegram.messenger.AndroidUtilities.lerp;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
@@ -16,6 +19,7 @@ import android.widget.TextView;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
+import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
@@ -35,6 +39,8 @@ import me.vkryl.android.animator.FactorAnimator;
 @SuppressLint("ViewConstructor")
 public class ChatActivityActionsButtonsLayout extends LinearLayout {
     private final Theme.ResourcesProvider resourcesProvider;
+    private final Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint dividerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private final ButtonHolder replyButton = new ButtonHolder();
     private final ButtonHolder forwardButton = new ButtonHolder();
@@ -50,22 +56,28 @@ public class ChatActivityActionsButtonsLayout extends LinearLayout {
             context, blurredBackgroundDrawableViewFactory, colorProvider, resourcesProvider
         );
         replyButton.button.setOnClickListener(v -> {});
+        replyButton.button.setDrawBlurredBackground(false);
         ScaleStateListAnimator.apply(replyButton.button, .065f, 2f);
 
         forwardButton.button = ChatActivityBlurredRoundButton.create(
             context, blurredBackgroundDrawableViewFactory, colorProvider, resourcesProvider
         );
         forwardButton.button.setOnClickListener(v -> {});
+        forwardButton.button.setDrawBlurredBackground(false);
         ScaleStateListAnimator.apply(forwardButton.button, .065f, 2f);
 
-        addTextView(replyButton, LocaleController.getString(R.string.Reply), R.drawable.input_reply, false);
+        addTextView(replyButton, LocaleController.getString(R.string.Reply), R.drawable.input_reply, true);
         addTextView(forwardButton, LocaleController.getString(R.string.Forward), R.drawable.input_forward, true);
 
         setOrientation(HORIZONTAL);
+        setGravity(Gravity.CENTER_HORIZONTAL);
+        setPadding(dp(24), 0, dp(24), 0);
         setClipChildren(false);
+        setWillNotDraw(false);
 
-        addView(replyButton.button, LayoutHelper.createLinear(0, 56, 1f, 1, 0, -1, 0));
-        addView(forwardButton.button, LayoutHelper.createLinear(0, 56, 1f, -1, 0, 1, 0));
+        addView(replyButton.button, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 48));
+        addView(forwardButton.button, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 48));
+        updateColors();
     }
 
     public void setReplyButtonOnClickListener(View.OnClickListener listener) {
@@ -87,10 +99,8 @@ public class ChatActivityActionsButtonsLayout extends LinearLayout {
         forwardButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         forwardButton.setPadding(AndroidUtilities.dp(21), 0, AndroidUtilities.dp(21), 0);
         forwardButton.setCompoundDrawablePadding(AndroidUtilities.dp(6));
-        forwardButton.setTextColor(Theme.getColor(Theme.key_glass_defaultText, resourcesProvider));
         forwardButton.setTypeface(AndroidUtilities.bold());
         Drawable image = getContext().getResources().getDrawable(iconRes).mutate();
-        image.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_glass_defaultIcon, resourcesProvider), PorterDuff.Mode.MULTIPLY));
         forwardButton.setCompoundDrawablesWithIntrinsicBounds(iconLeft ? image : null, null, iconLeft ? null : image, null);
 
         button.textView = forwardButton;
@@ -125,8 +135,31 @@ public class ChatActivityActionsButtonsLayout extends LinearLayout {
 
 
     public void updateColors() {
-        replyButton.button.updateColors();
-        forwardButton.button.updateColors();
+        backgroundPaint.setColor(Theme.getColor(Theme.key_chat_messagePanelBackground, resourcesProvider));
+        dividerPaint.setColor(Theme.getColor(Theme.key_chat_replyPanelLine, resourcesProvider));
+        updateButtonColors(replyButton);
+        updateButtonColors(forwardButton);
+        invalidate();
+    }
+
+    private void updateButtonColors(ButtonHolder button) {
+        final int color = Color.WHITE;
+        button.button.setBackground(Theme.createSelectorDrawable(Color.argb(30, 255, 255, 255)));
+        button.textView.setTextColor(color);
+        final Drawable[] drawables = button.textView.getCompoundDrawables();
+        for (Drawable drawable : drawables) {
+            if (drawable != null) {
+                drawable.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+            }
+        }
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), backgroundPaint);
+        final int cx = getMeasuredWidth() / 2;
+        canvas.drawRect(cx, dp(8), cx + 1, getMeasuredHeight() - dp(8), dividerPaint);
     }
 
     @Override

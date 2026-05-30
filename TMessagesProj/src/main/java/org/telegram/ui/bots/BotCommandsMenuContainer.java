@@ -39,6 +39,7 @@ public class BotCommandsMenuContainer extends FrameLayout implements NestedScrol
 
     public RecyclerListView listView;
     Paint topBackground = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float containerY;
 
     boolean dismissed = true;
@@ -61,9 +62,13 @@ public class BotCommandsMenuContainer extends FrameLayout implements NestedScrol
 
                 y -= dp(8);
                 containerY = y - dp(16);
-                if (backgroundDrawable != null) {
-                    backgroundDrawable.draw(canvas);
-                }
+                AndroidUtilities.rectTmp.set(
+                    0,
+                    containerY,
+                    getMeasuredWidth(),
+                    getMeasuredHeight() + dp(16)
+                );
+                canvas.drawRoundRect(AndroidUtilities.rectTmp, dp(16), dp(16), backgroundPaint);
                 AndroidUtilities.rectTmp.set(
                     getMeasuredWidth() / 2f - dp(12),
                     y - dp(4),
@@ -276,6 +281,7 @@ public class BotCommandsMenuContainer extends FrameLayout implements NestedScrol
 
     public void updateColors() {
         topBackground.setColor(Theme.getColor(Theme.key_sheet_scrollUp));
+        backgroundPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
         if (backgroundDrawable != null) {
             backgroundDrawable.updateColors();
         }
@@ -288,8 +294,8 @@ public class BotCommandsMenuContainer extends FrameLayout implements NestedScrol
 
     public void setBackgroundDrawable(@NonNull BlurredBackgroundDrawable backgroundDrawable) {
         this.backgroundDrawable = backgroundDrawable;
-        this.backgroundDrawable.setRadius(dp(22));
-        this.backgroundDrawable.setPadding(dp(5));
+        this.backgroundDrawable.setRadius(dp(16));
+        this.backgroundDrawable.setPadding(0);
 
         listView.setOutlineProvider(backgroundDrawable.getViewOutlineProvider());
     }
@@ -298,9 +304,9 @@ public class BotCommandsMenuContainer extends FrameLayout implements NestedScrol
         if (backgroundDrawable != null) {
             backgroundDrawable.setBounds(
                 0,
-                (int) scrollYOffset - dp(20 + 5),
+                (int) scrollYOffset - dp(24),
                 getMeasuredWidth(),
-                getMeasuredHeight() + dp(5)
+                getMeasuredHeight() + dp(16)
             );
 
             listView.invalidateOutline();

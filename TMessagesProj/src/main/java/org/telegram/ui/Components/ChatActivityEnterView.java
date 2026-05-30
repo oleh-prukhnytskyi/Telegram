@@ -3272,6 +3272,16 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
             }
 
             @Override
+            public int getIconColor() {
+                return getThemedColor(Theme.key_chat_messagePanelVoiceBackground);
+            }
+
+            @Override
+            public int getFillColor() {
+                return getThemedColor(Theme.key_chat_messagePanelVoiceBackground);
+            }
+
+            @Override
             public void setAlpha(float alpha) {
                 super.setAlpha(alpha);
                 updateAttachButtonTranslationX();
@@ -3705,7 +3715,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
         if (bounceable) {
             ScaleStateListAnimator.apply(doneButton);
         }
-        textFieldContainer.addView(doneButton, LayoutHelper.createFrame(38, 38, Gravity.BOTTOM | Gravity.RIGHT));
+        textFieldContainer.addView(doneButton, LayoutHelper.createFrame(38, 38, Gravity.BOTTOM | Gravity.RIGHT, 5, 5, 5, 5));
     }
 
     private void createExpandStickersButton() {
@@ -4967,12 +4977,12 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
         }
 
         if (measuredFourViewsHeight > 0) {
-            padding = Math.max(0, sizeNotifierLayout.getMeasuredHeight() - measuredFourViewsHeight - dp(8) - dp(viewsCount > 4 ? 12 : 0));
+            padding = Math.max(0, sizeNotifierLayout.getMeasuredHeight() - measuredFourViewsHeight - dp(viewsCount > 4 ? 12 : 0));
         } else {
             if (botCommandsAdapter.getItemCount() > 4) {
-                padding = Math.max(0, sizeNotifierLayout.getMeasuredHeight() - dp(8 + 36 * 4.3f));
+                padding = Math.max(0, sizeNotifierLayout.getMeasuredHeight() - dp(36 * 4.3f));
             } else {
-                padding = Math.max(0, sizeNotifierLayout.getMeasuredHeight() - dp(8 + 36 * Math.max(1, Math.min(4, botCommandsAdapter.getItemCount()))));
+                padding = Math.max(0, sizeNotifierLayout.getMeasuredHeight() - dp(36 * Math.max(1, Math.min(4, botCommandsAdapter.getItemCount()))));
             }
         }
 
@@ -4989,7 +4999,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                     }
                 }
             }
-            botCommandsMenuContainer.listView.setPadding(0, padding, 0, dp(8));
+            botCommandsMenuContainer.listView.setPadding(0, padding, 0, 0);
         }
     }
 
@@ -13756,7 +13766,11 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
         }
 
         public int getFillColor() {
-            return Theme.getColor(Theme.key_chat_messagePanelSend, resourcesProvider);
+            return Theme.getColor(Theme.key_chat_messagePanelVoiceBackground, resourcesProvider);
+        }
+
+        public int getIconColor() {
+            return Theme.getColor(Theme.key_chat_messagePanelVoiceBackground, resourcesProvider);
         }
 
         public final AnimatedFloat open = new AnimatedFloat(this, 0, 420, CubicBezierInterpolator.EASE_OUT_QUINT);
@@ -13966,7 +13980,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
         private int drawableColor;
 
         public void updateColors() {
-            int color = isNewDesignSendButton ? Color.WHITE : Theme.getColor(Theme.key_chat_messagePanelSend, resourcesProvider);
+            int color = Theme.getColor(Theme.key_chat_messagePanelVoiceBackground, resourcesProvider);
             if (color != drawableColor) {
                 drawableColor = color;
                 drawable.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
@@ -13974,9 +13988,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                 inactiveDrawable.setColorFilter(new PorterDuffColorFilter(Color.argb(0xb4, Color.red(c), Color.green(c), Color.blue(c)), PorterDuff.Mode.SRC_IN));
                 drawableInverse.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_chat_messagePanelVoicePressed, resourcesProvider), PorterDuff.Mode.SRC_IN));
             }
-            if (isNewDesignSendButton) {
-                backgroundPaint.setColor(Theme.getColor(Theme.key_chat_messagePanelSend, resourcesProvider));
-            } else if (shouldDrawBackground()) {
+            if (shouldDrawBackground()) {
                 backgroundPaint.setColor(getFillColor());
             } else {
                 backgroundPaint.setColor(ColorUtils.setAlphaComponent(Color.WHITE, 75));

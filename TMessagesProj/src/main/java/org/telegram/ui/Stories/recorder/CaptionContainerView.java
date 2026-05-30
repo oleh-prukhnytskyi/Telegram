@@ -889,11 +889,16 @@ public class CaptionContainerView extends FrameLayout {
         return 0.0f;
     }
 
+    protected boolean useOldInputFieldStyle() {
+        return false;
+    }
+
     @Override
     protected void dispatchDraw(Canvas canvas) {
         if (ignoreDraw) {
             return;
         }
+        final boolean oldInputFieldStyle = useOldInputFieldStyle();
         int height = editText.getHeight();
         if (collapsed) {
             height = dp(40);
@@ -915,7 +920,7 @@ public class CaptionContainerView extends FrameLayout {
         }
         updateMentionsLayoutPosition();
 
-        final float pad = lerp(dp(12), 0, keyboardT * (1.0f - forceRound()));
+        final float pad = oldInputFieldStyle ? 0 : lerp(dp(12), 0, keyboardT * (1.0f - forceRound()));
         if (isAtTop()) {
             bounds.set(
                 pad,
@@ -952,8 +957,11 @@ public class CaptionContainerView extends FrameLayout {
         final float s = bounce.getScale(.018f);
         canvas.scale(s, s, bounds.centerX(), bounds.centerY());
 
-        final float r = lerp(dp(21), 0, keyboardT * (1.0f - forceRound()));
-        if (customBlur()) {
+        final float r = oldInputFieldStyle ? 0 : lerp(dp(21), 0, keyboardT * (1.0f - forceRound()));
+        if (oldInputFieldStyle) {
+            backgroundPaint.setColor(0x7f000000);
+            canvas.drawRect(bounds, backgroundPaint);
+        } else if (customBlur()) {
             drawBlur(backgroundBlur, canvas, bounds, r, false, 0, 0, true, 1.0f);
             backgroundPaint.setAlpha((int) (lerp(0x26, 0x40, keyboardT)));
             canvas.drawRoundRect(bounds, r, r, backgroundPaint);
@@ -1082,6 +1090,11 @@ public class CaptionContainerView extends FrameLayout {
     }
 
     private void drawHint(Canvas canvas, Runnable draw) {
+        if (useOldInputFieldStyle()) {
+            editText.getEditText().setHintColor(0xb2ffffff);
+            draw.run();
+            return;
+        }
         if (customBlur()) {
             if (hintTextBitmap == null) {
                 draw.run();

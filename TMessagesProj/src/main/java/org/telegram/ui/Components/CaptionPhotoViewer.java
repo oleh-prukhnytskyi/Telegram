@@ -45,7 +45,7 @@ public class CaptionPhotoViewer extends CaptionContainerView {
     private final int SHOW_ONCE = 0x7FFFFFFF;
     private final int[] values = new int[] { SHOW_ONCE, 3, 10, 30, 0 };
 
-//    private final BlurringShader.StoryBlurDrawer hintBlur;
+    //    private final BlurringShader.StoryBlurDrawer hintBlur;
     private final HintView2 hint;
     private final Runnable applyCaption;
 
@@ -60,13 +60,13 @@ public class CaptionPhotoViewer extends CaptionContainerView {
     }
 
     public CaptionPhotoViewer(
-        Context context,
-        FrameLayout rootView,
-        SizeNotifierFrameLayout sizeNotifierFrameLayout,
-        FrameLayout containerView,
-        Theme.ResourcesProvider resourcesProvider,
-        BlurringShader.BlurManager blurManager,
-        Runnable applyCaption
+            Context context,
+            FrameLayout rootView,
+            SizeNotifierFrameLayout sizeNotifierFrameLayout,
+            FrameLayout containerView,
+            Theme.ResourcesProvider resourcesProvider,
+            BlurringShader.BlurManager blurManager,
+            Runnable applyCaption
     ) {
         super(context, rootView, sizeNotifierFrameLayout, containerView, resourcesProvider, blurManager);
         this.applyCaption = applyCaption;
@@ -446,9 +446,9 @@ public class CaptionPhotoViewer extends CaptionContainerView {
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
         if (event.getAction() == MotionEvent.ACTION_DOWN) {
-            moveButtonBounce.setPressed(moveButtonAnimated.get() > 0 && moveButtonBounds.contains(event.getX(), event.getY()));
+            moveButtonBounce.setPressed(moveButtonBounds.contains(event.getX(), event.getY()));
         } else if (event.getAction() == MotionEvent.ACTION_MOVE) {
-            if (moveButtonBounce.isPressed() && (moveButtonAnimated.get() <= 0 || !moveButtonBounds.contains(event.getX(), event.getY()))) {
+            if (moveButtonBounce.isPressed() && !moveButtonBounds.contains(event.getX(), event.getY())) {
                 moveButtonBounce.setPressed(false);
             }
         } else if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
