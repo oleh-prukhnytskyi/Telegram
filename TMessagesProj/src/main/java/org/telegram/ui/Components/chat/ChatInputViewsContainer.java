@@ -77,10 +77,19 @@ public class ChatInputViewsContainer extends FrameLayout {
     private BlurredBackgroundDrawable blurredBackgroundDrawable;
     private BlurredBackgroundDrawable underKeyboardBackgroundDrawable;
     private final Paint navigationBarBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private boolean drawInputBubbleBackground = true;
     public void setInputIslandBubbleDrawable(BlurredBackgroundDrawable drawable) {
         blurredBackgroundDrawable = drawable;
         blurredBackgroundDrawable.setPadding(0);
         blurredBackgroundDrawable.setRadius(dp(INPUT_BUBBLE_RADIUS));
+    }
+
+    public void setDrawInputBubbleBackground(boolean draw) {
+        if (drawInputBubbleBackground != draw) {
+            drawInputBubbleBackground = draw;
+            checkBlurredHeight(false);
+            invalidate();
+        }
     }
 
     public void setUnderKeyboardBackgroundDrawable(BlurredBackgroundDrawable drawable) {
@@ -141,7 +150,7 @@ public class ChatInputViewsContainer extends FrameLayout {
     private void checkBlurredHeight(boolean force) {
         checkViewsPositions();
 
-        final int blurredHeight = inputBubbleHeightRound + dp(INPUT_BUBBLE_BOTTOM) + Math.round(maxBottomInset);
+        final int blurredHeight = (drawInputBubbleBackground ? inputBubbleBackgroundHeightRound : 0) + dp(INPUT_BUBBLE_BOTTOM) + Math.round(maxBottomInset);
         if (currentBlurredHeight != blurredHeight || force) {
             currentBlurredHeight = blurredHeight;
 
@@ -218,10 +227,32 @@ public class ChatInputViewsContainer extends FrameLayout {
 
     private float inputBubbleHeight;
     private int inputBubbleHeightRound;
+    private float inputBubbleBackgroundHeight;
+    private int inputBubbleBackgroundHeightRound;
+    private boolean hasInputBubbleBackgroundHeight;
     public void setInputBubbleHeight(float height) {
         inputBubbleHeight = height;
         inputBubbleHeightRound = Math.round(inputBubbleHeight);
+        if (!hasInputBubbleBackgroundHeight) {
+            final int oldInputBubbleBackgroundHeightRound = inputBubbleBackgroundHeightRound;
+            inputBubbleBackgroundHeight = height;
+            inputBubbleBackgroundHeightRound = inputBubbleHeightRound;
+            if (oldInputBubbleBackgroundHeightRound != inputBubbleBackgroundHeightRound) {
+                invalidate();
+            }
+        }
         checkBlurredHeight(false);
+    }
+
+    public void setInputBubbleBackgroundHeight(float height) {
+        final int oldInputBubbleBackgroundHeightRound = inputBubbleBackgroundHeightRound;
+        inputBubbleBackgroundHeight = height;
+        inputBubbleBackgroundHeightRound = Math.round(inputBubbleBackgroundHeight);
+        hasInputBubbleBackgroundHeight = true;
+        if (oldInputBubbleBackgroundHeightRound != inputBubbleBackgroundHeightRound) {
+            invalidate();
+            checkBlurredHeight(false);
+        }
     }
 
     public void setInputBubbleOffsets(float left, float right) {
@@ -265,18 +296,20 @@ public class ChatInputViewsContainer extends FrameLayout {
             Math.max(getMeasuredHeight(), getMeasuredHeight() - (int) imeBottomInset + dp(INPUT_KEYBOARD_RADIUS * 2))
         );
 
-        final int blurTop = getMeasuredHeight() - currentBlurredHeight;
+        if (drawInputBubbleBackground) {
+            final int inputBubbleBottom = Math.round(getInputBubbleBottom());
 
-        tmpRect.set(
-                0,
-                0,
-                getMeasuredWidth(),
-                inputBubbleHeightRound
-        );
-        tmpRect.offset(0, blurTop + (int) bubbleInputTranlationY);
+            tmpRect.set(
+                    0,
+                    0,
+                    getMeasuredWidth(),
+                    inputBubbleBackgroundHeightRound
+            );
+            tmpRect.offset(0, inputBubbleBottom - inputBubbleBackgroundHeightRound + (int) bubbleInputTranlationY);
 
-        blurredBackgroundDrawable.setBounds(tmpRect);
-        blurredBackgroundDrawable.draw(canvas);
+            blurredBackgroundDrawable.setBounds(tmpRect);
+            blurredBackgroundDrawable.draw(canvas);
+        }
 
         if (needDrawInAppKeyboard) {
             underKeyboardBackgroundDrawable.draw(canvas);
@@ -368,7 +401,7 @@ public class ChatInputViewsContainer extends FrameLayout {
             final int x = (int) event.getX();
             final int y = (int) event.getY();
 
-            captured = blurredBackgroundDrawable != null && blurredBackgroundDrawable.getAlpha() == 255 && blurredBackgroundDrawable.getBounds().contains(x, y)
+            captured = drawInputBubbleBackground && blurredBackgroundDrawable != null && blurredBackgroundDrawable.getAlpha() == 255 && blurredBackgroundDrawable.getBounds().contains(x, y)
                 || underKeyboardBackgroundDrawable != null && underKeyboardBackgroundDrawable.getBounds().contains(x, y);
 
         }

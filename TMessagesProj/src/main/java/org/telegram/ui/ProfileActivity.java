@@ -10639,6 +10639,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
                 settingsSectionRow2 = rowCount++;
                 chatRow = rowCount++;
+                privacyRow = rowCount++;
                 notificationRow = rowCount++;
                 dataRow = rowCount++;
                 devicesRow = rowCount++;

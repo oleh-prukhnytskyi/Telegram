@@ -34,8 +34,9 @@ public class ChatActivitySideControlsButtonsLayout extends FrameLayout implement
     public static final int BUTTON_POLL_VOTES = 4;
     public static final int BUTTON_SEARCH_DOWN = 5;
     public static final int BUTTON_SEARCH_UP = 6;
+    public static final int BUTTON_LINK_SHORTENER = 7;
 
-    private static final int BUTTONS_COUNT = 7;
+    private static final int BUTTONS_COUNT = 8;
 
     private static final int ANIMATOR_ID_VISIBILITY = 1;
     private static final int ANIMATOR_ID_COUNTER_VISIBILITY = 2;
@@ -46,7 +47,8 @@ public class ChatActivitySideControlsButtonsLayout extends FrameLayout implement
         R.drawable.reactionbutton,
         R.drawable.menu_poll_notify,
         R.drawable.pagedown,
-        R.drawable.pagedown
+        R.drawable.pagedown,
+        R.drawable.story_link
     };
 
     private final String[] buttonDescriptions = new String[] {
@@ -56,7 +58,8 @@ public class ChatActivitySideControlsButtonsLayout extends FrameLayout implement
         LocaleController.getString(R.string.AccDescrReactionMentionDown),
         LocaleController.getString(R.string.AccDescrPollVotesMentionDown),
         LocaleController.getString(R.string.AccDescrSearchPrev),
-        LocaleController.getString(R.string.AccDescrSearchNext)
+        LocaleController.getString(R.string.AccDescrSearchNext),
+        LocaleController.getString(R.string.LinkShortener)
     };
 
     private final Theme.ResourcesProvider resourcesProvider;
@@ -169,7 +172,9 @@ public class ChatActivitySideControlsButtonsLayout extends FrameLayout implement
             holder.button.setAlpha(visibility);
             holder.button.setScaleX(lerp(0.7f, 1f, visibility));
             holder.button.setScaleY(lerp(0.7f, 1f, visibility));
-            if (buttonId != BUTTON_ATTACH) {
+            if (buttonId == BUTTON_LINK_SHORTENER && (gravity & Gravity.TOP) == Gravity.TOP) {
+                holder.button.setTranslationY(totalHeight + dp(24) * (1f - visibility));
+            } else if (buttonId != BUTTON_ATTACH) {
                 holder.button.setTranslationY(dp(80) * (1f - visibility) - totalHeight);
             }
 
@@ -205,7 +210,7 @@ public class ChatActivitySideControlsButtonsLayout extends FrameLayout implement
                     buttonId == BUTTON_ATTACH ? CubicBezierInterpolator.EASE_OUT_QUINT : AnimatorUtils.DECELERATE_INTERPOLATOR,
                     buttonId == BUTTON_ATTACH ? 300 : 280);
             int size = 56, iconSize = 48;
-            if (buttonId == BUTTON_ATTACH) {
+            if (buttonId == BUTTON_ATTACH || buttonId == BUTTON_LINK_SHORTENER) {
                 size = 50;
                 iconSize = 32;
             }

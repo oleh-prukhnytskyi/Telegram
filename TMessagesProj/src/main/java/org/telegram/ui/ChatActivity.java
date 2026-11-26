@@ -65,6 +65,7 @@ import android.os.Vibrator;
 import android.provider.ContactsContract;
 import android.provider.MediaStore;
 import android.telephony.TelephonyManager;
+import android.text.Editable;
 import android.text.Layout;
 import android.text.Spannable;
 import android.text.SpannableString;
@@ -410,6 +411,7 @@ public class ChatActivity extends BaseFragment implements
     private ChatActivityEnterTopView chatActivityEnterTopView;
     private int chatActivityEnterViewAnimateFromTop;
     private boolean chatActivityEnterViewAnimateBeforeSending;
+    private boolean suppressEnterViewAnimationForTopViewHide;
     private ActionBarMenuItem.Item timeItem2;
     private ActionBarMenu.LazyItem attachItem;
     private ActionBarMenuItem.Item savedChatsItem, savedChatsGap;;
@@ -467,6 +469,8 @@ public class ChatActivity extends BaseFragment implements
     private ChatNotificationsPopupWrapper chatNotificationsPopupWrapper;
     private ChatActivitySideControlsButtonsLayout topButtonsLayout;
     private ChatActivitySideControlsButtonsLayout sideControlsButtonsLayout;
+    private boolean floatingAttachButtonVisible;
+    private boolean inputContainsShortenableLink;
     private boolean pagedownButtonShowedByScroll;
     private int reactionsMentionCount;
     private int pollVotesMentionCount;
@@ -492,11 +496,12 @@ public class ChatActivity extends BaseFragment implements
     private SimpleTextView replyNameTextView;
     private SimpleTextView replyObjectTextView;
     private SimpleTextView replyObjectHintTextView;
+    private View replyLineView;
     private boolean showTapForForwardingOptionsHit;
     private Runnable tapForForwardingOptionsHitRunnable;
     private ImageView replyIconImageView;
     private ImageView replyCloseImageView;
-    private MentionsContainerView mentionContainer;
+    public MentionsContainerView mentionContainer;
     private AnimatorSet mentionListAnimation;
     public ChatAttachAlert chatAttachAlert;
     @Nullable
@@ -2091,6 +2096,7 @@ public class ChatActivity extends BaseFragment implements
         @Override
         public void onTextChanged(final CharSequence text, boolean bigChange, boolean fromDraft) {
             MediaController.getInstance().setInputFieldHasText(!TextUtils.isEmpty(text) || chatActivityEnterView.isEditingMessage());
+            updateLinkShortenerButton(text, true);
             if (mentionContainer != null && mentionContainer.getAdapter() != null) {
                 mentionContainer.getAdapter().searchUsernameOrHashtag(text, chatActivityEnterView.getCursorPosition(), messages, false, false);
             }
@@ -2130,7 +2136,14 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void onTextSpansChanged(CharSequence text) {
+            updateLinkShortenerButton(text, true);
             searchLinks(text, true);
+        }
+
+        @Override
+        public void onFloatingAttachButtonVisibilityChanged(boolean visible, boolean animated) {
+            floatingAttachButtonVisible = visible;
+            updateLinkShortenerButton(chatActivityEnterView == null ? null : chatActivityEnterView.getFieldText(), animated);
         }
 
         @Override
@@ -4409,6 +4422,7 @@ public class ChatActivity extends BaseFragment implements
         chatInputViewsContainer.setNavigationBarBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
         chatInputViewsContainer.setInputIslandBubbleDrawable(
             glassBackgroundDrawableFactory.create(chatInputViewsContainer, blurredBackgroundColorProvider));
+        chatInputViewsContainer.setDrawInputBubbleBackground(false);
         chatInputViewsContainer.setUnderKeyboardBackgroundDrawable(
             glassBackgroundDrawableFactoryFrosted.create(chatInputViewsContainer, blurredBackgroundColorProvider));
 
@@ -7621,6 +7635,26 @@ public class ChatActivity extends BaseFragment implements
 
             @Override
             public void hideTopView(boolean animated) {
+                if (suppressEnterViewAnimationForTopViewHide) {
+                    suppressEnterViewAnimationForTopViewHide = false;
+                    chatActivityEnterViewAnimateFromTop = 0;
+                    chatActivityEnterViewAnimateBeforeSending = false;
+                    shouldAnimateEditTextWithBounds = false;
+                    if (changeBoundAnimator != null) {
+                        changeBoundAnimator.removeAllListeners();
+                        changeBoundAnimator.cancel();
+                        changeBoundAnimator = null;
+                    }
+                    if (messageEditTextAnimator != null) {
+                        messageEditTextAnimator.cancel();
+                        messageEditTextAnimator = null;
+                    }
+                    setAnimatedTop(0);
+                    if (messageEditText != null) {
+                        messageEditText.setOffsetY(0);
+                    }
+                    messageEditTextContainer.invalidate();
+                }
                 super.hideTopView(animated);
                 if (onHideFieldPanelRunnable != null) {
                     AndroidUtilities.runOnUIThread(onHideFieldPanelRunnable);
@@ -7811,7 +7845,9 @@ public class ChatActivity extends BaseFragment implements
                 }
             }
         };
-        chatActivityEnterView.addTopView(chatActivityEnterTopView, 48);
+        replyLineView = new View(context);
+        replyLineView.setBackgroundColor(getThemedColor(Theme.key_chat_replyPanelLine));
+        chatActivityEnterView.addTopView(chatActivityEnterTopView, replyLineView, 48);
 
         if (chatMode == MODE_EDIT_BUSINESS_LINK) {
             chatActivityEnterView.setEditingBusinessLink(businessLink);
@@ -8163,11 +8199,11 @@ public class ChatActivity extends BaseFragment implements
                 }
                 cellFlickerDrawable.setParentWidth(getMeasuredWidth());
                 AndroidUtilities.rectTmp.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
-                cellFlickerDrawable.draw(canvas, AndroidUtilities.rectTmp, AndroidUtilities.dp(22), null);
+                cellFlickerDrawable.draw(canvas, AndroidUtilities.rectTmp, AndroidUtilities.dp(4), null);
                 invalidate();
             }
         };
-        bottomOverlayStartButton.setBackground(Theme.AdaptiveRipple.filledRect(getThemedColor(Theme.key_featuredStickers_addButton), 2));
+        bottomOverlayStartButton.setBackground(Theme.AdaptiveRipple.filledRect(getThemedColor(Theme.key_featuredStickers_addButton), 8));
         bottomOverlayStartButton.setTextColor(getThemedColor(Theme.key_featuredStickers_buttonText));
         bottomOverlayStartButton.setText(LocaleController.getString(R.string.BotStart));
         bottomOverlayStartButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
@@ -8175,9 +8211,7 @@ public class ChatActivity extends BaseFragment implements
         bottomOverlayStartButton.setTypeface(AndroidUtilities.bold());
         bottomOverlayStartButton.setVisibility(View.INVISIBLE);
         bottomOverlayStartButton.setOnClickListener(v -> bottomOverlayChatText.callOnClick());
-        bottomOverlayStartButton.setPadding(0, 0, 0, 0);
-        ScaleStateListAnimator.apply(bottomOverlayStartButton, 0.02f, 1.2f);
-        bottomChannelButtonsLayout.getContainer().addView(bottomOverlayStartButton, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER, 8, 8, 8, 8));
+        bottomChannelButtonsLayout.getContainer().addView(bottomOverlayStartButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER, 8, 8, 8, 8));
 
         if (currentUser != null && currentUser.bot && currentUser.id != UserObject.VERIFY && !UserObject.isDeleted(currentUser) && !UserObject.isReplyUser(currentUser) && !isInScheduleMode() && chatMode != MODE_PINNED && chatMode != MODE_SAVED && !isReport() && !UserObject.isBotForum(currentUser)) {
             bottomOverlayStartButton.setVisibility(View.VISIBLE);
@@ -14956,6 +14990,7 @@ public class ChatActivity extends BaseFragment implements
             replyObjectTextView.setLayoutParams(layoutParams3);
             chatActivityEnterView.showTopView(true, openKeyboard);
         } else {
+            final boolean wasEditPanelShown = fieldPanelShown == 1 && editingMessageObject != null;
             fieldPanelShown = 0;
             if (replyingMessageObject == null && messagePreviewParams == null && foundWebPage == null && editingMessageObject == null && !chatActivityEnterView.isTopViewVisible() && topicsTabs == null) {
                 messagePreviewParams = null;
@@ -14985,6 +15020,7 @@ public class ChatActivity extends BaseFragment implements
             }
             chatActivityEnterView.setForceShowSendButton(false, animated);
             if (!waitingForSendingMessageLoad) {
+                suppressEnterViewAnimationForTopViewHide = wasEditPanelShown;
                 chatActivityEnterView.hideTopView(animated);
             }
             chatActivityEnterView.setReplyingMessageObject(threadMessageObject, null);
@@ -26841,6 +26877,7 @@ public class ChatActivity extends BaseFragment implements
                 searchExpandAnimator = ValueAnimator.ofFloat(searchExpandProgress, 1f);
                 searchExpandAnimator.addUpdateListener(animation -> {
                     searchExpandProgress = (float) animation.getAnimatedValue();
+                    chatActivityEnterView.setChatSearchExpandOffset(searchExpandProgress * (chatActivityEnterView.getMeasuredHeight() - AndroidUtilities.dp(searchContainerHeight)));
                     invalidateChatListViewTopPadding();
                 });
                 searchExpandAnimator.addListener(new AnimatorListenerAdapter() {
@@ -26890,6 +26927,7 @@ public class ChatActivity extends BaseFragment implements
                 invalidateChatListViewTopPadding();
                 searchExpandAnimator.addUpdateListener(animation -> {
                     searchExpandProgress = (float) animation.getAnimatedValue();
+                    chatActivityEnterView.setChatSearchExpandOffset(searchExpandProgress * (chatActivityEnterView.getMeasuredHeight() - AndroidUtilities.dp(searchContainerHeight)));
                     invalidateChatListViewTopPadding();
                 });
                 searchExpandAnimator.addListener(new AnimatorListenerAdapter() {
@@ -31348,14 +31386,10 @@ public class ChatActivity extends BaseFragment implements
                     }
                     tv.setMaxWidth(popupLayout.getMeasuredWidth() - AndroidUtilities.dp(38));
 
-                    Drawable shadowDrawable2 = ContextCompat.getDrawable(contentView.getContext(), R.drawable.popup_fixed_alert).mutate();
-                    shadowDrawable2.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_actionBarDefaultSubmenuBackground), PorterDuff.Mode.MULTIPLY));
-
                     FrameLayout fl = new FrameLayout(contentView.getContext());
-                    fl.setBackground(shadowDrawable2);
                     fl.addView(tv, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 11, 11, 11, 11));
-                    scrimPopupContainerLayout.addView(fl, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT, isReactionsAvailable ? 16 : 0, -8, isReactionsAvailable ? 36 : 0, 0));
-                    scrimPopupContainerLayout.applyViewBottom(fl);
+                    popupLayout.addView(new ActionBarPopupWindow.GapView(contentView.getContext(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
+                    popupLayout.addView(fl, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
                 }
 
                 if (message.isSendError() && message.messageOwner != null && message.messageOwner.errorNewPriceStars > 0) {
@@ -31371,14 +31405,10 @@ public class ChatActivity extends BaseFragment implements
                     tv.setText(text);
                     tv.setMaxWidth(popupLayout.getMeasuredWidth() - AndroidUtilities.dp(38));
 
-                    Drawable shadowDrawable2 = ContextCompat.getDrawable(contentView.getContext(), R.drawable.popup_fixed_alert).mutate();
-                    shadowDrawable2.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_actionBarDefaultSubmenuBackground), PorterDuff.Mode.MULTIPLY));
-
                     FrameLayout fl = new FrameLayout(contentView.getContext());
-                    fl.setBackground(shadowDrawable2);
                     fl.addView(tv, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 11, 11, 11, 11));
-                    scrimPopupContainerLayout.addView(fl, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT, isReactionsAvailable ? 16 : 0, -8, isReactionsAvailable ? 36 : 0, 0));
-                    scrimPopupContainerLayout.applyViewBottom(fl);
+                    popupLayout.addView(new ActionBarPopupWindow.GapView(contentView.getContext(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
+                    popupLayout.addView(fl, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
                 }
 
                 if (message.contentType == 0) {
@@ -31474,6 +31504,7 @@ public class ChatActivity extends BaseFragment implements
             scrimPopupWindow.setDismissAnimationDuration(220);
             scrimPopupWindow.setOutsideTouchable(true);
             scrimPopupWindow.setClippingEnabled(true);
+            scrimPopupWindow.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             if (!isReactionsAvailable || reactionsLayout == null || !ReactionsContainerLayout.allowSmoothEnterTransition()) {
                 scrimPopupWindow.setAnimationStyle(R.style.PopupContextAnimation);
             } else {
@@ -40982,7 +41013,18 @@ public class ChatActivity extends BaseFragment implements
             }
             if (scrimPopupWindow != null) {
                 final View contentView = scrimPopupWindow.getContentView();
-                contentView.setBackgroundColor(getThemedColor(Theme.key_actionBarDefaultSubmenuBackground));
+                if (contentView instanceof ChatScrimPopupContainerLayout) {
+                    contentView.setBackgroundColor(Color.TRANSPARENT);
+                    ViewGroup contentGroup = (ViewGroup) contentView;
+                    for (int i = 0; i < contentGroup.getChildCount(); i++) {
+                        View child = contentGroup.getChildAt(i);
+                        if (child instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout) {
+                            ((ActionBarPopupWindow.ActionBarPopupWindowLayout) child).setBackgroundColor(getThemedColor(Theme.key_actionBarDefaultSubmenuBackground));
+                        }
+                    }
+                } else if (contentView instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout) {
+                    ((ActionBarPopupWindow.ActionBarPopupWindowLayout) contentView).setBackgroundColor(getThemedColor(Theme.key_actionBarDefaultSubmenuBackground));
+                }
                 contentView.invalidate();
             }
             if (pinnedLineView != null) {
@@ -41424,6 +41466,7 @@ public class ChatActivity extends BaseFragment implements
         themeDescriptions.add(new ThemeDescription(reportSpamButton, ThemeDescription.FLAG_TEXTCOLOR | ThemeDescription.FLAG_CHECKTAG, null, null, null, null, Theme.key_text_RedBold));
         themeDescriptions.add(new ThemeDescription(reportSpamButton, ThemeDescription.FLAG_TEXTCOLOR | ThemeDescription.FLAG_CHECKTAG, null, null, null, null, Theme.key_chat_addContact));
 
+        themeDescriptions.add(new ThemeDescription(replyLineView, ThemeDescription.FLAG_BACKGROUND, null, null, null, null, Theme.key_chat_replyPanelLine));
         themeDescriptions.add(new ThemeDescription(replyNameTextView, ThemeDescription.FLAG_TEXTCOLOR, null, null, null, null, Theme.key_chat_replyPanelName));
         themeDescriptions.add(new ThemeDescription(replyObjectTextView, ThemeDescription.FLAG_TEXTCOLOR, null, null, null, null, Theme.key_windowBackgroundWhiteGrayText));
         themeDescriptions.add(new ThemeDescription(replyObjectHintTextView, ThemeDescription.FLAG_TEXTCOLOR, null, null, null, null, Theme.key_glass_defaultText));
@@ -44606,8 +44649,18 @@ public class ChatActivity extends BaseFragment implements
     /* */
 
     private float calculateInputIslandHeight(boolean target) {
+        return calculateInputIslandHeight(target, true);
+    }
+
+    private float calculateInputBubbleBackgroundHeight(boolean target) {
+        return calculateInputIslandHeight(target, false);
+    }
+
+    private float calculateInputIslandHeight(boolean target, boolean includeTopView) {
         final float enterViewIslandHeight = Math.max(
-            chatActivityEnterView != null ? chatActivityEnterView.getIslandTotalHeight(target): 0, dp(44));
+            chatActivityEnterView != null ?
+                (includeTopView ? chatActivityEnterView.getIslandTotalHeight(target) : chatActivityEnterView.getInputFieldHeight(target)):
+                0, dp(44));
 
         final float defaultIslandHeight = dp(44);
         final float enterViewFactor;
@@ -44643,6 +44696,7 @@ public class ChatActivity extends BaseFragment implements
         inputIslandHeightTarget = calculateInputIslandHeight(true);
 
         chatInputViewsContainer.setInputBubbleHeight(inputIslandHeightCurrent);
+        chatInputViewsContainer.setInputBubbleBackgroundHeight(calculateInputBubbleBackgroundHeight(false));
         updatePagedownButtonsPosition();
         updateBotforumTabsBottomMargin();
         checkUi_botMenuPosition();
@@ -44654,7 +44708,7 @@ public class ChatActivity extends BaseFragment implements
     private static final Rect clipBoundsRect = new Rect();
     private void checkUi_BlurHeight() {
         final float inputHeight = windowInsetsStateHolder.getAnimatedMaxBottomInset() +
-                dp(9) + chatInputViewsContainer.getInputBubbleHeight() + dp(7);
+                dp(9) + calculateInputBubbleBackgroundHeight(false) + dp(7);
         final float fullHeight = chatInputViewsContainer.getMeasuredHeight() + dp(36);
 
         final float result = lerp(inputHeight, fullHeight, animatorRoundMessageCameraVisibility.getFloatValue());
@@ -44800,6 +44854,270 @@ public class ChatActivity extends BaseFragment implements
         checkUi_inputIslandHeight();
     }
 
+    private void updateLinkShortenerButton(CharSequence text, boolean animated) {
+        inputContainsShortenableLink = hasShortenableLink(text);
+        if (topButtonsLayout != null) {
+            topButtonsLayout.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_LINK_SHORTENER, floatingAttachButtonVisible && inputContainsShortenableLink, animated);
+        }
+    }
+
+    private boolean hasShortenableLink(CharSequence text) {
+        if (TextUtils.isEmpty(text)) {
+            return false;
+        }
+        if (text instanceof Spannable) {
+            URLSpanReplacement[] spans = ((Spannable) text).getSpans(0, text.length(), URLSpanReplacement.class);
+            if (spans != null && spans.length > 0) {
+                return true;
+            }
+        }
+        try {
+            if (AndroidUtilities.WEB_URL != null) {
+                Matcher matcher = AndroidUtilities.WEB_URL.matcher(text);
+                while (matcher.find()) {
+                    if (matcher.start() > 0 && text.charAt(matcher.start() - 1) == '@') {
+                        continue;
+                    }
+                    return true;
+                }
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        String lower = text.toString().toLowerCase();
+        return lower.contains("http://") || lower.contains("https://");
+    }
+
+    private void onLinkShortenerButtonClicked() {
+        if (chatActivityEnterView == null || chatActivityEnterView.getEditField() == null) {
+            return;
+        }
+        Editable editable = chatActivityEnterView.getEditText();
+        LinkShortenerMatch match = findFirstShortenableLink(editable);
+        if (match == null) {
+            updateLinkShortenerButton(editable, true);
+            return;
+        }
+        String shortened = shortenInputLink(match.url);
+        if (shouldFormatLinkInstead(match.url, shortened)) {
+            showLinkShortenerTitleDialog(match);
+            return;
+        }
+        if (!TextUtils.equals(match.url, shortened)) {
+            replaceInputLink(match, shortened);
+        }
+        updateLinkShortenerButton(chatActivityEnterView.getFieldText(), true);
+    }
+
+    private LinkShortenerMatch findFirstShortenableLink(CharSequence text) {
+        if (TextUtils.isEmpty(text)) {
+            return null;
+        }
+        try {
+            if (AndroidUtilities.WEB_URL != null) {
+                Matcher matcher = AndroidUtilities.WEB_URL.matcher(text);
+                while (matcher.find()) {
+                    if (matcher.start() > 0 && text.charAt(matcher.start() - 1) == '@') {
+                        continue;
+                    }
+                    return new LinkShortenerMatch(matcher.start(), matcher.end(), text.subSequence(matcher.start(), matcher.end()).toString());
+                }
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        String lower = text.toString().toLowerCase();
+        int start = lower.indexOf("https://");
+        if (start < 0) {
+            start = lower.indexOf("http://");
+        }
+        if (start < 0) {
+            return null;
+        }
+        int end = start;
+        while (end < text.length() && !Character.isWhitespace(text.charAt(end))) {
+            end++;
+        }
+        return new LinkShortenerMatch(start, end, text.subSequence(start, end).toString());
+    }
+
+    private String shortenInputLink(String url) {
+        if (TextUtils.isEmpty(url)) {
+            return url;
+        }
+        String cleanUrl = trimTrailingUrlPunctuation(url);
+        Uri uri = Uri.parse(cleanUrl.contains("://") ? cleanUrl : "https://" + cleanUrl);
+        String host = uri.getHost();
+        if (host == null) {
+            return stripLinkPrefix(cleanUrl);
+        }
+        host = host.toLowerCase(Locale.US);
+        String normalizedHost = host.startsWith("www.") ? host.substring(4) : host;
+        String path = uri.getEncodedPath();
+        if (path == null) {
+            path = "";
+        }
+        path = trimTrailingSlash(path);
+
+        if ("youtu.be".equals(normalizedHost)) {
+            String time = uri.getQueryParameter("t");
+            return normalizedHost + path + (TextUtils.isEmpty(time) ? "" : "?&t=" + time);
+        } else if ("youtube.com".equals(normalizedHost) || "m.youtube.com".equals(normalizedHost)) {
+            if (path.startsWith("/shorts/")) {
+                return normalizedHost + path;
+            } else if (path.startsWith("/watch")) {
+                String videoId = uri.getQueryParameter("v");
+                String time = uri.getQueryParameter("t");
+                StringBuilder builder = new StringBuilder(normalizedHost).append(path);
+                if (!TextUtils.isEmpty(videoId)) {
+                    builder.append("?v=").append(videoId);
+                    if (!TextUtils.isEmpty(time)) {
+                        builder.append("&t=").append(time);
+                    }
+                }
+                return builder.toString();
+            }
+        } else if ("instagram.com".equals(normalizedHost)) {
+            if (path.startsWith("/reel/") || path.startsWith("/p/") || path.startsWith("/stories/")) {
+                return normalizedHost + path;
+            }
+        } else if ("tiktok.com".equals(normalizedHost)) {
+            return normalizedHost + path;
+        }
+        return stripLinkPrefix(cleanUrl);
+    }
+
+    private boolean shouldFormatLinkInstead(String original, String shortened) {
+        String lower = original == null ? "" : original.toLowerCase(Locale.US);
+        return lower.contains("amazon.") || lower.contains("amzn.") || (shortened != null && shortened.length() > 80);
+    }
+
+    private String stripLinkPrefix(String url) {
+        String result = url;
+        if (result.regionMatches(true, 0, "https://", 0, 8)) {
+            result = result.substring(8);
+        } else if (result.regionMatches(true, 0, "http://", 0, 7)) {
+            result = result.substring(7);
+        }
+        if (result.regionMatches(true, 0, "www.", 0, 4)) {
+            result = result.substring(4);
+        }
+        return trimTrailingSlash(result);
+    }
+
+    private String trimTrailingUrlPunctuation(String url) {
+        int end = url.length();
+        while (end > 0) {
+            char c = url.charAt(end - 1);
+            if (c == '.' || c == ',' || c == '!' || c == '?' || c == ')' || c == ']') {
+                end--;
+            } else {
+                break;
+            }
+        }
+        return url.substring(0, end);
+    }
+
+    private String trimTrailingSlash(String value) {
+        while (value.length() > 1 && value.endsWith("/")) {
+            value = value.substring(0, value.length() - 1);
+        }
+        return value;
+    }
+
+    private void replaceInputLink(LinkShortenerMatch match, String replacement) {
+        Editable editable = chatActivityEnterView.getEditText();
+        if (editable == null || match.start < 0 || match.end > editable.length() || match.start >= match.end) {
+            return;
+        }
+        removeCharacterSpans(editable, match.start, match.end);
+        editable.replace(match.start, match.end, replacement);
+        chatActivityEnterView.getEditField().setSelection(Math.min(editable.length(), match.start + replacement.length()));
+    }
+
+    private void showLinkShortenerTitleDialog(LinkShortenerMatch match) {
+        if (getParentActivity() == null || chatActivityEnterView == null || chatActivityEnterView.getEditField() == null) {
+            return;
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), themeDelegate);
+        builder.setTitle(LocaleController.getString(R.string.LinkShortener));
+
+        FrameLayout container = new FrameLayout(getParentActivity());
+        EditTextBoldCursor editText = new EditTextBoldCursor(getParentActivity());
+        editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+        editText.setTextColor(getThemedColor(Theme.key_dialogTextBlack));
+        editText.setHintText(LocaleController.getString(R.string.LinkShortenerTitleHint));
+        editText.setHeaderHintColor(getThemedColor(Theme.key_windowBackgroundWhiteBlueHeader));
+        editText.setSingleLine(true);
+        editText.setFocusable(true);
+        editText.setTransformHintToHeader(true);
+        editText.setLineColors(getThemedColor(Theme.key_windowBackgroundWhiteInputField), getThemedColor(Theme.key_windowBackgroundWhiteInputFieldActivated), getThemedColor(Theme.key_text_RedRegular));
+        editText.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        editText.setBackgroundDrawable(null);
+        editText.setPadding(0, 0, 0, 0);
+        editText.setHighlightColor(getThemedColor(Theme.key_chat_inTextSelectionHighlight));
+        editText.setHandlesColor(getThemedColor(Theme.key_chat_TextSelectionCursor));
+        container.addView(editText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 64, Gravity.FILL, 0, 0, 0, 0));
+        builder.setView(container);
+        builder.setPositiveButton(LocaleController.getString(R.string.OK), (dialog, which) -> {
+            String title = editText.getText() == null ? "" : editText.getText().toString().trim();
+            if (!TextUtils.isEmpty(title)) {
+                replaceInputLinkWithTitle(match, title);
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        AlertDialog dialog = builder.create();
+        dialog.setOnShowListener(d -> {
+            editText.requestFocus();
+            AndroidUtilities.showKeyboard(editText);
+        });
+        showDialog(dialog);
+    }
+
+    private void replaceInputLinkWithTitle(LinkShortenerMatch match, String title) {
+        Editable editable = chatActivityEnterView.getEditText();
+        if (editable == null || match.start < 0 || match.end > editable.length() || match.start >= match.end) {
+            return;
+        }
+        removeCharacterSpans(editable, match.start, match.end);
+        editable.replace(match.start, match.end, title);
+        editable.setSpan(new URLSpanReplacement(ensureUrlHasScheme(match.url)), match.start, match.start + title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        chatActivityEnterView.getEditField().setSelection(Math.min(editable.length(), match.start + title.length()));
+        updateLinkShortenerButton(editable, true);
+        searchLinks(editable, true);
+    }
+
+    private String ensureUrlHasScheme(String url) {
+        if (TextUtils.isEmpty(url) || url.contains("://")) {
+            return url;
+        }
+        return "https://" + url;
+    }
+
+    private void removeCharacterSpans(Editable editable, int start, int end) {
+        CharacterStyle[] spans = editable.getSpans(start, end, CharacterStyle.class);
+        if (spans == null) {
+            return;
+        }
+        for (CharacterStyle span : spans) {
+            if (!(span instanceof AnimatedEmojiSpan) && !(span instanceof QuoteSpan.QuoteStyleSpan)) {
+                editable.removeSpan(span);
+            }
+        }
+    }
+
+    private static class LinkShortenerMatch {
+        final int start;
+        final int end;
+        final String url;
+
+        LinkShortenerMatch(int start, int end, String url) {
+            this.start = start;
+            this.end = end;
+            this.url = url;
+        }
+    }
+
 
     private boolean glassSourcesInvalidated;
 
@@ -44853,6 +45171,8 @@ public class ChatActivity extends BaseFragment implements
                 chatAttachAlert.setEditingMessageObject(0, null);
             }
             openAttachMenu();
+        } else if (buttonId == ChatActivitySideControlsButtonsLayout.BUTTON_LINK_SHORTENER) {
+            onLinkShortenerButtonClicked();
         }
     }
 

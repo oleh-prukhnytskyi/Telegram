@@ -283,6 +283,8 @@
     <string name="ChatHintsDeleteAlert">Are you sure you want to remove **%1$s** from suggestions?</string>
     <string name="ChatHintsDelete">Remove %1$s from suggestions?</string>
     <string name="LinkPreview">Link preview</string>
+    <string name="LinkShortener">Link shortener</string>
+    <string name="LinkShortenerTitleHint">Link title</string>
     <string name="Draft">Draft</string>
     <string name="HistoryCleared">History was cleared</string>
     <string name="ArticleByAuthor">by %1$s</string>

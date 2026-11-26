@@ -264,7 +264,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
     }
 
     public float getTopViewEnterProgress() {
-        return animatorTopViewVisibility.getFloatValue();
+        return topViewEnterProgress;
     }
 
     public interface ChatActivityEnterViewDelegate {
@@ -274,6 +274,8 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
         default void onContextMenuOpen() {};
 
         default void onContextMenuClose() {};
+
+        default void onFloatingAttachButtonVisibilityChanged(boolean visible, boolean animated) {};
 
         void onMessageSend(CharSequence message, boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars);
 
@@ -454,6 +456,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
 
     private ValueAnimator searchAnimator;
     private float searchToOpenProgress;
+    private float chatSearchExpandOffset;
 
     private boolean sendRoundEnabled = true;
     private boolean sendVoiceEnabled = true;
@@ -623,6 +626,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
     private SendButton doneButton;
     private AnimatorSet doneButtonAnimation;
     protected View topView;
+    protected View topLineView;
     private BotKeyboardView botKeyboardView;
     private ImageView notifyButton;
     @Nullable
@@ -638,7 +642,9 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
     private Paint dotPaint;
     private int searchingType;
     private Runnable focusRunnable;
+    protected float topViewEnterProgress;
     protected int animatedTop;
+    public ValueAnimator currentTopViewAnimation;
     @Nullable
     private ReplaceableIconDrawable botButtonDrawable;
 
@@ -3678,6 +3684,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                 return !doneButtonEnabled;
             }
         };
+        doneButton.center = true;
         if (bounceable) {
             ScaleStateListAnimator.apply(doneButton);
         }
@@ -4411,13 +4418,15 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
     protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
         boolean clip = child == topView || child == textFieldContainer;
         if (clip) {
-            final float separatorY = getMeasuredHeight() - animatorInputFieldHeight.getFactor();
             canvas.save();
             if (child == textFieldContainer) {
-                canvas.clipRect(0, separatorY, getMeasuredWidth(), getMeasuredHeight());
-            }
-            if (child == topView) {
-                canvas.clipRect(0, 0, getMeasuredWidth(), separatorY);
+                int top = (int) (animatedTop + dp(2) + chatSearchExpandOffset);
+                if (topView != null && topView.getVisibility() == View.VISIBLE) {
+                    top += Math.round(topView.getHeight() * getTopViewEnterProgress());
+                }
+                canvas.clipRect(0, top, getMeasuredWidth(), getMeasuredHeight());
+            } else {
+                canvas.clipRect(0, animatedTop, getMeasuredWidth(), animatedTop + child.getLayoutParams().height + dp(2));
             }
         }
         boolean result = super.drawChild(canvas, child, drawingTime);
@@ -4437,16 +4446,25 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
     private Rect blurBounds = new Rect();
     @Override
     protected void onDraw(Canvas canvas) {
-        drawBackground(canvas, true);
+        if (shouldDrawBackground) {
+            drawBackground(canvas, true);
+        } else {
+            drawTopViewBackground(canvas);
+        }
     }
 
     public void drawBackground(Canvas canvas, boolean withComposeShadowDrawable) {
+        if (!shouldDrawBackground) {
+            return;
+        }
         int top = animatedTop;
         top += Theme.chat_composeShadowDrawable.getIntrinsicHeight() * (1f - composeShadowAlpha);
         if (topView != null && topView.getVisibility() == View.VISIBLE) {
             top += (1f - getTopViewEnterProgress()) * topView.getLayoutParams().height;
         }
         int bottom = top + Theme.chat_composeShadowDrawable.getIntrinsicHeight();
+
+        bottom += chatSearchExpandOffset;
 
         if (allowBlur) {
             backgroundPaint.setColor(getThemedColor(Theme.key_chat_messagePanelBackground));
@@ -4458,6 +4476,31 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
             }
         } else {
             canvas.drawRect(0, bottom, getWidth(), getHeight(), getThemedPaint(Theme.key_paint_chatComposeBackground));
+        }
+    }
+
+    private void drawTopViewBackground(Canvas canvas) {
+        if (topView == null || topView.getVisibility() != View.VISIBLE || getTopViewEnterProgress() <= 0f) {
+            return;
+        }
+
+        final int topViewHeight = topView.getLayoutParams().height;
+        final int top = Math.round(animatedTop + (1f - getTopViewEnterProgress()) * topViewHeight);
+        final int bottom = Math.round(animatedTop + topViewHeight + dp(2));
+        if (top >= bottom) {
+            return;
+        }
+
+        if (allowBlur) {
+            backgroundPaint.setColor(getThemedColor(Theme.key_chat_messagePanelBackground));
+            if (SharedConfig.chatBlurEnabled() && sizeNotifierLayout != null) {
+                blurBounds.set(0, top, getWidth(), bottom);
+                sizeNotifierLayout.drawBlurRect(canvas, getTop(), blurBounds, backgroundPaint, false);
+            } else {
+                canvas.drawRect(0, top, getWidth(), bottom, backgroundPaint);
+            }
+        } else {
+            canvas.drawRect(0, top, getWidth(), bottom, getThemedPaint(Theme.key_paint_chatComposeBackground));
         }
     }
 
@@ -4943,10 +4986,10 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
         }
 
         if (measuredFourViewsHeight > 0) {
-            padding = Math.max(0, sizeNotifierLayout.getMeasuredHeight() - measuredFourViewsHeight - dp(viewsCount > 4 ? 12 : 0));
+            padding = Math.max(0, sizeNotifierLayout.getMeasuredHeight() - measuredFourViewsHeight - dp(8) - dp(viewsCount > 4 ? 12 : 0));
         } else {
             if (botCommandsAdapter.getItemCount() > 4) {
-                padding = Math.max(0, sizeNotifierLayout.getMeasuredHeight() - dp(36 * 4.3f));
+                padding = Math.max(0, sizeNotifierLayout.getMeasuredHeight() - dp(8 + 36 * 4.3f));
             } else {
                 padding = Math.max(0, sizeNotifierLayout.getMeasuredHeight() - dp(36 * Math.max(1, Math.min(4, botCommandsAdapter.getItemCount()))));
             }
@@ -4965,7 +5008,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                     }
                 }
             }
-            botCommandsMenuContainer.listView.setPadding(0, padding, 0, 0);
+            botCommandsMenuContainer.listView.setPadding(0, padding, 0, dp(8));
         }
     }
 
@@ -5831,12 +5874,26 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
     }
 
     public void addTopView(View view, int height) {
+        addTopView(view, null, height);
+    }
+
+    public void addTopView(View view, View lineView, int height) {
         if (view == null) {
             return;
         }
 
+        topLineView = lineView;
+        if (topLineView != null) {
+            topLineView.setVisibility(GONE);
+            topLineView.setAlpha(0.0f);
+            addView(topLineView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 1, Gravity.TOP | Gravity.LEFT, 0, 1 + height, 0, 0));
+        }
+
         topView = view;
-        addView(topView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, height, Gravity.TOP | Gravity.LEFT));
+        topView.setVisibility(GONE);
+        topViewEnterProgress = 0f;
+        topView.setTranslationY(height);
+        addView(topView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, height, Gravity.TOP | Gravity.LEFT, 0, 2, 0, 0));
         needShowTopView = false;
 
         checkUi_TopViewVisibility();
@@ -5882,6 +5939,23 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
         emojiView.switchToGifRecent();
     }
 
+    private final ValueAnimator.AnimatorUpdateListener topViewUpdateListener = animation -> {
+        if (topView != null) {
+            topViewEnterProgress = (float) animation.getAnimatedValue();
+            checkUi_TopViewVisibility();
+            if (topLineView != null) {
+                topLineView.setAlpha(topViewEnterProgress);
+                topLineView.setTranslationY(animatedTop);
+            }
+            if (parentFragment != null && parentFragment.mentionContainer != null) {
+                parentFragment.mentionContainer.setTranslationY((1f - topViewEnterProgress) * topView.getLayoutParams().height);
+            }
+            resizeForTopViewProgress(topViewEnterProgress);
+            checkUi_IslandTotalHeight();
+            invalidate();
+        }
+    };
+
     public void showTopView(boolean animated, final boolean openKeyboard) {
         showTopView(animated, openKeyboard, false);
     }
@@ -5908,7 +5982,49 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
         needShowTopView = true;
         topViewShowed = true;
         if (allowShowTopView) {
-            animatorTopViewVisibility.setValue(true, animated);
+            topView.setVisibility(VISIBLE);
+            if (topLineView != null) {
+                topLineView.setVisibility(VISIBLE);
+            }
+            if (currentTopViewAnimation != null) {
+                currentTopViewAnimation.cancel();
+                currentTopViewAnimation = null;
+            }
+            if (animated) {
+                resizeForTopViewProgress(topViewEnterProgress);
+                currentTopViewAnimation = ValueAnimator.ofFloat(topViewEnterProgress, 1f);
+                currentTopViewAnimation.addUpdateListener(topViewUpdateListener);
+                currentTopViewAnimation.addListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        if (currentTopViewAnimation != null && currentTopViewAnimation.equals(animation)) {
+                            currentTopViewAnimation = null;
+                        }
+                        notificationsLocker.unlock();
+                        if (parentFragment != null && parentFragment.mentionContainer != null) {
+                            parentFragment.mentionContainer.setTranslationY(0);
+                        }
+                        checkUi_IslandTotalHeight();
+                        checkUi_TopViewVisibility();
+                    }
+                });
+                currentTopViewAnimation.setDuration(ChatListItemAnimator.DEFAULT_DURATION + 20);
+                currentTopViewAnimation.setInterpolator(ChatListItemAnimator.DEFAULT_INTERPOLATOR);
+                currentTopViewAnimation.start();
+                notificationsLocker.lock();
+            } else {
+                resizeForTopView(true);
+                topViewEnterProgress = 1f;
+                if (topLineView != null) {
+                    topLineView.setAlpha(1.0f);
+                    topLineView.setTranslationY(animatedTop);
+                }
+                if (parentFragment != null && parentFragment.mentionContainer != null) {
+                    parentFragment.mentionContainer.setTranslationY(0);
+                }
+                checkUi_IslandTotalHeight();
+                checkUi_TopViewVisibility();
+            }
             if (openKeyboardInternal) {
                 if (messageEditText != null) {
                     messageEditText.requestFocus();
@@ -5952,7 +6068,57 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
         topViewShowed = false;
         needShowTopView = false;
         if (allowShowTopView) {
-            animatorTopViewVisibility.setValue(false, false);
+            if (currentTopViewAnimation != null) {
+                currentTopViewAnimation.cancel();
+                currentTopViewAnimation = null;
+            }
+            if (animated) {
+                currentTopViewAnimation = ValueAnimator.ofFloat(topViewEnterProgress, 0f);
+                currentTopViewAnimation.addUpdateListener(topViewUpdateListener);
+                currentTopViewAnimation.addListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        if (currentTopViewAnimation != null && currentTopViewAnimation.equals(animation)) {
+                            topViewEnterProgress = 0f;
+                            topView.setVisibility(GONE);
+                            if (topLineView != null) {
+                                topLineView.setVisibility(GONE);
+                            }
+                            resizeForTopView(false);
+                            currentTopViewAnimation = null;
+                        }
+                        if (parentFragment != null && parentFragment.mentionContainer != null) {
+                            parentFragment.mentionContainer.setTranslationY(0);
+                        }
+                        checkUi_IslandTotalHeight();
+                        checkUi_TopViewVisibility();
+                    }
+
+                    @Override
+                    public void onAnimationCancel(Animator animation) {
+                        if (currentTopViewAnimation != null && currentTopViewAnimation.equals(animation)) {
+                            currentTopViewAnimation = null;
+                        }
+                    }
+                });
+                currentTopViewAnimation.setDuration(ChatListItemAnimator.DEFAULT_DURATION);
+                currentTopViewAnimation.setInterpolator(ChatListItemAnimator.DEFAULT_INTERPOLATOR);
+                currentTopViewAnimation.start();
+            } else {
+                topViewEnterProgress = 0f;
+                topView.setVisibility(GONE);
+                if (topLineView != null) {
+                    topLineView.setVisibility(GONE);
+                    topLineView.setAlpha(0.0f);
+                }
+                resizeForTopView(false);
+                topView.setTranslationY(topView.getLayoutParams().height);
+                if (parentFragment != null && parentFragment.mentionContainer != null) {
+                    parentFragment.mentionContainer.setTranslationY(0);
+                }
+                checkUi_IslandTotalHeight();
+                checkUi_TopViewVisibility();
+            }
         }
     }
 
@@ -6012,14 +6178,39 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                 if (allowShowTopView) {
                     allowShowTopView = false;
                     if (needShowTopView) {
-                        animatorTopViewVisibility.setValue(false, false);
+                        if (currentTopViewAnimation != null) {
+                            currentTopViewAnimation.cancel();
+                            currentTopViewAnimation = null;
+                        }
+                        topViewEnterProgress = 0f;
+                        topView.setVisibility(GONE);
+                        if (topLineView != null) {
+                            topLineView.setVisibility(GONE);
+                            topLineView.setAlpha(0.0f);
+                        }
+                        resizeForTopView(false);
+                        topView.setTranslationY(topView.getLayoutParams().height);
+                        checkUi_IslandTotalHeight();
                     }
                 }
             } else {
                 if (!allowShowTopView) {
                     allowShowTopView = true;
                     if (needShowTopView) {
-                        animatorTopViewVisibility.setValue(true, false);
+                        if (currentTopViewAnimation != null) {
+                            currentTopViewAnimation.cancel();
+                            currentTopViewAnimation = null;
+                        }
+                        topViewEnterProgress = 1f;
+                        topView.setVisibility(VISIBLE);
+                        if (topLineView != null) {
+                            topLineView.setVisibility(VISIBLE);
+                            topLineView.setAlpha(1.0f);
+                            topLineView.setTranslationY(animatedTop);
+                        }
+                        resizeForTopView(true);
+                        topView.setTranslationY(0);
+                        checkUi_IslandTotalHeight();
                     }
                 }
             }
@@ -6029,17 +6220,30 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
     public static final int DEFAULT_HEIGHT = 48;
 
     private boolean resizeForTopViewLastShow;
+    private int resizeForTopViewLastHeight = -1;
     private void resizeForTopView(boolean show) {
-        if (resizeForTopViewLastShow == show) {
+        resizeForTopViewProgress(show ? 1f : 0f);
+    }
+
+    private void resizeForTopViewProgress(float progress) {
+        if (topView == null) {
+            return;
+        }
+
+        progress = Math.max(0f, Math.min(1f, progress));
+        final int topViewHeight = Math.round(topView.getLayoutParams().height * progress);
+        final boolean show = topViewHeight > 0;
+        if (resizeForTopViewLastHeight == topViewHeight && resizeForTopViewLastShow == show) {
             return;
         }
 
         LayoutParams layoutParams = (LayoutParams) textFieldContainer.getLayoutParams();
-        layoutParams.topMargin = dp(2) + (show ? topView.getLayoutParams().height : 0);
+        layoutParams.topMargin = dp(2) + topViewHeight;
         textFieldContainer.setLayoutParams(layoutParams);
 
         resizeForTopViewLastShow = show;
-        setMinimumHeight(dp(51) + (show ? topView.getLayoutParams().height : 0));
+        resizeForTopViewLastHeight = topViewHeight;
+        setMinimumHeight(dp(51) + topViewHeight);
         if (stickersExpanded) {
             if (searchingType == 0) {
                 setStickersExpanded(false, true, false);
@@ -6047,6 +6251,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                 checkStickresExpandHeight();
             }
         }
+        checkUi_IslandTotalHeight();
     }
 
     public void onDestroy() {
@@ -7462,7 +7667,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                             createScheduledButton();
                         }
                         if (sideButtons != null) {
-                            sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, false, true);
+                            showSideAttachButton(false, true);
                         }
                         if (attachButton != null) {
                             animators.add(ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = 0.0f));
@@ -7596,7 +7801,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                         updateFieldRight(0);
 
                         if (sideButtons != null) {
-                            sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, false, false);
+                            showSideAttachButton(false, false);
                         }
                         if (attachButton != null) {
                             attachButton.setAlpha(attachButtonAlpha = 0.0f);
@@ -7663,7 +7868,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                             attachButtonAnimator = null;
                         }
                         if (sideButtons != null) {
-                            sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, captionNearAttach, true);
+                            showSideAttachButton(captionNearAttach, true);
                             if (attachButton != null) {
                                 animators.add(ObjectAnimator.ofFloat(attachButton, View.ALPHA, attachButtonAlpha = captionNearAttach ? 0.0f : 1.0f));
                                 animators.add(ObjectAnimator.ofFloat(attachButton, View.SCALE_X, captionNearAttach ? 0.5f : 1.0f));
@@ -7830,7 +8035,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                         updateFieldRight(0);
 
                         if (sideButtons != null) {
-                            sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, captionNearAttach, true);
+                            showSideAttachButton(captionNearAttach, true);
                             if (attachButton != null) {
                                 attachButton.setAlpha(attachButtonAlpha = captionNearAttach ? 0.0f : 1.0f);
                                 attachButton.setScaleX(captionNearAttach ? 0.5f : 1.0f);
@@ -7856,7 +8061,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                 }
             } else {
                 if (sideButtons != null) {
-                    sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, captionNearAttach, true);
+                    showSideAttachButton(captionNearAttach, true);
                     if (attachButton != null) {
                         if (attachButtonAnimator != null) {
                             attachButtonAnimator.cancel();
@@ -7894,7 +8099,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                     animators.add(ObjectAnimator.ofFloat(attachLayout, ATTACH_LAYOUT_ALPHA, 1.0f));
                     animators.add(ObjectAnimator.ofFloat(attachLayout, View.SCALE_X, 1.0f));
                     if (sideButtons != null) {
-                        sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, false, true);
+                        showSideAttachButton(false, true);
                     }
                     if (attachButton != null) {
                         if (attachButtonAnimator != null) {
@@ -8077,7 +8282,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                     animators.add(ObjectAnimator.ofFloat(attachLayout, ATTACH_LAYOUT_ALPHA, 1.0f));
                     animators.add(ObjectAnimator.ofFloat(attachLayout, View.SCALE_X, 1.0f));
                     if (sideButtons != null) {
-                        sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, false, true);
+                        showSideAttachButton(false, true);
                     }
                     if (attachButton != null) {
                         if (attachButtonAnimator != null) {
@@ -8479,7 +8684,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                 );
             }
             if (sideButtons != null) {
-                sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, false, true);
+                showSideAttachButton(false, true);
             }
 
             runningAnimationAudio.playTogether(
@@ -8624,7 +8829,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                     );
                 }
                 if (sideButtons != null) {
-                    sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, false, true);
+                    showSideAttachButton(false, true);
                 }
 
                 recordIsCanceled = true;
@@ -8994,7 +9199,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                         );
                     }
                     if (sideButtons != null) {
-                        sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, false, true);
+                        showSideAttachButton(false, true);
                     }
                     if (botButton != null) {
                         iconsAnimator.playTogether(
@@ -9035,7 +9240,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                         );
                     }
                     if (sideButtons != null) {
-                        sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, false, true);
+                        showSideAttachButton(false, true);
                     }
                     if (scheduledButton != null) {
                         icons2.playTogether(
@@ -9141,7 +9346,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                     );
                 }
                 if (sideButtons != null) {
-                    sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, false, true);
+                    showSideAttachButton(false, true);
                 }
                 if (scheduledButton != null) {
                     scheduledButton.setTranslationX(0);
@@ -9445,7 +9650,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
                 doneButton.requestLayout();
             } else {
                 doneButton.setStarsPrice(0, 1, true);
-                doneButton.setLayoutParams(LayoutHelper.createFrame(38, 38, Gravity.BOTTOM | Gravity.RIGHT));
+                doneButton.setLayoutParams(LayoutHelper.createFrame(38, 38, Gravity.BOTTOM | Gravity.RIGHT, 5, 5, 5, 5));
                 doneButton.requestLayout();
             }
 
@@ -13364,10 +13569,10 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
     @Override
     protected void dispatchDraw(Canvas canvas) {
         super.dispatchDraw(canvas);
-        if (topView == null || topView.getVisibility() != View.VISIBLE || getTopViewEnterProgress() <= 0f) {
+        if (topLineView != null || topView == null || topView.getVisibility() != View.VISIBLE || getTopViewEnterProgress() <= 0f) {
             return;
         }
-        final int y = Math.round(getMeasuredHeight() - animatorInputFieldHeight.getFactor());
+        final int y = Math.round(animatedTop + topView.getLayoutParams().height + 1);
         backgroundPaint.setColor(0x33000000);
         canvas.drawRect(0, y, getMeasuredWidth(), y + 1, backgroundPaint);
     }
@@ -13382,6 +13587,11 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
     private Paint getThemedPaint(String paintKey) {
         Paint paint = resourcesProvider != null ? resourcesProvider.getPaint(paintKey) : null;
         return paint != null ? paint : Theme.getThemePaint(paintKey);
+    }
+
+    public void setChatSearchExpandOffset(float chatSearchExpandOffset) {
+        this.chatSearchExpandOffset = chatSearchExpandOffset;
+        invalidate();
     }
 
     public void setHorizontalPadding(float leftPadding, float rightPadding, float progress, boolean allowShare) {
@@ -14068,15 +14278,22 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
         this.sideButtons = sideButtons;
     }
 
+    private void showSideAttachButton(boolean visible, boolean animated) {
+        if (sideButtons != null) {
+            sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, visible, animated);
+        }
+        if (delegate != null) {
+            delegate.onFloatingAttachButtonVisibilityChanged(visible, animated);
+        }
+    }
+
     public boolean isInTopViewVisibilityAnimating() {
-        return animatorTopViewVisibility.isAnimating();
+        return currentTopViewAnimation != null;
     }
 
     private static final int ANIMATOR_ID_INPUT_FIELD_HEIGHT = 0;
-    private static final int ANIMATOR_ID_TOP_VIEW_VISIBILITY = 1;
 
     private final FactorAnimator animatorInputFieldHeight = new FactorAnimator(ANIMATOR_ID_INPUT_FIELD_HEIGHT, this, ChatListItemAnimator.DEFAULT_INTERPOLATOR, ChatListItemAnimator.DEFAULT_DURATION);
-    private final BoolAnimator animatorTopViewVisibility = new BoolAnimator(ANIMATOR_ID_TOP_VIEW_VISIBILITY, this, ChatListItemAnimator.DEFAULT_INTERPOLATOR, ChatListItemAnimator.DEFAULT_DURATION + 20);
 
     @Override
     public void onFactorChanged(int id, float factor, float fraction, FactorAnimator callee) {
@@ -14086,24 +14303,19 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
             checkUi_IslandTotalHeight();
             checkUi_TopViewVisibility();
         }
-        if (id == ANIMATOR_ID_TOP_VIEW_VISIBILITY) {
-            checkUi_IslandTotalHeight();
-            checkUi_TopViewVisibility();
-        }
         invalidate();
     }
 
     private void checkUi_TopViewVisibility() {
-        final float visibility = animatorTopViewVisibility.getFloatValue();
-
         if (topView != null) {
-            final float y = getMeasuredHeight() - animatorInputFieldHeight.getFactor();
-
-            topView.setTranslationY(y - topView.getMeasuredHeight() * visibility);
-            topView.setVisibility(visibility > 0 ? VISIBLE : GONE);
+            topView.setTranslationY(animatedTop + (1f - topViewEnterProgress) * topView.getLayoutParams().height);
+            topView.setVisibility(topViewEnterProgress > 0 || topViewShowed ? VISIBLE : GONE);
         }
-
-        resizeForTopView(visibility > 0);
+        if (topLineView != null) {
+            topLineView.setAlpha(topViewEnterProgress);
+            topLineView.setTranslationY(animatedTop);
+            topLineView.setVisibility(topViewEnterProgress > 0 || topViewShowed ? VISIBLE : GONE);
+        }
     }
 
 
@@ -14114,8 +14326,8 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
             animatorInputFieldHeight.getFactor();
 
         final float topViewVisibility = target ?
-            (animatorTopViewVisibility.getValue() ? 1 : 0):
-            animatorTopViewVisibility.getFloatValue();
+            (allowShowTopView && topViewShowed ? 1 : 0):
+            (allowShowTopView && resizeForTopViewLastShow ? topViewEnterProgress : 0);
 
         return fieldHeight + (topView != null ? topView.getMeasuredHeight() : 0) * topViewVisibility;
     }
@@ -14138,6 +14350,12 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
         return target ?
             currentIslandTotalHeightTarget:
             currentIslandTotalHeight;
+    }
+
+    public float getInputFieldHeight(boolean target) {
+        return target ?
+            animatorInputFieldHeight.getToFactor():
+            animatorInputFieldHeight.getFactor();
     }
 
     protected void onChangedIslandTotalHeight(float newTotalHeight) {
