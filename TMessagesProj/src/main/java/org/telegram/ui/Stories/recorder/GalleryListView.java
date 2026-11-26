@@ -25,6 +25,7 @@ import android.graphics.Shader;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
+import android.os.Bundle;
 import android.provider.MediaStore;
 import android.text.Layout;
 import android.text.SpannableStringBuilder;
@@ -36,7 +37,6 @@ import android.util.LruCache;
 import android.util.Pair;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -52,8 +52,6 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearSmoothScrollerCustom;
 import androidx.recyclerview.widget.RecyclerView;
-
-import com.google.android.exoplayer2.scheduler.RequirementsWatcher;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BotWebViewVibrationEffect;
@@ -921,6 +919,10 @@ public class GalleryListView extends FrameLayout implements NotificationCenter.N
         private float aspectRatio;
         private final boolean alwaysShowCheckbox;
 
+        public Runnable accessibilityClick;
+        public Runnable accessibilityLongClick;
+        private CharSequence accessibilityText;
+
         public Cell(Context context, Theme.ResourcesProvider resourcesProvider, float ratio, boolean alwaysShowCheckbox) {
             super(context);
             aspectRatio = ratio;
@@ -954,6 +956,8 @@ public class GalleryListView extends FrameLayout implements NotificationCenter.N
             checkBoxContainer.addView(checkBox, LayoutHelper.createFrame(26, 26, Gravity.CENTER));
             addView(checkBoxContainer, LayoutHelper.createFrame(5 + 26 + 5, 5 + 26 + 5, Gravity.RIGHT | Gravity.TOP, 0, 0, 0, 0));
             checkBoxContainer.setVisibility(VISIBLE);
+            checkBoxContainer.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            checkBox.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
 
             setWillNotDraw(false);
         }
@@ -981,9 +985,16 @@ public class GalleryListView extends FrameLayout implements NotificationCenter.N
                 setDraft(false);
                 setDuration(LocaleController.formatPluralString("StoryDrafts", draftsCount));
                 drawDurationPlay = false;
+                accessibilityText = LocaleController.formatPluralString("StoryDrafts", draftsCount);
             } else {
                 setDraft(storyEntry != null && storyEntry.isDraft);
                 setDuration(storyEntry != null && storyEntry.isVideo ? AndroidUtilities.formatShortDuration((int) Math.max(0L, storyEntry.duration * (storyEntry.right - storyEntry.left) / 1000L)) : null);
+                if (storyEntry != null && storyEntry.isVideo) {
+                    final int sec = (int) Math.max(0L, storyEntry.duration * (storyEntry.right - storyEntry.left) / 1000L);
+                    accessibilityText = LocaleController.getString(R.string.StoryDraft) + ", " + LocaleController.formatDuration(sec);
+                } else {
+                    accessibilityText = LocaleController.getString(R.string.StoryDraft);
+                }
             }
             loadBitmap(storyEntry);
         }
@@ -992,8 +1003,51 @@ public class GalleryListView extends FrameLayout implements NotificationCenter.N
             currentObject = photoEntry;
             setDuration(photoEntry != null && photoEntry.isVideo ? AndroidUtilities.formatShortDuration(photoEntry.duration) : null);
             setDraft(false);
+            if (photoEntry == null) {
+                accessibilityText = null;
+            } else if (photoEntry.isVideo) {
+                accessibilityText = LocaleController.getString(R.string.AttachVideo) + ", " + LocaleController.formatDuration(photoEntry.duration);
+            } else {
+                accessibilityText = LocaleController.getString(R.string.AttachPhoto);
+            }
             loadBitmap(photoEntry);
             invalidate();
+        }
+
+        @Override
+        public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(info);
+            final boolean checkable = checkBoxContainer != null && checkBoxContainer.getVisibility() == VISIBLE;
+            if (checkable) {
+                info.setClassName("android.widget.CheckBox");
+                info.setCheckable(true);
+                info.setChecked(checkBox != null && checkBox.isChecked());
+            } else {
+                info.setClassName("android.widget.ImageView");
+            }
+            info.setClickable(true);
+            info.setEnabled(true);
+            info.addAction(AccessibilityNodeInfo.ACTION_CLICK);
+            if (accessibilityLongClick != null) {
+                info.setLongClickable(true);
+                info.addAction(AccessibilityNodeInfo.ACTION_LONG_CLICK);
+            }
+            if (accessibilityText != null) {
+                info.setContentDescription(accessibilityText);
+            }
+        }
+
+        @Override
+        public boolean performAccessibilityAction(int action, Bundle arguments) {
+            if (action == AccessibilityNodeInfo.ACTION_CLICK && accessibilityClick != null) {
+                accessibilityClick.run();
+                return true;
+            }
+            if (action == AccessibilityNodeInfo.ACTION_LONG_CLICK && accessibilityLongClick != null) {
+                accessibilityLongClick.run();
+                return true;
+            }
+            return super.performAccessibilityAction(action, arguments);
         }
 
         public void setCheckbox(boolean visible, int checked, boolean animated) {
@@ -1520,6 +1574,19 @@ public class GalleryListView extends FrameLayout implements NotificationCenter.N
             } else if (viewType == VIEW_TYPE_ENTRY) {
                 Cell cell = (Cell) holder.itemView;
                 cell.setRounding(position == 2, position == 4);
+
+                cell.accessibilityClick = () -> {
+                    int p = listView.getChildAdapterPosition(cell);
+                    if (p != RecyclerView.NO_POSITION) {
+                        listView.clickItem(cell, p);
+                    }
+                };
+                cell.accessibilityLongClick = () -> {
+                    int p = listView.getChildAdapterPosition(cell);
+                    if (p != RecyclerView.NO_POSITION) {
+                        listView.longClickItem(cell, p);
+                    }
+                };
 
                 int index = position - 2;
                 if (containsDraftFolder) {

@@ -314,8 +314,8 @@ public class UnconfirmedAuthHintCell extends BlurredFrameLayout {
         linearLayout.addView(messageTextView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 40, 9, 40, 0));
 
         FrameLayout warningLayout = new FrameLayout(getContext());
-        warningLayout.setPadding(dp(10), dp(10), dp(10), dp(10));
-        warningLayout.setBackground(Theme.createRoundRectDrawable(dp(8), Theme.multAlpha(Theme.getColor(Theme.key_text_RedBold), Theme.isCurrentThemeDark() ? .2f : .15f)));
+        warningLayout.setPadding(dp(24), dp(10), dp(24), dp(10));
+        warningLayout.setBackground(Theme.createRoundRectDrawable(dp(12), Theme.multAlpha(Theme.getColor(Theme.key_text_RedBold), Theme.isCurrentThemeDark() ? .2f : .15f)));
 
         TextView warningTextView = new TextView(getContext());
         warningTextView.setTypeface(AndroidUtilities.bold());

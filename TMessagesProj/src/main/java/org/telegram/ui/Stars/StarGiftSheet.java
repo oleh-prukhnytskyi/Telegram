@@ -1940,6 +1940,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             addView(resellPriceView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 24, Gravity.LEFT | Gravity.TOP, 12, 14, 0, 0));
 
             optionsView = new ImageView(context);
+            optionsView.setContentDescription(getString(R.string.AccDescrGoBack));
             optionsView.setImageResource(R.drawable.media_more);
             optionsView.setScaleType(ImageView.ScaleType.CENTER);
             optionsView.setBackground(Theme.createSelectorDrawable(0x20ffffff, Theme.RIPPLE_MASK_CIRCLE_20DP));

@@ -21,6 +21,8 @@ public class CubicBezierInterpolator implements Interpolator {
     public static final Interpolator EmphasizedDecelerate = Build.VERSION.SDK_INT >= 21 ? new PathInterpolator(0.05f, 0.7f, 0.1f, 1f) : new LinearInterpolator();
     public static final Interpolator EmphasizedAccelerate = Build.VERSION.SDK_INT >= 21 ? new PathInterpolator(0.3f, 0f, 0.8f, 0.15f) : new LinearInterpolator();
 
+    public static final Interpolator StandardDecelerate = new PathInterpolator(0f, 0f, 0f, 1f);
+
     protected PointF start;
     protected PointF end;
     protected PointF a = new PointF();

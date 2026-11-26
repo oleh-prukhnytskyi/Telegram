@@ -74,6 +74,7 @@ import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ChatActionCell;
 import org.telegram.ui.Cells.ChatMessageCell;
+import org.telegram.ui.Cells.CollapseTextCell;
 import org.telegram.ui.Cells.GraySectionCell;
 import org.telegram.ui.Cells.ShadowSectionCell;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
@@ -1236,9 +1237,7 @@ public class RecyclerListView extends RecyclerView {
                                     ((TransitionDrawable) d).resetTransition();
                                 }
                             }
-                            if (Build.VERSION.SDK_INT >= 21) {
-                                selectorDrawable.setHotspot(event.getX(), event.getY());
-                            }
+                            selectorDrawable.setHotspot(event.getX(), event.getY());
                         }
                         updateSelectorState();
                     } else {
@@ -1337,7 +1336,7 @@ public class RecyclerListView extends RecyclerView {
                 if (d instanceof TransitionDrawable) {
                     ((TransitionDrawable) d).resetTransition();
                 }
-                if (event != null && Build.VERSION.SDK_INT >= 21) {
+                if (event != null) {
                     selectorDrawable.setHotspot(event.getX(), event.getY());
                 }
             }
@@ -1860,7 +1859,7 @@ public class RecyclerListView extends RecyclerView {
                             int count = sectionsAdapter.getCountForSection(startSection);
 
                             int pos = sectionsAdapter.getPositionInSectionForPosition(firstVisibleItem);
-                            int sectionOffsetY = maxBottom != 0 && maxBottom < (getMeasuredHeight() - getPaddingBottom()) ? 0 : sectionOffset;
+                            int sectionOffsetY = maxBottom != 0 && maxBottom < (getMeasuredHeight() - getPaddingBottom()) ? -paddingTop : sectionOffset;
 
                             if (pos == count - 1) {
                                 int headerHeight = pinnedHeader.getHeight();
@@ -2094,9 +2093,7 @@ public class RecyclerListView extends RecyclerView {
                         ((TransitionDrawable) d).resetTransition();
                     }
                 }
-                if (Build.VERSION.SDK_INT >= 21) {
-                    selectorDrawable.setHotspot(holder.itemView.getMeasuredWidth() / 2, holder.itemView.getMeasuredHeight() / 2);
-                }
+                selectorDrawable.setHotspot(holder.itemView.getMeasuredWidth() / 2, holder.itemView.getMeasuredHeight() / 2);
             }
             if (selectorDrawable != null && selectorDrawable.isStateful()) {
                 if (selectorDrawable.setState(getDrawableStateForSelector())) {
@@ -2363,7 +2360,7 @@ public class RecyclerListView extends RecyclerView {
                 selectorDrawable.setVisible(true, false);
             }
         }
-        if (Build.VERSION.SDK_INT >= 21 && manageHotspot) {
+        if (manageHotspot) {
             selectorDrawable.setHotspot(x, y);
         }
     }
@@ -3061,11 +3058,11 @@ public class RecyclerListView extends RecyclerView {
     }
     public void setSections(int padding, float roundRadius, boolean topPadding) {
         setSections(
-                view -> !(view instanceof TextInfoPrivacyCell || view instanceof ShadowSectionCell || view instanceof FiltersSetupActivity.HintInnerCell || view instanceof GraySectionCell) && !Objects.equals(view.getTag(), TAG_NOT_SECTION),
-                padding,
-                roundRadius,
-                this::drawBackgroundRect,
-                topPadding
+            view -> !(view instanceof TextInfoPrivacyCell || view instanceof ShadowSectionCell || view instanceof FiltersSetupActivity.HintInnerCell || view instanceof GraySectionCell || view instanceof CollapseTextCell) && !Objects.equals(view.getTag(), TAG_NOT_SECTION),
+            padding,
+            roundRadius,
+            this::drawBackgroundRect,
+            topPadding
         );
     }
     private static Pair<Utilities.CallbackReturn<View, Boolean>, Utilities.CallbackReturn<Integer, Boolean>> cachedIsViewTypeShadow(RecyclerListView listView, Utilities.CallbackReturn<View, Boolean> isSectionView) {
@@ -3231,14 +3228,14 @@ public class RecyclerListView extends RecyclerView {
         }
 
         AndroidUtilities.rectTmp.set(
-                child.getX(),
-                Math.max(applyPaddingToSections ? getPaddingTop() : -sectionRadius, child.getY()),
-                child.getX() + child.getWidth(),
-                Math.min(getHeight() - (applyPaddingToSections ? getPaddingBottom() : -sectionRadius), child.getY() + child.getHeight())
+            child.getX(),
+            Math.max(applyPaddingToSections ? getPaddingTop() : -sectionRadius, top(child)),
+            child.getX() + child.getWidth(),
+            Math.min(getHeight() - (applyPaddingToSections ? getPaddingBottom() : -sectionRadius), bottom(child))
         );
         if (prev && next) {
-            prev = child.getY() >= AndroidUtilities.rectTmp.top;
-            next = child.getY() + child.getHeight() <= AndroidUtilities.rectTmp.bottom;
+            prev = top(child) >= AndroidUtilities.rectTmp.top;
+            next = bottom(child) <= AndroidUtilities.rectTmp.bottom;
             if (prev && next) return;
         }
         if (!prev && !next) {
@@ -3272,6 +3269,22 @@ public class RecyclerListView extends RecyclerView {
         return sectionsItemDecoration != null;
     }
 
+    public static float top(View child) {
+        if (child.getTag(R.id.dragging) != null) {
+            return child.getTop();
+        } else {
+            return child.getY();
+        }
+    }
+
+    public static float bottom(View child) {
+        if (child.getTag(R.id.dragging) != null) {
+            return child.getBottom();
+        } else {
+            return child.getY() + child.getHeight();
+        }
+    }
+
     public Drawable getClipBackground(View child) {
         if (child.getParent() != this || !hasSections() || !sectionsItemDecoration.isSectionItem.run(child)) return null;
 
@@ -3288,14 +3301,14 @@ public class RecyclerListView extends RecyclerView {
 
         final RectF rect = new RectF();
         rect.set(
-                child.getX(),
-                Math.max(applyPaddingToSections ? getPaddingTop() : 0, child.getY()),
-                child.getX() + child.getWidth(),
-                Math.min(getHeight() - (applyPaddingToSections ? getPaddingBottom() : 0), child.getY() + child.getHeight())
+            child.getX(),
+            Math.max(applyPaddingToSections ? getPaddingTop() : 0, top(child)),
+            child.getX() + child.getWidth(),
+            Math.min(getHeight() - (applyPaddingToSections ? getPaddingBottom() : 0), bottom(child))
         );
         if (prev && next) {
-            prev = child.getY() >= rect.top;
-            next = child.getY() + child.getHeight() <= rect.bottom;
+            prev = top(child) >= rect.top;
+            next = bottom(child) <= rect.bottom;
             if (prev && next) return Theme.createRoundRectDrawable(0, Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
         }
         final Path clipPath = new Path();

@@ -14,6 +14,7 @@ import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.database.Cursor;
+import android.graphics.Bitmap;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.os.Build;
@@ -34,6 +35,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.ImageLoader;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MessageObject;
@@ -41,6 +43,7 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
+import org.telegram.messenger.audioinfo.AudioInfo;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
@@ -53,6 +56,7 @@ import java.util.ArrayList;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.LinearSmoothScroller;
 import androidx.recyclerview.widget.RecyclerView;
+import static org.telegram.messenger.AndroidUtilities.dp;
 
 public class ChatAttachAlertAudioLayout extends ChatAttachAlert.AttachAlertLayout implements NotificationCenter.NotificationCenterDelegate {
 
@@ -536,7 +540,7 @@ public class ChatAttachAlertAudioLayout extends ChatAttachAlert.AttachAlertLayou
             try (Cursor cursor = ApplicationLoader.applicationContext.getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, projection, MediaStore.Audio.Media.IS_MUSIC + " != 0", null, MediaStore.Audio.Media.TITLE)) {
                 int id = -2000000000;
                 while (cursor.moveToNext()) {
-                    MediaController.AudioEntry audioEntry = new MediaController.AudioEntry();
+                    final MediaController.AudioEntry audioEntry = new MediaController.AudioEntry();
                     audioEntry.id = cursor.getInt(0);
                     audioEntry.author = cursor.getString(1);
                     audioEntry.title = cursor.getString(2);
@@ -544,9 +548,9 @@ public class ChatAttachAlertAudioLayout extends ChatAttachAlert.AttachAlertLayou
                     audioEntry.duration = (int) (cursor.getLong(4) / 1000);
                     audioEntry.genre = cursor.getString(5);
 
-                    File file = new File(audioEntry.path);
+                    final File file = new File(audioEntry.path);
 
-                    TLRPC.TL_message message = new TLRPC.TL_message();
+                    final TLRPC.TL_message message = new TLRPC.TL_message();
                     message.out = true;
                     message.id = id;
                     message.peer_id = new TLRPC.TL_peerUser();
@@ -560,7 +564,7 @@ public class ChatAttachAlertAudioLayout extends ChatAttachAlert.AttachAlertLayou
                     message.media.document = new TLRPC.TL_document();
                     message.flags |= TLRPC.MESSAGE_FLAG_HAS_MEDIA | TLRPC.MESSAGE_FLAG_HAS_FROM_ID;
 
-                    String ext = FileLoader.getFileExtension(file);
+                    final String ext = FileLoader.getFileExtension(file);
 
                     message.media.document.id = 0;
                     message.media.document.access_hash = 0;
@@ -570,18 +574,30 @@ public class ChatAttachAlertAudioLayout extends ChatAttachAlert.AttachAlertLayou
                     message.media.document.size = (int) file.length();
                     message.media.document.dc_id = 0;
 
-                    TLRPC.TL_documentAttributeAudio attributeAudio = new TLRPC.TL_documentAttributeAudio();
+                    final TLRPC.TL_documentAttributeAudio attributeAudio = new TLRPC.TL_documentAttributeAudio();
                     attributeAudio.duration = audioEntry.duration;
                     attributeAudio.title = audioEntry.title;
                     attributeAudio.performer = audioEntry.author;
                     attributeAudio.flags |= 3;
                     message.media.document.attributes.add(attributeAudio);
 
-                    TLRPC.TL_documentAttributeFilename fileName = new TLRPC.TL_documentAttributeFilename();
+                    final TLRPC.TL_documentAttributeFilename fileName = new TLRPC.TL_documentAttributeFilename();
                     fileName.file_name = file.getName();
                     message.media.document.attributes.add(fileName);
 
                     audioEntry.messageObject = new MessageObject(parentAlert.currentAccount, message, false, true);
+
+                    final AudioInfo info = AudioInfo.getAudioInfo(file);
+                    if (info != null && info.getCover() != null) {
+                        final int size = dp(44);
+                        final Bitmap bitmap = info.getCover();
+                        if (bitmap.getWidth() > size || bitmap.getHeight() > size) {
+                            final float scale = Math.min((float) size / bitmap.getWidth(), (float) size / bitmap.getHeight());
+                            audioEntry.messageObject.audioCover = Bitmap.createScaledBitmap(bitmap, (int) (bitmap.getWidth() * scale), (int) (bitmap.getHeight() * scale), true);
+                        } else {
+                            audioEntry.messageObject.audioCover = bitmap;
+                        }
+                    }
 
                     newAudioEntries.add(audioEntry);
                     id--;

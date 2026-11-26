@@ -884,11 +884,11 @@ public class TopicsController extends BaseController {
                     applyPinnedOrder(chatId, prevOrder);
                     AndroidUtilities.runOnUIThread(() -> {
                         fragment.showDialog(
-                                new AlertDialog.Builder(fragment.getContext())
-                                        .setTitle(LocaleController.getString(R.string.LimitReached))
-                                        .setMessage(LocaleController.formatString("LimitReachedPinnedTopics", R.string.LimitReachedPinnedTopics, MessagesController.getInstance(currentAccount).topicsPinnedLimit))
-                                        .setPositiveButton(LocaleController.getString(R.string.OK), null)
-                                        .create()
+                            new AlertDialog.Builder(fragment.getContext())
+                                .setTitle(LocaleController.getString(R.string.LimitReached))
+                                .setMessage(LocaleController.formatString(R.string.LimitReachedPinnedTopics, MessagesController.getInstance(currentAccount).topicsPinnedLimit))
+                                .setPositiveButton(LocaleController.getString(R.string.OK), null)
+                                .create()
                         );
                     });
                 } else if ("PINNED_TOPIC_NOT_MODIFIED".equals(error.text)) {

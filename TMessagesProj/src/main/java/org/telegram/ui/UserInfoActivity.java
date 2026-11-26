@@ -1,7 +1,10 @@
 package org.telegram.ui;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
+import static org.telegram.messenger.AndroidUtilities.replaceArrows;
+import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.messenger.LocaleController.getString;
+import static org.telegram.ui.Cells.TextCell.applyNewSpan;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -31,6 +34,7 @@ import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Business.ChatbotsActivity;
 import org.telegram.ui.Business.LocationActivity;
 import org.telegram.ui.Business.OpeningHoursActivity;
 import org.telegram.ui.Cells.EditTextCell;
@@ -38,12 +42,14 @@ import org.telegram.ui.Components.AlertsCreator;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.CircularProgressDrawable;
 import org.telegram.ui.Components.CrossfadeDrawable;
+import org.telegram.ui.Components.IconBackgroundColors;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalFragment;
 
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Objects;
 
 public class UserInfoActivity extends UniversalFragment implements NotificationCenter.NotificationCenterDelegate {
 
@@ -51,6 +57,7 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
     private EditTextCell lastNameEdit;
     private EditTextCell bioEdit;
 
+    private int bioInfoHash = Integer.MIN_VALUE;
     private CharSequence bioInfo;
     private CharSequence birthdayInfo;
 
@@ -81,6 +88,112 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
         }
     }
 
+    private void openBioSettings() {
+        presentFragment(new PrivacyControlActivity(ContactsController.PRIVACY_RULES_TYPE_BIO, true));
+    }
+
+    private void updateBioInfo() {
+        final int oldBioInfoHash = bioInfoHash;
+        final boolean hasBio = bioEdit != null && !TextUtils.isEmpty(bioEdit.getText());
+        if (!hasBio) {
+            bioInfo = getString(R.string.EditProfileBioInfo2);
+            bioInfoHash = Objects.hash(0);
+        } else {
+            final ArrayList<TLRPC.PrivacyRule> bioRules = getContactsController().getPrivacyRules(ContactsController.PRIVACY_RULES_TYPE_BIO);
+            if (bioRules == null) {
+                bioInfo = getString(R.string.Loading);
+                bioInfoHash = Objects.hash(1);
+            } else {
+                int type = -1, currentType = -1;
+                Boolean premium = null, miniapps = null;
+                boolean hadAllowContacts = false;
+                int currentPlus = 0, currentMinus = 0;
+                for (int a = 0; a < bioRules.size(); a++) {
+                    final TLRPC.PrivacyRule rule = bioRules.get(a);
+                    if (rule instanceof TLRPC.TL_privacyValueAllowChatParticipants) {
+                        final TLRPC.TL_privacyValueAllowChatParticipants privacyValueAllowChatParticipants = (TLRPC.TL_privacyValueAllowChatParticipants) rule;
+                        for (int b = 0, N = privacyValueAllowChatParticipants.chats.size(); b < N; b++) {
+                            final TLRPC.Chat chat = getMessagesController().getChat(privacyValueAllowChatParticipants.chats.get(b));
+                            if (chat != null) {
+                                currentPlus += Math.max(0, chat.participants_count - 1);
+                            }
+                        }
+                    } else if (rule instanceof TLRPC.TL_privacyValueDisallowChatParticipants) {
+                        final TLRPC.TL_privacyValueDisallowChatParticipants privacyValueDisallowChatParticipants = (TLRPC.TL_privacyValueDisallowChatParticipants) rule;
+                        for (int b = 0, N = privacyValueDisallowChatParticipants.chats.size(); b < N; b++) {
+                            final TLRPC.Chat chat = getMessagesController().getChat(privacyValueDisallowChatParticipants.chats.get(b));
+                            if (chat != null) {
+                                currentMinus += Math.max(0, chat.participants_count - 1);
+                            }
+                        }
+                    } else if (rule instanceof TLRPC.TL_privacyValueAllowUsers) {
+                        final TLRPC.TL_privacyValueAllowUsers privacyValueAllowUsers = (TLRPC.TL_privacyValueAllowUsers) rule;
+                        currentPlus += privacyValueAllowUsers.users.size();
+                    } else if (rule instanceof TLRPC.TL_privacyValueDisallowUsers) {
+                        final TLRPC.TL_privacyValueDisallowUsers privacyValueDisallowUsers = (TLRPC.TL_privacyValueDisallowUsers) rule;
+                        currentMinus += privacyValueDisallowUsers.users.size();
+                    } else if (rule instanceof TLRPC.TL_privacyValueAllowAll) {
+                        type = 0;
+                    } else if (rule instanceof TLRPC.TL_privacyValueDisallowAll && !hadAllowContacts) {
+                        type = 1;
+                    } else if (rule instanceof TLRPC.TL_privacyValueAllowContacts) {
+                        hadAllowContacts = true;
+                        type = 2;
+                    } else if (type == -1) {
+                        if (rule instanceof TLRPC.TL_privacyValueAllowAll) {
+                            type = 0;
+                        } else if (rule instanceof TLRPC.TL_privacyValueDisallowAll && !hadAllowContacts) {
+                            type = 1;
+                        } else {
+                            type = 2;
+                        }
+                    }
+                }
+                if (type == PrivacyControlActivity.TYPE_EVERYBODY || type == -1 && (currentMinus > 0 || miniapps != null && !miniapps)) {
+                    currentType = PrivacyControlActivity.TYPE_EVERYBODY;
+                } else if (type == PrivacyControlActivity.TYPE_CONTACTS || type == -1 && currentMinus > 0 && currentPlus > 0) {
+                    currentType = PrivacyControlActivity.TYPE_CONTACTS;
+                } else if (type == PrivacyControlActivity.TYPE_NOBODY || type == -1 && (currentPlus > 0 || miniapps != null && miniapps)) {
+                    currentType = PrivacyControlActivity.TYPE_NOBODY;
+                }
+
+                if (currentType == PrivacyControlActivity.TYPE_EVERYBODY) {
+                    if (currentMinus <= 0) {
+                        bioInfo = replaceArrows(AndroidUtilities.replaceSingleTag(getString(R.string.EditProfileBioInfoEveryone), this::openBioSettings), true);
+                    } else {
+                        bioInfo = replaceArrows(AndroidUtilities.replaceSingleTag(formatString(R.string.EditProfileBioInfoEveryoneExcept, currentMinus), this::openBioSettings), true);
+                    }
+                } else if (currentType == PrivacyControlActivity.TYPE_CONTACTS) {
+                    if (currentMinus <= 0 && currentPlus <= 0) {
+                        bioInfo = replaceArrows(AndroidUtilities.replaceSingleTag(getString(R.string.EditProfileBioInfoContacts), this::openBioSettings), true);
+                    } else {
+                        String extra = "";
+                        if (currentPlus > 0) {
+                            extra += "+" + currentPlus;
+                        }
+                        if (currentMinus > 0) {
+                            if (extra.length() > 0) extra += ", ";
+                            extra += "-" + currentMinus;
+                        }
+                        bioInfo = replaceArrows(AndroidUtilities.replaceSingleTag(formatString(R.string.EditProfileBioInfoContactsExtra, extra), this::openBioSettings), true);
+                    }
+                } else if (currentType == PrivacyControlActivity.TYPE_EVERYBODY) {
+                    if (currentPlus <= 0) {
+                        bioInfo = replaceArrows(AndroidUtilities.replaceSingleTag(getString(R.string.EditProfileBioInfoNobody), this::openBioSettings), true);
+                    } else {
+                        bioInfo = replaceArrows(AndroidUtilities.replaceSingleTag(formatString(R.string.EditProfileBioInfoNobodyExcept, currentPlus), this::openBioSettings), true);
+                    }
+                } else {
+                    bioInfo = AndroidUtilities.replaceSingleTag(getString(R.string.EditProfileBioInfoUnknown), this::openBioSettings);
+                }
+                bioInfoHash = Objects.hash(10 + currentType, currentPlus, currentMinus);
+            }
+        }
+        if (oldBioInfoHash != bioInfoHash && listView != null) {
+            listView.adapter.update(true);
+        }
+    }
+
     @Override
     public View createView(Context context) {
         firstNameEdit = new EditTextCell(context, getString(R.string.EditProfileFirstName), false, false, -1, resourceProvider) {
@@ -102,19 +215,18 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
         };
         lastNameEdit.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
         lastNameEdit.hideKeyboardOnEnter();
-        bioEdit = new EditTextCell(context, getString(R.string.EditProfileBioHint), true, false, getMessagesController().getAboutLimit(), resourceProvider) {
+        bioEdit = new EditTextCell(context, getString(R.string.EditProfileBioHint2), true, false, getMessagesController().getAboutLimit(), resourceProvider) {
             @Override
             protected void onTextChanged(CharSequence newText) {
                 super.onTextChanged(newText);
                 checkDone(true);
+                updateBioInfo();
             }
         };
         bioEdit.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
         bioEdit.setShowLimitWhenEmpty(true);
-
-        bioInfo = AndroidUtilities.replaceSingleTag(getString(R.string.EditProfileBioInfo), () -> {
-            presentFragment(new PrivacyControlActivity(ContactsController.PRIVACY_RULES_TYPE_BIO, true));
-        });
+        updateBioInfo();
+        bioInfo = AndroidUtilities.replaceSingleTag(getString(R.string.EditProfileBioInfo2), this::openBioSettings);
 
         super.createView(context);
 
@@ -146,6 +258,7 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
     private static final int BUTTON_CHANNEL = 3;
     private static final int BUTTON_HOURS = 4;
     private static final int BUTTON_LOCATION = 5;
+    private static final int BUTTON_AI = 6;
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
@@ -191,9 +304,8 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
         if (hadLocation) {
             items.add(UItem.asButton(BUTTON_LOCATION, R.drawable.msg_map, getString(R.string.EditProfileLocation)));
         }
-        if (hadLocation || hadHours) {
-            items.add(UItem.asShadow(-3, null));
-        }
+        items.add(UItem.asButton(BUTTON_AI, R.drawable.premium_ai_editor, applyNewSpan(getString(R.string.EditProfileChatAutomation))));
+        items.add(UItem.asShadow(-3, getString(R.string.EditProfileChatAutomationInfo)));
     }
 
     public static String birthdayString(TL_account.TL_birthday birthday) {
@@ -265,6 +377,8 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
             presentFragment(new LocationActivity());
         } else if (item.id == BUTTON_HOURS) {
             presentFragment(new OpeningHoursActivity());
+        } else if (item.id == BUTTON_AI) {
+            presentFragment(new ChatbotsActivity());
         }
     }
 
@@ -278,6 +392,7 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
         if (id == NotificationCenter.userInfoDidLoad) {
             setValue();
         } else if (id == NotificationCenter.privacyRulesUpdated) {
+            updateBioInfo();
             if (listView != null) {
                 listView.adapter.update(true);
             }

@@ -7,6 +7,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.WindowInsetsCompat;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.AnimationNotificationsLocker;
 import org.telegram.ui.ActionBar.AdjustPanLayoutHelper;
 
 import me.vkryl.android.animator.FactorAnimator;
@@ -18,6 +19,7 @@ public class WindowInsetsStateHolder implements WindowInsetsProvider, WindowInse
     private final VariableFloat keyboardVisibility = new VariableFloat(0);
     private final VariableRect insetsMaxRect = new VariableRect();
     private final VariableRect insetsImeRect = new VariableRect();
+    private final AnimationNotificationsLocker locker = new AnimationNotificationsLocker();
 
     private final KeyboardState keyboardState = new KeyboardState(this::onKeyboardStateChanged);
     private final Runnable onUpdateListener;
@@ -49,8 +51,23 @@ public class WindowInsetsStateHolder implements WindowInsetsProvider, WindowInse
                 if (changed) {
                     onUpdateListener.run();
                 }
+                checkAnimationsLocker();
             }
         }, AdjustPanLayoutHelper.keyboardInterpolator, AdjustPanLayoutHelper.keyboardDuration);
+    }
+
+    private boolean locked;
+
+    private void checkAnimationsLocker() {
+        final boolean animating = insetsAnimator.isAnimating();
+        if (!locked && animating) {
+            locked = true;
+            locker.lock();
+        }
+        if (locked && !animating) {
+            locked = false;
+            locker.unlock();
+        }
     }
 
     private void onKeyboardStateChanged(KeyboardState.State state) {
@@ -115,6 +132,8 @@ public class WindowInsetsStateHolder implements WindowInsetsProvider, WindowInse
             insetsImeRect.set(inputInsets.left, inputInsets.top, inputInsets.right, inputInsets.bottom);
             onUpdateListener.run();
         }
+
+        checkAnimationsLocker();
     }
 
 

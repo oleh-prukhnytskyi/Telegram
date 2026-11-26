@@ -200,16 +200,6 @@ public class GroupCallSheet {
             }
             textView.setMaxWidth(HintView2.cutInFancyHalf(textView.getText(), textView.getPaint()));
             linearLayout.addView(textView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 2, 0, 2, 25));
-
-//            UniversalRecyclerView listView = new UniversalRecyclerView(context, currentAccount, 0, (items, adapter) -> {
-//                for (long id : participantIds) {
-//                    items.add(UserView.Factory.asUser(id));
-//                }
-//            }, null, null, resourcesProvider);
-//            listView.makeHorizontal();
-//            listView.setPadding(dp(10), 0, dp(10), 0);
-//            listView.setClipToPadding(false);
-//            linearLayout.addView(listView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 122, Gravity.CENTER_HORIZONTAL, 2, 0, 2, 0));
         }
 
         final ButtonWithCounterView joinButton = new ButtonWithCounterView(context, resourcesProvider);

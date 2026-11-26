@@ -22,7 +22,7 @@ public class NestedSizeNotifierLayout extends SizeNotifierFrameLayout implements
     ChildLayout childLayout;
     BottomSheet.ContainerView bottomSheetContainerView;
 
-    int maxTop;
+    int maxTop, maxTopPadding;
     boolean attached;
 
     private boolean childAttached() {
@@ -121,13 +121,17 @@ public class NestedSizeNotifierLayout extends SizeNotifierFrameLayout implements
     }
 
     public void setChildLayout(ChildLayout childLayout) {
+        setChildLayout(childLayout, 0);
+    }
+    public void setChildLayout(ChildLayout childLayout, int maxTopPadding) {
+        this.maxTopPadding = maxTopPadding;
         if (this.childLayout != childLayout) {
             this.childLayout = childLayout;
             if (attached && childLayout != null && childLayout.getListView() != null) {
                 childLayout.getListView().addOnLayoutChangeListener(this);
             }
-            updateMaxTop();
         }
+        updateMaxTop();
     }
 
     @Override

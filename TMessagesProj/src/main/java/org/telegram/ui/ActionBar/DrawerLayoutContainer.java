@@ -105,8 +105,6 @@ public class DrawerLayoutContainer extends FrameLayout {
         super(context);
 
         minDrawerMargin = (int) (MIN_DRAWER_MARGIN * AndroidUtilities.density + 0.5f);
-        setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        setFocusableInTouchMode(true);
 
         ViewCompat.setOnApplyWindowInsetsListener(this, (v, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
@@ -545,6 +543,16 @@ public class DrawerLayoutContainer extends FrameLayout {
     @SuppressLint("NewApi")
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (!BuildVars.USE_LEGACY_SYSTEM_INSETS) {
+            final WindowInsetsCompat insetsCompat = ViewCompat.getRootWindowInsets(this);
+            if (insetsCompat != null) {
+                final Insets systemInsets = insetsCompat.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars());
+
+                AndroidUtilities.statusBarHeight = systemInsets.top;
+                AndroidUtilities.navigationBarHeight = systemInsets.bottom;
+            }
+        }
+
         int widthSize = MeasureSpec.getSize(widthMeasureSpec);
         int heightSize = MeasureSpec.getSize(heightMeasureSpec);
 
