@@ -310,53 +310,64 @@ public class LinkEditActivity extends BaseFragment {
         }
 
         TLRPC.Chat chatLocal = getMessagesController().getChat(chatId);
+
+        final boolean approveRestricted = ChatObject.isPublic(chatLocal) && !chatLocal.join_request && !chatLocal.join_to_send;
+
+        approveCell = new TextCheckCell(context) {
+            @Override
+            protected void onDraw(Canvas canvas) {
+                canvas.save();
+                canvas.clipRect(0, 0, getWidth(), getHeight());
+                super.onDraw(canvas);
+                canvas.restore();
+            }
+        };
+        approveCell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundUnchecked));
+        approveCell.setColors(Theme.key_windowBackgroundCheckText, Theme.key_switchTrackBlue, Theme.key_switchTrackBlueChecked, Theme.key_switchTrackBlueThumb, Theme.key_switchTrackBlueThumbChecked);
+        approveCell.setDrawCheckRipple(true);
+        approveCell.setHeight(56);
+        approveCell.setTag(Theme.key_windowBackgroundUnchecked);
+        approveCell.setTextAndCheck(getString(R.string.ApproveNewMembers2), false, false);
+        approveCell.setTypeface(AndroidUtilities.bold());
+        approveCell.setOnClickListener(view -> {
+            if (approveRestricted) {
+                return;
+            }
+            if (subCell != null && subCell.isChecked()) {
+                AndroidUtilities.shakeViewSpring(subCell, shakeDp = -shakeDp);
+                return;
+            }
+
+            TextCheckCell cell = (TextCheckCell) view;
+            boolean newIsChecked = !cell.isChecked();
+            cell.setBackgroundColorAnimated(newIsChecked, Theme.getColor(newIsChecked ? Theme.key_windowBackgroundChecked : Theme.key_windowBackgroundUnchecked));
+            cell.setChecked(newIsChecked);
+            setUsesVisible(!newIsChecked);
+            firstLayout = true;
+
+            if (subCell != null) {
+                if (cell.isChecked()) {
+                    subCell.setChecked(false);
+                    subCell.setCheckBoxIcon(R.drawable.permission_locked);
+                    subEditPriceCell.setVisibility(View.GONE);
+                } else if (inviteToEdit == null) {
+                    subCell.setCheckBoxIcon(0);
+                }
+            }
+        });
+        linearLayout.addView(approveCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 56));
+
+        approveHintCell = new TextInfoPrivacyCell(context);
+        approveHintCell.setBackground(Theme.getThemedDrawableByKey(context, R.drawable.greydivider, Theme.key_windowBackgroundGrayShadow));
+        if (approveRestricted) {
+            approveCell.setCheckBoxIcon(R.drawable.permission_locked);
+            approveHintCell.setText(getString(R.string.ApproveNewMembersUnavailablePublicGroup));
+        } else {
+            approveHintCell.setText(getString(R.string.ApproveNewMembersDescription2));
+        }
+        linearLayout.addView(approveHintCell);
+
         if (chatLocal == null || chatLocal.username == null) {
-            approveCell = new TextCheckCell(context) {
-                @Override
-                protected void onDraw(Canvas canvas) {
-                    canvas.save();
-                    canvas.clipRect(0, 0, getWidth(), getHeight());
-                    super.onDraw(canvas);
-                    canvas.restore();
-                }
-            };
-            approveCell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundUnchecked));
-            approveCell.setColors(Theme.key_windowBackgroundCheckText, Theme.key_switchTrackBlue, Theme.key_switchTrackBlueChecked, Theme.key_switchTrackBlueThumb, Theme.key_switchTrackBlueThumbChecked);
-            approveCell.setDrawCheckRipple(true);
-            approveCell.setHeight(56);
-            approveCell.setTag(Theme.key_windowBackgroundUnchecked);
-            approveCell.setTextAndCheck(getString(R.string.ApproveNewMembers), false, false);
-            approveCell.setTypeface(AndroidUtilities.bold());
-            approveCell.setOnClickListener(view -> {
-                if (subCell != null && subCell.isChecked()) {
-                    AndroidUtilities.shakeViewSpring(subCell, shakeDp = -shakeDp);
-                    return;
-                }
-
-                TextCheckCell cell = (TextCheckCell) view;
-                boolean newIsChecked = !cell.isChecked();
-                cell.setBackgroundColorAnimated(newIsChecked, Theme.getColor(newIsChecked ? Theme.key_windowBackgroundChecked : Theme.key_windowBackgroundUnchecked));
-                cell.setChecked(newIsChecked);
-                setUsesVisible(!newIsChecked);
-                firstLayout = true;
-
-                if (subCell != null) {
-                    if (cell.isChecked()) {
-                        subCell.setChecked(false);
-                        subCell.setCheckBoxIcon(R.drawable.permission_locked);
-                        subEditPriceCell.setVisibility(View.GONE);
-                    } else if (inviteToEdit == null) {
-                        subCell.setCheckBoxIcon(0);
-                    }
-                }
-            });
-            linearLayout.addView(approveCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 56));
-
-            approveHintCell = new TextInfoPrivacyCell(context);
-            approveHintCell.setBackground(Theme.getThemedDrawableByKey(context, R.drawable.greydivider, Theme.key_windowBackgroundGrayShadow));
-            approveHintCell.setText(getString(R.string.ApproveNewMembersDescription));
-            linearLayout.addView(approveHintCell);
-
             TLRPC.ChatFull chatFull = MessagesController.getInstance(currentAccount).getChatFull(chatId);
             if (inviteToEdit == null && ChatObject.isChannelAndNotMegaGroup(MessagesController.getInstance(currentAccount).getChat(chatId)) && chatFull != null && chatFull.paid_media_allowed || inviteToEdit != null && inviteToEdit.subscription_pricing != null) {
                 subCell = new TextCheckCell(context);
@@ -391,7 +402,7 @@ public class LinkEditActivity extends BaseFragment {
                         }, 60);
                     } else {
                         approveCell.setCheckBoxIcon(0);
-                        approveHintCell.setText(getString(R.string.ApproveNewMembersDescription));
+                        approveHintCell.setText(getString(R.string.ApproveNewMembersDescription2));
                         AndroidUtilities.runOnUIThread(keyboardUpdate[0] = () -> {
                             subEditPriceCell.editText.clearFocus();
                             AndroidUtilities.hideKeyboard(subEditPriceCell.editText);

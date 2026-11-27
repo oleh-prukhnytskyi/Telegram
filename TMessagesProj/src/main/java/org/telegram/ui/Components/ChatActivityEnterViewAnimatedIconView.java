@@ -14,6 +14,7 @@ import java.util.Map;
 public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
     private State currentState;
     private TransitState animatingState;
+    private final int sizeDp;
 
     private Map<TransitState, RLottieDrawable> stateMap = new HashMap<TransitState, RLottieDrawable>() {
         @Nullable
@@ -23,14 +24,19 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
             if (obj == null) {
                 TransitState state = (TransitState) key;
                 int res = state.resource;
-                return new RLottieDrawable(res, String.valueOf(res), AndroidUtilities.dp(32), AndroidUtilities.dp(32));
+                return new RLottieDrawable(res, String.valueOf(res), AndroidUtilities.dp(sizeDp), AndroidUtilities.dp(sizeDp));
             }
             return obj;
         }
     };
 
     public ChatActivityEnterViewAnimatedIconView(Context context) {
+        this(context, 32);
+    }
+
+    public ChatActivityEnterViewAnimatedIconView(Context context, int sizeDp) {
         super(context);
+        this.sizeDp = sizeDp;
     }
 
     public void setState(State state, boolean animate) {

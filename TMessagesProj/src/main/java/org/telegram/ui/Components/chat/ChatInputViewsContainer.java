@@ -74,7 +74,8 @@ public class ChatInputViewsContainer extends FrameLayout {
 
 
 
-    private BlurredBackgroundDrawable blurredBackgroundDrawable;
+    public boolean drawInputBackground = true;
+    public BlurredBackgroundDrawable blurredBackgroundDrawable;
     private BlurredBackgroundDrawable underKeyboardBackgroundDrawable;
     private final Paint navigationBarBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private boolean drawInputBubbleBackground = true;
@@ -308,6 +309,7 @@ public class ChatInputViewsContainer extends FrameLayout {
             tmpRect.offset(0, inputBubbleBottom - inputBubbleBackgroundHeightRound + (int) bubbleInputTranlationY);
 
             blurredBackgroundDrawable.setBounds(tmpRect);
+        if (drawInputBackground)
             blurredBackgroundDrawable.draw(canvas);
         }
 

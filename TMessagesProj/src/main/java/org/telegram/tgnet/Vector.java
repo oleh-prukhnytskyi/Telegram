@@ -127,20 +127,6 @@ public class Vector<T extends TLObject> extends TLObject {
         return vector;
     }
 
-    public ArrayList<java.lang.Long> toLongArray() {
-        ArrayList<java.lang.Long> result = new ArrayList<>();
-        for (T item : objects) {
-            if (item instanceof Vector.Long) {
-                result.add(((Vector.Long) item).value);
-            }
-        }
-        return result;
-    }
-
-
-
-
-
     public static <T extends TLObject> void serialize(OutputSerializedData stream, final ArrayList<T> objects) {
         stream.writeInt32(constructor);
         stream.writeInt32(objects.size());

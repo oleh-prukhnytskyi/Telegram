@@ -67,9 +67,9 @@ public class DialogsEmptyCell extends LinearLayout {
     private boolean utyanAnimationTriggered;
     private ValueAnimator utyanAnimator;
 
-    private RLottieImageView imageView;
-    private TextView titleView;
-    private TextViewSwitcher subtitleView;
+    private final RLottieImageView imageView;
+    private final TextView titleView;
+    private final TextViewSwitcher subtitleView;
 
     @EmptyType
     private int currentType = TYPE_UNSPECIFIED;
@@ -77,7 +77,7 @@ public class DialogsEmptyCell extends LinearLayout {
     @RawRes
     private int prevIcon;
 
-    private int currentAccount = UserConfig.selectedAccount;
+    private final int currentAccount = UserConfig.selectedAccount;
 
     public DialogsEmptyCell(Context context) {
         super(context);
@@ -277,7 +277,7 @@ public class DialogsEmptyCell extends LinearLayout {
             }
         }
         if (currentType == TYPE_WELCOME_NO_CONTACTS || currentType == TYPE_WELCOME_WITH_CONTACTS) {
-            offset -= (int) (ActionBar.getCurrentActionBarHeight() / 2f) * (1f - utyanCollapseProgress);
+            offset -= (int) ((ActionBar.getCurrentActionBarHeight() / 2f) * (1f - utyanCollapseProgress));
         }
         imageView.setTranslationY(offset);
         titleView.setTranslationY(offset);
@@ -314,14 +314,14 @@ public class DialogsEmptyCell extends LinearLayout {
             if (getParent() instanceof View) {
                 View view = (View) getParent();
                 totalHeight = view.getMeasuredHeight();
-                if (view.getPaddingTop() != 0 && Build.VERSION.SDK_INT >= 21) {
+                if (view.getPaddingTop() != 0) {
                     totalHeight -= AndroidUtilities.statusBarHeight;
                 }
             } else {
                 totalHeight = MeasureSpec.getSize(heightMeasureSpec);
             }
             if (totalHeight == 0) {
-                totalHeight = AndroidUtilities.displaySize.y - ActionBar.getCurrentActionBarHeight() - (Build.VERSION.SDK_INT >= 21 ? AndroidUtilities.statusBarHeight : 0);
+                totalHeight = AndroidUtilities.displaySize.y - ActionBar.getCurrentActionBarHeight() - AndroidUtilities.statusBarHeight;
             }
 
             if (getParent() instanceof BlurredRecyclerView) {
@@ -332,7 +332,9 @@ public class DialogsEmptyCell extends LinearLayout {
             if (!arrayList.isEmpty()) {
                 totalHeight -= AndroidUtilities.dp(72) * arrayList.size() + arrayList.size() - 1 + AndroidUtilities.dp(12 + 38);
             }
-            super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(totalHeight, MeasureSpec.EXACTLY));
+            super.onMeasure(
+                MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(totalHeight, MeasureSpec.EXACTLY));
         } else {
             super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(166), MeasureSpec.EXACTLY));
         }

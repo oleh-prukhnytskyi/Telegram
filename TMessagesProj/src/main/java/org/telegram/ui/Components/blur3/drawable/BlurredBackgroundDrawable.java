@@ -75,7 +75,7 @@ public abstract class BlurredBackgroundDrawable extends Drawable {
         return this;
     }
 
-    public void setRadius(float topLeft, float topRight, float bottomRight, float bottomLeft) {
+    public BlurredBackgroundDrawable setRadius(float topLeft, float topRight, float bottomRight, float bottomLeft) {
         boundProps.radii[0] = boundProps.radii[1] = topLeft;
         boundProps.radii[2] = boundProps.radii[3] = topRight;
         boundProps.radii[4] = boundProps.radii[5] = bottomRight;
@@ -83,6 +83,7 @@ public abstract class BlurredBackgroundDrawable extends Drawable {
         boundProps.build();
 
         onBoundPropsChanged();
+        return this;
     }
 
     public void setRadius(float topLeft, float topRight, float bottomRight, float bottomLeft, boolean forceBottomZero) {
@@ -99,9 +100,10 @@ public abstract class BlurredBackgroundDrawable extends Drawable {
         onBoundPropsChanged();
     }
 
-    public void setThickness(int thickness) {
+    public BlurredBackgroundDrawable setThickness(int thickness) {
         boundProps.liquidThickness = thickness;
         onBoundPropsChanged();
+        return this;
     }
 
     public void setIntensity(float intensity) {

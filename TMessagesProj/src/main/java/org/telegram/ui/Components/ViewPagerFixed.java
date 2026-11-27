@@ -157,6 +157,10 @@ public class ViewPagerFixed extends FrameLayout {
         return canScroll(e);
     }
 
+    protected boolean canScrollBackward(MotionEvent e) {
+        return true;
+    }
+
     protected void onScrollEnd() {}
 
     public ViewPagerFixed(@NonNull Context context) {
@@ -494,6 +498,9 @@ public class ViewPagerFixed extends FrameLayout {
             return false;
         }
         if (forward && !canScrollForward(ev)) {
+            return false;
+        }
+        if (!forward && !canScrollBackward(ev)) {
             return false;
         }
         if (adapter != null && !adapter.canScrollTo(currentPosition + (forward ? +1 : -1))) {

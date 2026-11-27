@@ -50,6 +50,7 @@ import androidx.core.view.WindowInsetsCompat;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.R;
+import org.telegram.messenger.RichMessageLayout;
 import org.telegram.messenger.UserConfig;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ChatMessageCell;
@@ -550,6 +551,18 @@ public class ScrimOptions extends Dialog {
 
                     layoutOriginalWidth = textlayout.getWidth();
                 }
+            }
+        }
+
+        if (layout == null && messageObject != null && messageObject.richLayout != null) {
+            final RichMessageLayout.FoundLink found = messageObject.richLayout.findLink(link);
+            if (found != null) {
+                layout = found.layout;
+                start = found.start;
+                end = found.end;
+                layoutOriginalWidth = found.originalWidth;
+                x = cell.getTextX() + found.x;
+                y = cell.getTextY() + found.y;
             }
         }
 

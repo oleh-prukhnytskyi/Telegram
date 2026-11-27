@@ -33,7 +33,9 @@ import org.telegram.tgnet.tl.TL_account;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BackDrawable;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Business.BusinessChatbotController;
 import org.telegram.ui.Business.ChatbotsActivity;
 import org.telegram.ui.Business.LocationActivity;
 import org.telegram.ui.Business.OpeningHoursActivity;
@@ -50,6 +52,7 @@ import org.telegram.ui.Components.UniversalFragment;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Objects;
+import org.telegram.messenger.UserObject;
 
 public class UserInfoActivity extends UniversalFragment implements NotificationCenter.NotificationCenterDelegate {
 
@@ -60,6 +63,8 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
     private int bioInfoHash = Integer.MIN_VALUE;
     private CharSequence bioInfo;
     private CharSequence birthdayInfo;
+
+    private ArrayList<TL_account.TL_connectedBot> bots = new ArrayList<>();
 
     @Override
     protected CharSequence getTitle() {
@@ -74,7 +79,9 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
     public boolean onFragmentCreate() {
         getNotificationCenter().addObserver(this, NotificationCenter.userInfoDidLoad);
         getNotificationCenter().addObserver(this, NotificationCenter.privacyRulesUpdated);
+        getNotificationCenter().addObserver(this, NotificationCenter.updatedChatbot);
         getContactsController().loadPrivacySettings();
+        BusinessChatbotController.getInstance(currentAccount).load(null);
         return super.onFragmentCreate();
     }
 
@@ -82,6 +89,7 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
     public void onFragmentDestroy() {
         getNotificationCenter().removeObserver(this, NotificationCenter.userInfoDidLoad);
         getNotificationCenter().removeObserver(this, NotificationCenter.privacyRulesUpdated);
+        getNotificationCenter().removeObserver(this, NotificationCenter.updatedChatbot);
         super.onFragmentDestroy();
         if (!wasSaved) {
             processDone(false);
@@ -229,6 +237,9 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
         bioInfo = AndroidUtilities.replaceSingleTag(getString(R.string.EditProfileBioInfo2), this::openBioSettings);
 
         super.createView(context);
+        if (parentLayout != null && parentLayout.isRightLayout()) {
+            actionBar.setBackButtonImage(R.drawable.ic_ab_close);
+        }
 
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
@@ -304,7 +315,19 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
         if (hadLocation) {
             items.add(UItem.asButton(BUTTON_LOCATION, R.drawable.msg_map, getString(R.string.EditProfileLocation)));
         }
-        items.add(UItem.asButton(BUTTON_AI, R.drawable.premium_ai_editor, applyNewSpan(getString(R.string.EditProfileChatAutomation))));
+        if (bots != null && !bots.isEmpty()) {
+            final StringBuilder value = new StringBuilder();
+            for (final TL_account.TL_connectedBot bot : bots) {
+                final TLRPC.User botUser = MessagesController.getInstance(currentAccount).getUser(bot.bot_id);
+                if (botUser != null) {
+                    if (value.length() > 0) value.append(", ");
+                    value.append(UserObject.getUserName(botUser));
+                }
+            }
+            items.add(UItem.asButton(BUTTON_AI, R.drawable.premium_ai_editor, getString(R.string.EditProfileChatAutomation), value));
+        } else {
+            items.add(UItem.asButton(BUTTON_AI, R.drawable.premium_ai_editor, applyNewSpan(getString(R.string.EditProfileChatAutomation))));
+        }
         items.add(UItem.asShadow(-3, getString(R.string.EditProfileChatAutomationInfo)));
     }
 
@@ -393,6 +416,12 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
             setValue();
         } else if (id == NotificationCenter.privacyRulesUpdated) {
             updateBioInfo();
+            if (listView != null) {
+                listView.adapter.update(true);
+            }
+        } else if (id == NotificationCenter.updatedChatbot) {
+            final TL_account.connectedBots bots = BusinessChatbotController.getInstance(currentAccount).getValue();
+            this.bots = bots != null && bots.connected_bots != null ? bots.connected_bots : new ArrayList<>();
             if (listView != null) {
                 listView.adapter.update(true);
             }

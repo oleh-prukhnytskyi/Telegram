@@ -23,6 +23,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
@@ -90,7 +91,6 @@ public class DrawerLayoutContainer extends FrameLayout {
 
     private float drawerPosition;
     private boolean drawerOpened;
-    public boolean allowDrawContent = true;
 
     private boolean firstLayout = true;
 
@@ -323,13 +323,6 @@ public class DrawerLayoutContainer extends FrameLayout {
 
     public boolean isDrawerOpened() {
         return drawerOpened;
-    }
-
-    public void setAllowDrawContent(boolean value) {
-        if (allowDrawContent != value) {
-            allowDrawContent = value;
-            invalidate();
-        }
     }
 
     public boolean isDrawCurrentPreviewFragmentAbove() {
@@ -651,9 +644,6 @@ public class DrawerLayoutContainer extends FrameLayout {
 
     @Override
     protected boolean drawChild(@NonNull Canvas canvas, View child, long drawingTime) {
-        if (!allowDrawContent) {
-            return false;
-        }
         final int height = getHeight();
         final boolean drawingContent = child != drawerLayout;
         int lastVisibleChild = 0;
@@ -710,7 +700,6 @@ public class DrawerLayoutContainer extends FrameLayout {
             | WindowInsetsCompat.Type.displayCutout());
 
         if (insets.bottom > 0) {
-            backgroundPaint.setColor(behindKeyboardColor);
             canvas.drawRect(
                 0,
                 getMeasuredHeight() - insets.bottom,
@@ -721,14 +710,13 @@ public class DrawerLayoutContainer extends FrameLayout {
         }
 
         if (hasCutout) {
-            backgroundPaint.setColor(0xff000000);
-            int left = insets.left;
+            final int left = insets.left;
             if (left != 0) {
-                canvas.drawRect(0, 0, left, getMeasuredHeight(), backgroundPaint);
+                canvas.drawRect(0, 0, left, getMeasuredHeight(), Theme.fillingPaint(Color.BLACK));
             }
-            int right = insets.right;
+            final int right = insets.right;
             if (right != 0) {
-                canvas.drawRect(right, 0, getMeasuredWidth(), getMeasuredHeight(), backgroundPaint);
+                canvas.drawRect(right, 0, getMeasuredWidth(), getMeasuredHeight(), Theme.fillingPaint(Color.BLACK));
             }
         }
     }

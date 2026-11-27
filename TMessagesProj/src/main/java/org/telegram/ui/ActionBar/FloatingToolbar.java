@@ -17,6 +17,7 @@
 package org.telegram.ui.ActionBar;
 
 import static org.telegram.messenger.AndroidUtilities.allGlobalViews;
+import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -74,6 +75,8 @@ import org.telegram.messenger.Utilities;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.PhotoViewer;
+import org.telegram.ui.Components.ScaleStateListAnimator;
+import org.telegram.ui.Components.TextStyleSpan;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -107,6 +110,12 @@ public final class FloatingToolbar {
     private Runnable premiumLockClickListener;
     public void setOnPremiumLockClick(Runnable listener) {
         premiumLockClickListener = listener;
+    }
+
+    public interface StyleDelegate {
+        int getCurrentStyle(int start, int end);
+        void addStyle(int flag, int start, int end);
+        void removeStyle(int flag, int start, int end);
     }
 
     private Utilities.Callback0Return<Boolean> quoteShowCallback;
@@ -247,16 +256,17 @@ public final class FloatingToolbar {
                     menuItems.addAll(getVisibleAndEnabledMenuItems(subMenu));
                 } else if (menuItem.getItemId() == R.id.menu_quote && (quoteShowCallback != null && !quoteShowCallback.run())) {
                     continue;
-                } else if (
+                } else {
+                    if (
                         !(
-                                (menuItem.getItemId() == TRANSLATE || menuItem.getItemId() == TRANSLATE2)
+                            (menuItem.getItemId() == TRANSLATE || menuItem.getItemId() == TRANSLATE2)
                         ) &&
-                                (
-                                        menuItem.getItemId() != R.id.menu_regular ||
-                                                premiumLockClickListener == null
-                                )
-                ) {
-                    menuItems.add(menuItem);
+                        (
+                            menuItem.getItemId() != R.id.menu_regular || premiumLockClickListener == null
+                        )
+                    ) {
+                        menuItems.add(menuItem);
+                    }
                 }
             }
         }
@@ -272,15 +282,27 @@ public final class FloatingToolbar {
         mWindowView.removeOnLayoutChangeListener(mOrientationChangeHandler);
     }
 
+    public static final List<Integer> STYLE_BUTTONS = Arrays.asList(
+        R.id.menu_regular,
+        R.id.menu_bold,
+        R.id.menu_italic,
+        R.id.menu_strike,
+        R.id.menu_mono,
+        R.id.menu_underline,
+        R.id.menu_spoiler,
+        R.id.menu_link,
+        R.id.menu_quote,
+        R.id.menu_date
+    );
     public static final List<Integer> premiumOptions = Arrays.asList(
-            R.id.menu_bold,
-            R.id.menu_italic,
-            R.id.menu_strike,
-            R.id.menu_link,
-            R.id.menu_mono,
-            R.id.menu_underline,
-            R.id.menu_spoiler,
-            R.id.menu_quote
+        R.id.menu_bold,
+        R.id.menu_italic,
+        R.id.menu_strike,
+        R.id.menu_link,
+        R.id.menu_mono,
+        R.id.menu_underline,
+        R.id.menu_spoiler,
+        R.id.menu_quote
     );
 
     private final class FloatingToolbarPopup {
@@ -295,7 +317,8 @@ public final class FloatingToolbar {
         private final int mMarginVertical;
 
         private final ViewGroup mContentContainer;
-        private final ViewGroup mMainPanel;
+        private final LinearLayout mMainPanel;
+        private LinearLayout mMainPanelButtons;
         private final OverflowPanel mOverflowPanel;
         private final FrameLayout mOverflowButton;
         private final View mOverflowButtonShadow;
@@ -329,7 +352,7 @@ public final class FloatingToolbar {
             info.touchableRegion.set(mTouchableRegion);
             info.setTouchableInsets(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION);
         };*/
-        private final int mLineHeight;
+        private int mLineHeight;
         private final int mIconTextSpacing;
 
         private final Runnable mPreparePopupContentRTLHelper = new Runnable() {
@@ -945,20 +968,24 @@ public final class FloatingToolbar {
             return mOverflowPanelSize != null;
         }
 
+        public void layoutStyleItems(List<Integer> buttons) {
+            if (buttons == null || buttons.isEmpty()) {
+                mMainPanel.setOrientation(LinearLayout.HORIZONTAL);
+                mMainPanelButtons = null;
+                mLineHeight = dp(48);
+                return;
+            }
+            mMainPanel.setOrientation(LinearLayout.VERTICAL);
+            mMainPanelButtons = new LinearLayout(mContext);
+            mMainPanelButtons.setOrientation(LinearLayout.HORIZONTAL);
+            mMainPanel.addView(mMainPanelButtons);
+            mLineHeight = dp(48 + 48);
+        }
+
         public List<MenuItem> layoutMainPanelItems(List<MenuItem> menuItems, final int toolbarWidth) {
             int availableWidth = toolbarWidth;
+            final LinearLayout panel = mMainPanelButtons != null ? mMainPanelButtons : mMainPanel;
             final LinkedList<MenuItem> remainingMenuItems = new LinkedList<>(menuItems);
-            /*final LinkedList<MenuItem> overflowMenuItems = new LinkedList<>();
-            for (MenuItem menuItem : menuItems) {
-                if (menuItem.requiresOverflow()) {
-                    overflowMenuItems.add(menuItem); TODO
-                } else {
-                    remainingMenuItems.add(menuItem);
-                }
-            }
-            remainingMenuItems.addAll(overflowMenuItems);*/
-            mMainPanel.removeAllViews();
-            mMainPanel.setPaddingRelative(0, 0, 0, 0);
             boolean isFirstItem = true;
             Iterator<MenuItem> it = remainingMenuItems.iterator();
             while (it.hasNext()) {
@@ -984,7 +1011,7 @@ public final class FloatingToolbar {
                 if (canFitWithOverflow || canFitNoOverflow) {
                     setButtonTagAndClickListener(menuItemButton, menuItem);
                     //menuItemButton.setTooltipText(menuItem.getTooltipText()); TODO
-                    mMainPanel.addView(menuItemButton);
+                    panel.addView(menuItemButton);
                     final ViewGroup.LayoutParams params = menuItemButton.getLayoutParams();
                     params.width = menuItemButtonWidth;
                     menuItemButton.setLayoutParams(params);
@@ -996,7 +1023,7 @@ public final class FloatingToolbar {
                 isFirstItem = false;
             }
             if (!remainingMenuItems.isEmpty()) {
-                mMainPanel.setPaddingRelative(0, 0, mOverflowButtonSize.getWidth(), 0);
+                panel.setPaddingRelative(0, 0, mOverflowButtonSize.getWidth(), 0);
             }
             mMainPanelSize = measure(mMainPanel);
             return remainingMenuItems;
@@ -1069,6 +1096,7 @@ public final class FloatingToolbar {
             mIsOverflowOpen = false;
             updateOverflowButtonClickListener();
             mMainPanel.removeAllViews();
+            mMainPanel.setPaddingRelative(0, 0, 0, 0);
             ArrayAdapter<MenuItem> overflowPanelAdapter = (ArrayAdapter<MenuItem>) mOverflowPanel.getAdapter();
             overflowPanelAdapter.clear();
             mOverflowPanel.setAdapter(overflowPanelAdapter);
@@ -1124,7 +1152,7 @@ public final class FloatingToolbar {
             }
         }
 
-        private ViewGroup createMainPanel() {
+        private LinearLayout createMainPanel() {
             return new LinearLayout(mContext) {
                 @Override
                 protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
@@ -1502,4 +1530,5 @@ public final class FloatingToolbar {
         animation.addListener(listener);
         return animation;
     }
+
 }

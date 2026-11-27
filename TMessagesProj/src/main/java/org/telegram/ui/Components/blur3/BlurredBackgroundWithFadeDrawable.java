@@ -50,14 +50,26 @@ public class BlurredBackgroundWithFadeDrawable extends Drawable {
 
     private final Paint colorStaticPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int colorStaticLast;
+    private boolean ignoreFastWay;
+
+    public void setIgnoreFastWay(boolean ignoreFastWay) {
+        this.ignoreFastWay = ignoreFastWay;
+    }
 
     @Override
     public void draw(@NonNull Canvas canvas) {
     }
 
+    private int alpha = 255;
+
     @Override
     public void setAlpha(int alpha) {
-        //
+        this.alpha = alpha;
+    }
+
+    @Override
+    public int getAlpha() {
+        return alpha;
     }
 
     @Override
@@ -76,9 +88,9 @@ public class BlurredBackgroundWithFadeDrawable extends Drawable {
         if (opacity) {
             return new LinearGradient(0, 0, 0, fadeHeight, new int[]{
                 ColorUtils.setAlphaComponent(color, 0),
-                ColorUtils.setAlphaComponent(color, 0x60 * alpha / 280),
-                ColorUtils.setAlphaComponent(color, 0xB0 * alpha / 280),
-                ColorUtils.setAlphaComponent(color, 0xE8 * alpha / 280),
+                ColorUtils.setAlphaComponent(color, 0x60 * alpha / 285),
+                ColorUtils.setAlphaComponent(color, 0xB0 * alpha / 285),
+                ColorUtils.setAlphaComponent(color, 0xE8 * alpha / 285),
             }, null, Shader.TileMode.CLAMP);
         }
 

@@ -21,7 +21,9 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.DialogObject;
+import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
@@ -80,6 +82,19 @@ public class ShareTopicCell extends FrameLayout {
         super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(103), MeasureSpec.EXACTLY));
     }
 
+    public void setAsNewBotForumTopic(boolean canCreateNewTopic) {
+        nameTextView.setText(LocaleController.getString(canCreateNewTopic ? R.string.ShareSendToNewTopic : R.string.ShareSendToOffTopic));
+
+        imageView.setAnimatedEmojiDrawable(null);
+        ForumBubbleDrawable forumBubbleDrawable = new ForumBubbleDrawable(ForumBubbleDrawable.serverSupportedColor[0]);
+        LetterDrawable letterDrawable = new LetterDrawable(null, LetterDrawable.STYLE_TOPIC_DRAWABLE);
+        letterDrawable.setTitle("");
+        letterDrawable.scale = 1.8f;
+        CombinedDrawable combinedDrawable = new CombinedDrawable(forumBubbleDrawable, letterDrawable, 0, 0);
+        combinedDrawable.setFullsize(true);
+        imageView.setImageDrawable(combinedDrawable);
+    }
+
     public void setTopic(TLRPC.Dialog dialog, TLRPC.TL_forumTopic topic, boolean checked, CharSequence name) {
         if (dialog == null) {
             return;
@@ -87,6 +102,8 @@ public class ShareTopicCell extends FrameLayout {
         TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-dialog.id);
         if (name != null) {
             nameTextView.setText(name);
+        } else if (dialog.id > 0) {
+            nameTextView.setText(topic.title);
         } else if (chat != null) {
             if (chat.monoforum) {
                 nameTextView.setText(MessagesController.getInstance(currentAccount).getPeerName(DialogObject.getPeerDialogId(topic.from_id)));

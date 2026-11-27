@@ -43,17 +43,24 @@ public class CheckBoxBase {
     private static Paint forbidPaint;
 
     private float alpha = 1;
+
     public void setAlpha(float alpha) {
+        if (this.alpha == alpha) {
+            return;
+        }
         this.alpha = alpha;
         invalidate();
     }
 
     private boolean cutCheck;
-    public void setCuttingCheck(boolean cutCheck) {
-        if (this.cutCheck == cutCheck) return;
-        this.cutCheck = cutCheck;
 
+    public void setCuttingCheck(boolean cutCheck) {
+        if (this.cutCheck == cutCheck) {
+            return;
+        }
+        this.cutCheck = cutCheck;
         checkPaint.setXfermode(cutCheck ? new PorterDuffXfermode(PorterDuff.Mode.CLEAR) : null);
+        invalidate();
     }
 
     private Path path = new Path();
@@ -119,11 +126,27 @@ public class CheckBoxBase {
     }
 
     public void setSize(float size) {
+        if (this.size == size) {
+            return;
+        }
         this.size = size;
+        invalidate();
+    }
+
+    public void setParentView(View view) {
+        parentView = view;
+    }
+
+    public View getParentView() {
+        return parentView;
     }
 
     public void setResourcesProvider(Theme.ResourcesProvider resourcesProvider) {
+        if (this.resourcesProvider == resourcesProvider) {
+            return;
+        }
         this.resourcesProvider = resourcesProvider;
+        invalidate();
     }
 
     public void onAttachedToWindow() {
@@ -135,22 +158,40 @@ public class CheckBoxBase {
     }
 
     public void setBounds(int x, int y, int width, int height) {
+        int right = x + width;
+        int bottom = y + height;
+        if (bounds.left == x && bounds.top == y && bounds.right == right && bounds.bottom == bottom) {
+            return;
+        }
         bounds.left = x;
         bounds.top = y;
-        bounds.right = x + width;
-        bounds.bottom = y + height;
+        bounds.right = right;
+        bounds.bottom = bottom;
+        invalidate();
     }
 
     public void setCustomRadius(float customRadius) {
+        if (this.customRadius == customRadius) {
+            return;
+        }
         this.customRadius = customRadius;
+        invalidate();
     }
 
     public void setCustomRadiusFactor(float customRadiusFactor) {
+        if (this.customRadiusFactor == customRadiusFactor) {
+            return;
+        }
         this.customRadiusFactor = customRadiusFactor;
+        invalidate();
     }
 
     public void setDrawUnchecked(boolean value) {
+        if (drawUnchecked == value) {
+            return;
+        }
         drawUnchecked = value;
+        invalidate();
     }
 
     public boolean getDrawUnchecked() {
@@ -178,6 +219,7 @@ public class CheckBoxBase {
     }
 
     private void invalidate() {
+        if (parentView == null) return;
         if (parentView.getParent() != null) {
             View parent = (View) parentView.getParent();
             parent.invalidate();
@@ -199,10 +241,17 @@ public class CheckBoxBase {
     }
 
     public void setEnabled(boolean value) {
+        if (enabled == value) {
+            return;
+        }
         enabled = value;
+        invalidate();
     }
 
     public void setBackgroundType(int type) {
+        if (backgroundType == type) {
+            return;
+        }
         backgroundType = type;
         if (type == 12 || type == 13) {
             backgroundPaint.setStrokeWidth(dp(1));
@@ -216,6 +265,7 @@ public class CheckBoxBase {
         } else if (type != 0) {
             backgroundPaint.setStrokeWidth(dp(1.5f));
         }
+        invalidate();
     }
 
     public void cancelCheckAnimator() {
@@ -245,6 +295,9 @@ public class CheckBoxBase {
     }
 
     public void setColor(int background, int background2, int check) {
+        if (backgroundColorKey == background && background2ColorKey == background2 && checkColorKey == check) {
+            return;
+        }
         backgroundColorKey = background;
         background2ColorKey = background2;
         checkColorKey = check;
@@ -252,38 +305,66 @@ public class CheckBoxBase {
     }
 
     public void setStrokeBackgroundColor(int key) {
+        if (strokeBackgroundKey == key) {
+            return;
+        }
         strokeBackgroundKey = key;
         invalidate();
     }
 
     public void setStrokeBackgroundWidth(int width) {
+        if (strokeBackgroundWidth == width) {
+            return;
+        }
         strokeBackgroundWidth = width;
         invalidate();
     }
 
     public void setBackgroundColor(int backgroundColor) {
+        if (this.backgroundColor == backgroundColor) {
+            return;
+        }
         this.backgroundColor = backgroundColor;
         invalidate();
     }
 
     public void setBackgroundDrawable(Theme.MessageDrawable drawable) {
+        if (messageDrawable == drawable) {
+            return;
+        }
         messageDrawable = drawable;
+        invalidate();
     }
 
     public void setUseDefaultCheck(boolean value) {
+        if (useDefaultCheck == value) {
+            return;
+        }
         useDefaultCheck = value;
+        invalidate();
     }
 
     public void setBackgroundAlpha(float alpha) {
+        if (backgroundAlpha == alpha) {
+            return;
+        }
         backgroundAlpha = alpha;
+        invalidate();
     }
 
     public void setNum(int num) {
+        String newText = null;
         if (num >= 0) {
-            checkedText = "" + (num + 1);
-        } else if (checkAnimator == null) {
-            checkedText = null;
+            newText = "" + (num + 1);
+        } else if (checkAnimator != null) {
+            newText = checkedText;
         }
+
+        if (checkedText == null ? newText == null : checkedText.equals(newText)) {
+            return;
+        }
+
+        checkedText = newText;
         invalidate();
     }
 
@@ -293,8 +374,11 @@ public class CheckBoxBase {
 
     public void setChecked(int num, boolean checked, boolean animated) {
         if (num >= 0) {
-            checkedText = "" + (num + 1);
-            invalidate();
+            String newText = "" + (num + 1);
+            if (checkedText == null || !checkedText.equals(newText)) {
+                checkedText = newText;
+                invalidate();
+            }
         }
         if (checked == isChecked) {
             return;
@@ -443,7 +527,7 @@ public class CheckBoxBase {
                 paint.setColor(getThemedColor(backgroundColorKey));
             } else if (backgroundColor != 0) {
                 paint.setColor(backgroundColor);
-            } else  {
+            } else {
                 paint.setColor(getThemedColor(enabled ? Theme.key_checkbox : Theme.key_checkboxDisabled));
             }
             if (forbidden) {
@@ -572,7 +656,11 @@ public class CheckBoxBase {
     }
 
     public void setCirclePaintProvider(GenericProvider<Void, Paint> circlePaintProvider) {
+        if (this.circlePaintProvider == circlePaintProvider) {
+            return;
+        }
         this.circlePaintProvider = circlePaintProvider;
+        invalidate();
     }
 
     private int getThemedColor(int key) {

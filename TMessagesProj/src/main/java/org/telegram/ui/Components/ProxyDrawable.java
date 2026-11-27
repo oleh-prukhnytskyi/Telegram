@@ -2,6 +2,7 @@ package org.telegram.ui.Components;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
@@ -37,6 +38,7 @@ public class ProxyDrawable extends Drawable {
         emptyDrawable = context.getResources().getDrawable(R.drawable.msg2_proxy_off).mutate();
         fullDrawable = context.getResources().getDrawable(R.drawable.msg2_proxy_on).mutate();
 
+        outerPaint.setColor(Color.WHITE);
         outerPaint.setStyle(Paint.Style.STROKE);
         outerPaint.setStrokeWidth(AndroidUtilities.dp(1.66f));
         outerPaint.setStrokeCap(Paint.Cap.ROUND);
