@@ -44,6 +44,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
 import androidx.dynamicanimation.animation.FloatValueHolder;
 import androidx.dynamicanimation.animation.SpringAnimation;
@@ -218,6 +219,8 @@ public class LPhotoPaintView extends SizeNotifierFrameLayoutPhoto implements IPh
 
     private Runnable onDoneButtonClickedListener;
 
+    private final PersistColorPalette palette;
+
     @SuppressLint("NotifyDataSetChanged")
     public LPhotoPaintView(Context context, Activity activity, int currentAccount, Bitmap bitmap, Bitmap originalBitmap, int originalRotation, ArrayList<VideoEditedInfo.MediaEntity> entities, MediaController.CropState cropState, Runnable onInit, Theme.ResourcesProvider resourcesProvider) {
         super(context, activity, true);
@@ -287,7 +290,7 @@ public class LPhotoPaintView extends SizeNotifierFrameLayoutPhoto implements IPh
 
         inBubbleMode = context instanceof BubbleActivity;
 
-        PersistColorPalette palette = PersistColorPalette.getInstance(currentAccount);
+        palette = PersistColorPalette.getInstance(currentAccount);
         palette.resetCurrentColor();
         colorSwatch.color = palette.getCurrentColor();
         colorSwatch.brushWeight = palette.getCurrentWeight();
@@ -3798,4 +3801,5 @@ public class LPhotoPaintView extends SizeNotifierFrameLayoutPhoto implements IPh
             photoView.onSwitchSegmentedAnimationStarted(true);
         }, () -> {});
     }
+
 }

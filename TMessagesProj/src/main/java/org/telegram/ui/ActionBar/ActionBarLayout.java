@@ -762,9 +762,16 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
     }
 
+    private boolean lastPortrait;
     private int savedBottomSheetTabsTop;
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        final boolean isPortrait = getHeight() > getWidth();
+        if (lastPortrait != isPortrait) {
+            lastPortrait = isPortrait;
+            savedBottomSheetTabsTop = 0;
+        }
+
         final int count = getChildCount();
 
         final int parentLeft = getPaddingLeft();
@@ -966,6 +973,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             canvas.save();
             final float r = dp(24);
             AndroidUtilities.rectTmp.set(0, 0, getWidth(), getHeight());
+            clipPath.rewind();
             clipPath.addRoundRect(AndroidUtilities.rectTmp, r, r, Path.Direction.CW);
             canvas.clipPath(clipPath);
         }
