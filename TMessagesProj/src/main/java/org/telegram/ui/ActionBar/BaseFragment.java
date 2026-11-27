@@ -62,6 +62,7 @@ import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.Stories.StoryViewer;
 import org.telegram.ui.bots.BotWebViewAttachedSheet;
+import org.telegram.ui.iv.RichCommand;
 
 import java.util.ArrayList;
 import android.graphics.Canvas;
@@ -71,7 +72,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 public abstract class BaseFragment {
 
-    protected boolean isFinished;
+    public boolean isFinished;
     protected boolean finishing;
     public Dialog visibleDialog;
     protected int currentAccount = UserConfig.selectedAccount;

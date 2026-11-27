@@ -168,6 +168,23 @@ public abstract class BlurredBackgroundDrawable extends Drawable {
         return this;
     }
 
+    private int outsetX, outsetY;
+
+    public BlurredBackgroundDrawable setOutset(int dx, int dy) {
+        this.outsetX = dx;
+        this.outsetY = dy;
+
+        return this;
+    }
+
+    public int getOutsetX() {
+        return outsetX;
+    }
+
+    public int getOutsetY() {
+        return outsetY;
+    }
+
     @CallSuper
     public void updateColors() {
         if (colorProvider == null) return;
@@ -289,6 +306,14 @@ public abstract class BlurredBackgroundDrawable extends Drawable {
         }
 
         return viewOutlineProvider;
+    }
+
+    public boolean hasDisplayList() {
+        return false;
+    }
+
+    public void updateDisplayList() {
+
     }
 
     private static Path tmpPath = new Path();
