@@ -130,6 +130,16 @@ public class LinkManager {
         if ("getpremium".equalsIgnoreCase(first))
             return handleGetPremium(uri.getQueryParameter("ref"));
 
+        if ("oauth".equalsIgnoreCase(first)) {
+            final boolean tg = "tg".equalsIgnoreCase(scheme);
+            if (tg && !"resolve".equalsIgnoreCase(segments.get(0)))
+                return handleOAuth(uri, uri.getQueryParameter("token"));
+            final String startapp = uri.getQueryParameter("startapp");
+            if (tg && isEmpty(startapp))
+                return false;
+            return handleOAuth(uri, startapp);
+        }
+
         return false;
     }
 
@@ -156,6 +166,34 @@ public class LinkManager {
             }
         }
         presentFragment(new PremiumPreviewFragment(source));
+        return true;
+    }
+
+    private boolean handleOAuth(Uri uri, String token) {
+        if (!isExternalIntent) return true;
+        if (isEmpty(token)) return false;
+
+        init();
+
+        final TLRPC.TL_messages_requestUrlAuth req = new TLRPC.TL_messages_requestUrlAuth();
+        req.flags |= TLObject.FLAG_2;
+        req.url = uri.toString();
+
+        getConnectionsManager().sendRequestTyped(req, AndroidUtilities::runOnUIThread, (res, err) -> {
+            done();
+            if (err != null) {
+                if ("URL_EXPIRED".equalsIgnoreCase(err.text)) {
+                    getBulletinFactory()
+                        .createSimpleBulletin(R.raw.error, getString(R.string.BotAuthLoggedInFailTitle), getString(R.string.BotAuthLoggedInFailNoDomain))
+                        .show();
+                } else {
+                    getBulletinFactory().showForError(err);
+                }
+                return;
+            }
+            OAuthSheet.handle(isExternalIntent, currentAccount, req, res);
+        });
+
         return true;
     }
 

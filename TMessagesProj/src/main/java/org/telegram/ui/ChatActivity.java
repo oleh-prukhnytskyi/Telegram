@@ -1670,6 +1670,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int text_italic = 51;
     private final static int text_mono = 52;
     private final static int text_link = 53;
+    private final static int text_date = 74;
     private final static int text_regular = 54;
     private final static int text_strike = 55;
     private final static int text_underline = 56;
@@ -3990,6 +3991,11 @@ public class ChatActivity extends BaseFragment implements
                     if (chatActivityEnterView != null && chatActivityEnterView.getEditField() != null) {
                         chatActivityEnterView.getEditField().setSelectionOverride(editTextStart, editTextEnd);
                         chatActivityEnterView.getEditField().makeSelectedUnderline();
+                    }
+                } else if (id == text_date) {
+                    if (chatActivityEnterView != null && chatActivityEnterView.getEditField() != null) {
+                        chatActivityEnterView.getEditField().setSelectionOverride(editTextStart, editTextEnd);
+                        chatActivityEnterView.getEditField().makeSelectedDate();
                     }
                 } else if (id == text_link) {
                     if (chatActivityEnterView != null && chatActivityEnterView.getEditField() != null) {
@@ -10791,6 +10797,9 @@ public class ChatActivity extends BaseFragment implements
             item.addSubItem(text_underline, stringBuilder);
         }
         item.addSubItem(text_link, LocaleController.getString(R.string.CreateLink));
+        if (currentEncryptedChat == null) {
+            item.addSubItem(text_date, LocaleController.getString(R.string.FormattedDate));
+        }
         item.addSubItem(text_regular, LocaleController.getString(R.string.Regular));
 
         filledEditTextItemMenu = true;
@@ -36390,107 +36399,6 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
-    public void showRequestUrlAlert(final TLRPC.TL_urlAuthResultRequest request, TLRPC.TL_messages_requestUrlAuth buttonReq, String url, boolean ask) {
-        if (getParentActivity() == null) {
-            return;
-        }
-        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), themeDelegate);
-        builder.setTitle(LocaleController.getString(R.string.OpenUrlTitle));
-        String format = LocaleController.getString(R.string.OpenUrlAlert2);
-        int index = format.indexOf("%");
-        SpannableStringBuilder stringBuilder = new SpannableStringBuilder(String.format(format, url));
-        if (index >= 0) {
-            stringBuilder.setSpan(new URLSpan(url), index, index + url.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
-        builder.setMessage(stringBuilder);
-        builder.setMessageTextViewClickable(false);
-        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
-
-        CheckBoxCell[] cells = new CheckBoxCell[2];
-        LinearLayout linearLayout = new LinearLayout(getParentActivity());
-        linearLayout.setOrientation(LinearLayout.VERTICAL);
-        TLRPC.User selfUser = getUserConfig().getCurrentUser();
-        for (int a = 0; a < (request.request_write_access ? 2 : 1); a++) {
-            cells[a] = new CheckBoxCell(getParentActivity(), 5, themeDelegate);
-            cells[a].setBackgroundDrawable(Theme.getSelectorDrawable(false));
-            cells[a].setMultiline(true);
-            cells[a].setTag(a);
-            if (a == 0) {
-                stringBuilder = AndroidUtilities.replaceTags(LocaleController.formatString(R.string.OpenUrlOption1, request.domain, ContactsController.formatName(selfUser.first_name, selfUser.last_name)));
-                index = TextUtils.indexOf(stringBuilder, request.domain);
-                if (index >= 0) {
-                    stringBuilder.setSpan(new URLSpan(""), index, index + request.domain.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-                }
-                cells[a].setText(stringBuilder, "", true, false);
-            } else {
-                cells[a].setText(AndroidUtilities.replaceTags(LocaleController.formatString(R.string.OpenUrlOption2, UserObject.getFirstName(request.bot))), "", true, false);
-            }
-            cells[a].setPadding(LocaleController.isRTL ? AndroidUtilities.dp(16) : AndroidUtilities.dp(8), 0, LocaleController.isRTL ? AndroidUtilities.dp(8) : AndroidUtilities.dp(16), 0);
-            linearLayout.addView(cells[a], LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-            cells[a].setOnClickListener(v -> {
-                if (!v.isEnabled()) {
-                    return;
-                }
-                Integer num = (Integer) v.getTag();
-                cells[num].setChecked(!cells[num].isChecked(), true);
-                if (num == 0 && cells[1] != null) {
-                    if (cells[num].isChecked()) {
-                        cells[1].setEnabled(true);
-                    } else {
-                        cells[1].setChecked(false, true);
-                        cells[1].setEnabled(false);
-                    }
-                }
-            });
-        }
-        builder.setView(linearLayout);
-        builder.setPositiveButton(LocaleController.getString(R.string.Open), (dialogInterface, i) -> {
-            if (!cells[0].isChecked()) {
-                Browser.openUrl(getParentActivity(), url, false);
-            } else {
-                final AlertDialog[] progressDialog = new AlertDialog[]{new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER, themeDelegate)};
-                TLRPC.TL_messages_acceptUrlAuth req = new TLRPC.TL_messages_acceptUrlAuth();
-                if (buttonReq.url != null) {
-                    req.url = buttonReq.url;
-                    req.flags |= 4;
-                } else {
-                    req.button_id = buttonReq.button_id;
-                    req.msg_id = buttonReq.msg_id;
-                    req.peer = buttonReq.peer;
-                    req.flags |= 2;
-                }
-
-                if (request.request_write_access) {
-                    req.write_allowed = cells[1].isChecked();
-                }
-                try {
-                    progressDialog[0].dismiss();
-                } catch (Throwable ignore) {
-
-                }
-                progressDialog[0] = null;
-                int requestId = getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
-                    if (response instanceof TLRPC.TL_urlAuthResultAccepted) {
-                        TLRPC.TL_urlAuthResultAccepted res = (TLRPC.TL_urlAuthResultAccepted) response;
-                        Browser.openUrl(getParentActivity(), res.url, false);
-                    } else if (response instanceof TLRPC.TL_urlAuthResultDefault) {
-                        Browser.openUrl(getParentActivity(), url, false);
-                    } else if (buttonReq.url != null) {
-                        AlertsCreator.showOpenUrlAlert(ChatActivity.this, buttonReq.url, false, ask, themeDelegate);
-                    }
-                }));
-                AndroidUtilities.runOnUIThread(() -> {
-                    if (progressDialog[0] == null) {
-                        return;
-                    }
-                    progressDialog[0].setOnCancelListener(dialog -> getConnectionsManager().cancelRequest(requestId, true));
-                    showDialog(progressDialog[0]);
-                }, 500);
-            }
-        });
-
-        showDialog(builder.create());
-    }
 
     private void removeMessageObject(MessageObject messageObject) {
         int index = messages.indexOf(messageObject);

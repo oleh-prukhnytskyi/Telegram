@@ -8,6 +8,7 @@
 
 package org.telegram.ui.ActionBar;
 
+import org.telegram.ui.Components.BulletinFactory;
 import android.animation.Animator;
 import android.animation.AnimatorSet;
 import android.app.Activity;
@@ -121,6 +122,10 @@ public abstract class BaseFragment {
         public void setOnDismissListener(Runnable onDismiss);
 
         default void setLastVisible(boolean lastVisible) {};
+
+        default public BulletinFactory getBulletinFactory() {
+            return null;
+        }
     }
 
     public static interface AttachedSheetWindow {}

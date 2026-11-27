@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Components;
 
+import android.text.Layout;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.formatPluralString;
@@ -4364,6 +4365,266 @@ public class AlertsCreator {
             }
         }
         return currentTime - systemTime > minDate;
+    }
+
+    public interface FormattedDatePickerDelegate {
+        void didSelectDate(int date, int flags);
+    }
+
+
+    private static final int FMT_DATE_MONTH_PICKER_HALF_SIZE = 12 * 10; // 10 years
+
+    public static BottomSheet.Builder createFormattedDatePickerDialog(Context context, final FormattedDatePickerDelegate datePickerDelegate, final Runnable cancelRunnable, Theme.ResourcesProvider resourcesProvider) {
+        if (context == null) {
+            return null;
+        }
+
+        ScheduleDatePickerColors datePickerColors = new ScheduleDatePickerColors(resourcesProvider);
+
+        BottomSheet.Builder builder = new BottomSheet.Builder(context, false, resourcesProvider);
+        builder.setApplyBottomPadding(false);
+
+        final long currentTime = System.currentTimeMillis();
+        final Calendar calendar = Calendar.getInstance();
+        calendar.setTimeInMillis(currentTime);
+        final int currentYear = calendar.get(Calendar.YEAR);
+
+        final NumberPicker dayPicker = new NumberPicker(context, resourcesProvider);
+        dayPicker.setTextColor(datePickerColors.textColor);
+        dayPicker.setTextOffset(dp(10));
+        dayPicker.setItemCount(5);
+        dayPicker.setMinValue(1);
+        dayPicker.setMaxValue(31);
+        dayPicker.setWrapSelectorWheel(false);
+        dayPicker.setFormatter(value -> "" + value);
+
+        final NumberPicker monthPicker = new NumberPicker(context, resourcesProvider);
+        monthPicker.setTextColor(datePickerColors.textColor);
+        monthPicker.setTextOffset(-dp(10));
+        monthPicker.setItemCount(5);
+        monthPicker.setMinValue(0);
+        monthPicker.setMaxValue(FMT_DATE_MONTH_PICKER_HALF_SIZE * 2 - 1);
+        monthPicker.setValue(FMT_DATE_MONTH_PICKER_HALF_SIZE);
+        monthPicker.setWrapSelectorWheel(false);
+        monthPicker.setFormatter(value -> {
+            calendar.clear();
+            calendar.set(Calendar.YEAR, currentYear);
+            calendar.set(Calendar.MONTH, Calendar.JANUARY);
+            calendar.add(Calendar.MONTH, value - FMT_DATE_MONTH_PICKER_HALF_SIZE);
+            final int year = calendar.get(Calendar.YEAR);
+            if (year == currentYear) {
+                return LocaleController.getInstance().getFormatterMonthOnly().format(calendar.getTimeInMillis());
+            } else {
+                return LocaleController.getInstance().getFormatterMonthYear().format(calendar.getTimeInMillis());
+            }
+        });
+
+        final NumberPicker hourPicker = new NumberPicker(context, resourcesProvider);
+        hourPicker.setContentDescriptionCallback(value -> LocaleController.formatPluralString("Hours", value));
+        hourPicker.setWrapSelectorWheel(true);
+        hourPicker.setAllItemsCount(24);
+        hourPicker.setItemCount(5);
+        hourPicker.setTextColor(datePickerColors.textColor);
+        hourPicker.setTextOffset(dp(10));
+        hourPicker.setMinValue(0);
+        hourPicker.setMaxValue(23);
+        hourPicker.setFormatter(value -> String.format("%02d", value));
+
+        final NumberPicker minutePicker = new NumberPicker(context, resourcesProvider);
+        minutePicker.setContentDescriptionCallback(value -> LocaleController.formatPluralString("Minutes", value));
+        minutePicker.setWrapSelectorWheel(true);
+        minutePicker.setAllItemsCount(60);
+        minutePicker.setItemCount(5);
+        minutePicker.setTextColor(datePickerColors.textColor);
+        minutePicker.setTextOffset(-dp(10));
+        minutePicker.setMinValue(0);
+        minutePicker.setMaxValue(59);
+        minutePicker.setValue(0);
+        minutePicker.setFormatter(value -> String.format("%02d", value));
+
+        calendar.setTimeInMillis(currentTime);
+
+        minutePicker.setValue(calendar.get(Calendar.MINUTE));
+        hourPicker.setValue(calendar.get(Calendar.HOUR_OF_DAY));
+        dayPicker.setValue(calendar.get(Calendar.DAY_OF_MONTH));
+        monthPicker.setValue(FMT_DATE_MONTH_PICKER_HALF_SIZE + calendar.get(Calendar.MONTH));
+
+        final Text sep1 = new Text(formatString(R.string.formatDateAtTime, "", "").trim(), 16)
+            .setMaxWidth(dp(100))
+            .align(Layout.Alignment.ALIGN_CENTER)
+            .multiline(1)
+            .setColor(datePickerColors.textColor);
+
+        final Text sep2 = new Text(":", 18)
+            .setMaxWidth(dp(100))
+            .align(Layout.Alignment.ALIGN_CENTER)
+            .multiline(1)
+            .setColor(datePickerColors.textColor);
+
+        FrameLayout frameLayout = new FrameLayout(context);
+        LinearLayout container = new LinearLayout(context) {
+            boolean ignoreLayout = false;
+
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                ignoreLayout = true;
+                int count;
+                if (AndroidUtilities.displaySize.x > AndroidUtilities.displaySize.y) {
+                    count = 3;
+                } else {
+                    count = 5;
+                }
+                monthPicker.setItemCount(count);
+                dayPicker.setItemCount(count);
+                hourPicker.setItemCount(count);
+                minutePicker.setItemCount(count);
+                monthPicker.getLayoutParams().height = dp(NumberPicker.DEFAULT_SIZE_PER_COUNT) * count;
+                dayPicker.getLayoutParams().height = dp(NumberPicker.DEFAULT_SIZE_PER_COUNT) * count;
+                hourPicker.getLayoutParams().height = dp(NumberPicker.DEFAULT_SIZE_PER_COUNT) * count;
+                minutePicker.getLayoutParams().height = dp(NumberPicker.DEFAULT_SIZE_PER_COUNT) * count;
+                ignoreLayout = false;
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            }
+
+            @Override
+            public void requestLayout() {
+                if (ignoreLayout) {
+                    return;
+                }
+                super.requestLayout();
+            }
+        };
+        container.setOrientation(LinearLayout.VERTICAL);
+        frameLayout.addView(container, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+        FrameLayout titleLayout = new FrameLayout(context);
+        container.addView(titleLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 22, 0, 0, 4));
+
+        TextView titleView = new TextView(context);
+        titleView.setText(getString(R.string.RelativeDateAddDate));
+        titleView.setTextColor(datePickerColors.textColor);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+        titleView.setTypeface(AndroidUtilities.bold());
+        titleLayout.addView(titleView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 0, 12, 0, 0));
+        titleView.setOnTouchListener((v, event) -> true);
+
+        LinearLayout linearLayout = new LinearLayout(context) {
+            @Override
+            protected void dispatchDraw(@NonNull Canvas canvas) {
+                super.dispatchDraw(canvas);
+                final float cy = getHeight() / 2f;
+                // sep1.draw(canvas, hourPicker.getX() - dp(50), cy, 0.75f);
+                sep2.draw(canvas, minutePicker.getX() - dp(50), cy);
+            }
+        };
+        linearLayout.setOrientation(LinearLayout.HORIZONTAL);
+        linearLayout.setWeightSum(1.0f);
+        container.addView(linearLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 12, 0, 12));
+
+        ButtonWithCounterView buttonTextView = new ButtonWithCounterView(context, resourcesProvider);
+
+        final NumberPicker.OnValueChangeListener onValueChangeListener = (picker, oldVal, newVal) ->
+            checkFormattedDateInput(buttonTextView, dayPicker, monthPicker, hourPicker, minutePicker);
+
+        linearLayout.addView(dayPicker, LayoutHelper.createLinear(0, 54 * 5, 0.2f));
+        linearLayout.addView(monthPicker, LayoutHelper.createLinear(0, 54 * 5, 0.4f));
+        linearLayout.addView(hourPicker, LayoutHelper.createLinear(0, 54 * 5, 0.2f));
+        linearLayout.addView(minutePicker, LayoutHelper.createLinear(0, 54 * 5, 0.2f));
+
+        dayPicker.setOnValueChangedListener(onValueChangeListener);
+        monthPicker.setOnValueChangedListener(onValueChangeListener);
+        hourPicker.setOnValueChangedListener(onValueChangeListener);
+        minutePicker.setOnValueChangedListener(onValueChangeListener);
+
+
+
+        final boolean[] canceled = {true};
+
+        int[] flagArr = new int[1];
+        /*
+        if (BuildConfig.DEBUG_PRIVATE_VERSION) {
+            String[] flagsStr = {"relative", "short_time", "long_time", "short_date", "long_date", "day_of_week"};
+            for (int a = 0; a < flagsStr.length; a++) {
+                final int flag = a;
+                final CheckBoxCell cell = new CheckBoxCell(context, 1, resourcesProvider);
+                cell.setBackground(Theme.getSelectorDrawable(false));
+                cell.setText(flagsStr[a], "", false, false);
+                container.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
+                cell.setOnClickListener(v -> {
+                    CheckBoxCell cell12 = (CheckBoxCell) v;
+                    cell12.setChecked(!cell12.isChecked(), true);
+                    flagArr[0] = BitwiseUtils.setFlag(flagArr[0], 1 << flag, cell12.isChecked());
+                });
+            }
+        }
+        */
+
+        buttonTextView.setPadding(dp(34), 0, dp(34), 0);
+        container.addView(buttonTextView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, Gravity.LEFT | Gravity.BOTTOM, 16, 15, 16, 16));
+        buttonTextView.setOnClickListener(v -> {
+            canceled[0] = false;
+            final long selected = checkFormattedDateInput(null, dayPicker, monthPicker, hourPicker, minutePicker);
+            datePickerDelegate.didSelectDate((int) (selected / 1000), flagArr[0]);
+            builder.getDismissRunnable().run();
+        });
+
+        builder.setCustomView(frameLayout);
+        BottomSheet bottomSheet = builder.show();
+        bottomSheet.setOnDismissListener(dialog -> {
+            if (cancelRunnable != null && canceled[0]) {
+                cancelRunnable.run();
+            }
+        });
+        bottomSheet.setBackgroundColor(datePickerColors.backgroundColor);
+        bottomSheet.fixNavigationBar(datePickerColors.backgroundColor);
+
+        checkFormattedDateInput(buttonTextView, dayPicker, monthPicker, hourPicker, minutePicker);
+
+        return builder;
+    }
+
+    public static long checkFormattedDateInput(ButtonWithCounterView button, NumberPicker dayPicker, NumberPicker monthPicker, NumberPicker hourPicker, NumberPicker minutePicker ) {
+        final long systemTime = System.currentTimeMillis();
+        final Calendar calendar = Calendar.getInstance();
+        calendar.setTimeInMillis(systemTime);
+
+        final int currentYear = calendar.get(Calendar.YEAR);
+
+        final int year = currentYear + (monthPicker.getValue() - FMT_DATE_MONTH_PICKER_HALF_SIZE) / 12;
+        final int month = (monthPicker.getValue() - FMT_DATE_MONTH_PICKER_HALF_SIZE) % 12;
+
+        calendar.clear();
+        calendar.set(Calendar.YEAR, year);
+        calendar.set(Calendar.MONTH, month);
+
+        dayPicker.setMinValue(1);
+        dayPicker.setMaxValue(calendar.getActualMaximum(Calendar.DAY_OF_MONTH));
+
+        final int day = dayPicker.getValue();
+        final int hour = hourPicker.getValue();
+        final int minute = minutePicker.getValue();
+
+        calendar.set(Calendar.DAY_OF_MONTH, day);
+        calendar.set(Calendar.HOUR_OF_DAY, hour);
+        calendar.set(Calendar.MINUTE, minute);
+
+        final long selectedTime = calendar.getTimeInMillis();
+        calendar.setTimeInMillis(selectedTime);
+
+        if (button != null) {
+            int num;
+            if (day == 0) {
+                num = 0;
+            } else if (currentYear == year) {
+                num = 1;
+            } else {
+                num = 2;
+            }
+            num += 9;
+            button.setText(LocaleController.getInstance().getFormatterScheduleSend(num).format(selectedTime));
+        }
+
+        return selectedTime;
     }
 
     public interface ScheduleDatePickerDelegate {

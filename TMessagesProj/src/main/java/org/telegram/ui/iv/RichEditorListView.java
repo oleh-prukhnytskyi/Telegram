@@ -1068,6 +1068,7 @@ public class RichEditorListView extends UniversalRecyclerView {
             refreshSelectionHighlight();
         }
         cell.getEditText().setSelectionOverride(from, to);
+        cell.getEditText().makeSelectedDate();
     }
 
     void onMathClicked() {
@@ -1766,6 +1767,7 @@ public class RichEditorListView extends UniversalRecyclerView {
             refreshSelectionHighlight();
         }
         et.setSelectionOverride(from, to);
+        et.makeSelectedDate();
     }
 
     RichEditText tableEditText(int adapterPos, int childPos) {
@@ -1920,6 +1922,7 @@ public class RichEditorListView extends UniversalRecyclerView {
             refreshSelectionHighlight();
         }
         et.setSelectionOverride(from, to);
+        et.makeSelectedDate();
     }
 
     boolean isCaptionSelection() {
@@ -2048,6 +2051,7 @@ public class RichEditorListView extends UniversalRecyclerView {
             refreshSelectionHighlight();
         }
         et.setSelectionOverride(from, to);
+        et.makeSelectedDate();
     }
 
     private boolean captionSelectionHasFormattable() {
@@ -2138,6 +2142,7 @@ public class RichEditorListView extends UniversalRecyclerView {
             refreshSelectionHighlight();
         }
         et.setSelectionOverride(from, to);
+        et.makeSelectedDate();
     }
 
     private boolean quoteAuthorSelectionHasFormattable() {

@@ -8,6 +8,7 @@
 
 package org.telegram.ui;
 
+import java.util.HashSet;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.formatString;
@@ -234,6 +235,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.telegram.ui.iv.Latex;
 
 public class ArticleViewer extends IArticleViewer implements NotificationCenter.NotificationCenterDelegate {
+
+    public static HashSet<ArticleViewer> activeSheets = new HashSet<>();
 
     public static final boolean BOTTOM_ACTION_BAR = false;
 
@@ -15694,6 +15697,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             if (pages[1] != null) {
                 pages[1].resume();
             }
+            activeSheets.add(ArticleViewer.this);
         }
 
         private void dumpTree(StringBuilder sb, View v, int depth, int maxDepth) {
@@ -15774,6 +15778,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 onDismissListener.run();
                 onDismissListener = null;
             }
+            activeSheets.remove(ArticleViewer.this);
         }
 
         public void dismissInstant() {
@@ -16324,6 +16329,18 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         public void updateLastVisible() {
             pages[0].setLastVisible(lastVisible);
             pages[1].setLastVisible(false);
+        }
+
+        public BulletinFactory getBulletinFactory() {
+            final FrameLayout container;
+            if (pages[0].isWeb()) {
+                if (pages[0].getWebView() == null) return null;
+                container = pages[0].webViewContainer;
+            } else {
+                if (pages[0].adapter.currentPage == null) return null;
+                container = pages[0];
+            }
+            return BulletinFactory.of(container, getResourcesProvider());
         }
     }
 
