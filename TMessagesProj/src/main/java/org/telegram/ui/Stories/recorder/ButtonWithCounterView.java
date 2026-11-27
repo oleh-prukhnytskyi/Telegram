@@ -56,6 +56,21 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable {
         this(context, true, resourcesProvider);
     }
 
+    public boolean useWrapContent;
+    private boolean neutral;
+
+    public void setUseWrapContent(boolean useWrapContent) {
+        this.useWrapContent = useWrapContent;
+    }
+
+    public ButtonWithCounterView setNeutral() {
+        this.neutral = true;
+        setFilled(true);
+        setColor(Theme.getColor(Theme.key_buttonNeutral, resourcesProvider));
+        updateColors();
+        return this;
+    }
+
     public ButtonWithCounterView setRound() {
         setRoundRadius(24);
         return this;
@@ -102,7 +117,7 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable {
         paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setColor(Theme.getColor(Theme.key_featuredStickers_buttonText, resourcesProvider));
 
-        text = new AnimatedTextView.AnimatedTextDrawable(true, true, false);
+        text = new AnimatedTextView.AnimatedTextDrawable(true, true, false, false, true);
         text.setAnimationProperties(.3f, 0, 250, CubicBezierInterpolator.EASE_OUT_QUINT);
         text.setCallback(this);
         text.setTextSize(dp(14));
@@ -608,9 +623,25 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable {
         this.minWidth = px;
     }
 
+    private int lastWrapWidth;
+    private int getWrapWidth() {
+        float countAlpha = countAlphaAnimated.set(this.countAlpha);
+        float lightningWidth = withCounterIcon ? AndroidUtilities.dp(12) : 0;
+        float textWidth = text.getCurrentWidth();
+        float width = textWidth + lightningWidth + calculateCounterWidth((dp(5.66f + 5 + 5) + countText.getCurrentWidth()), countAlpha);
+
+        return getPaddingLeft() + (int) width + getPaddingRight();
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        if (wrapWidth) {
+        if (useWrapContent) {
+            lastWrapWidth = getWrapWidth();
+            super.onMeasure(MeasureSpec.makeMeasureSpec(Math.min(lastWrapWidth, MeasureSpec.getSize(widthMeasureSpec)), MeasureSpec.EXACTLY), heightMeasureSpec);
+            if (rippleView != null) {
+                rippleView.measure(MeasureSpec.makeMeasureSpec(getMeasuredWidth(), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(getMeasuredHeight(), MeasureSpec.EXACTLY));
+            }
+        } else if (wrapWidth) {
             super.onMeasure(MeasureSpec.makeMeasureSpec((int) Math.min(Math.max(getPaddingLeft() + text.getCurrentWidth() + getPaddingRight(), minWidth), MeasureSpec.getSize(widthMeasureSpec)), MeasureSpec.EXACTLY), heightMeasureSpec);
         } else {
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);

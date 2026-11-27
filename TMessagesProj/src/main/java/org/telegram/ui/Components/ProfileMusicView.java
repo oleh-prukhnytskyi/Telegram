@@ -1,5 +1,6 @@
 package org.telegram.ui.Components;
 
+import androidx.core.graphics.ColorUtils;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
@@ -9,18 +10,21 @@ import static org.telegram.messenger.LocaleController.getString;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.RectF;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RadialGradient;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.RenderNode;
+import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.text.TextUtils;
 import android.view.View;
 
 import androidx.annotation.NonNull;
-import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLoader;
@@ -38,6 +42,28 @@ public class ProfileMusicView extends View {
     private final Theme.ResourcesProvider resourcesProvider;
 
     private Text author, title;
+    private final RectF rect = new RectF();
+
+    public void getButtonBoundsOnScreen(RectF bounds) {
+        int[] location = new int[2];
+        getLocationOnScreen(location);
+        bounds.set(rect);
+        bounds.offset(location[0], location[1]);
+    }
+
+    protected int textColor = Color.WHITE;
+    protected boolean hasProfileColor;
+    private ProfileMusicView trailingView;
+    private ProfileMusicView leadingView;
+
+    // The two pills share a centered row and the same profile/blur animation state.
+    public void setTrailingView(ProfileMusicView view) {
+        trailingView = view;
+        view.leadingView = this;
+        invalidate();
+        view.invalidate();
+    }
+
     private final Paint iconPaint = new Paint();
     private final Paint arrowPaint = new Paint();
     private final Path arrowPath = new Path();
@@ -77,7 +103,12 @@ public class ProfileMusicView extends View {
         );
     }
 
+    protected boolean isOnProfilePhoto() {
+        return true;
+    }
+
     public void setColor(MessagesController.PeerColor peerColor) {
+        hasProfileColor = peerColor != null;
         int color1, color2;
         if (peerColor == null) {
             if (!Theme.isCurrentThemeDark()) {
@@ -162,6 +193,7 @@ public class ProfileMusicView extends View {
     private float renderNodeTranslateY;
 
     public void drawingBlur(boolean drawing) {
+        if (trailingView != null) trailingView.drawingBlur(drawing);
         if (ignoreRect != drawing || renderNode != null) {
             ignoreRect = drawing;
             renderNode = null;
@@ -171,6 +203,7 @@ public class ProfileMusicView extends View {
     }
 
     public void drawingBlur(RenderNode renderNode, ProfileActivity.AvatarImageView avatarView, float scale, float dy) {
+        if (trailingView != null) trailingView.drawingBlur(renderNode, avatarView, scale, dy);
         this.ignoreRect = false;
         this.renderNode = renderNode;
         this.avatarView = avatarView;
@@ -180,6 +213,40 @@ public class ProfileMusicView extends View {
     }
 
     private final long start = System.currentTimeMillis();
+
+    protected float getContentWidth(float maxWidth) {
+        final float textWidth = Math.max(0, maxWidth - dp(16) - dp(16.6f) - dp(8));
+        this.author.ellipsize(textWidth / 2f);
+        this.title.ellipsize(Math.max(0, textWidth - this.author.getWidth()));
+        return dp(16.6f) + this.author.getWidth() + this.title.getWidth() + dp(8);
+    }
+
+    protected void drawContent(Canvas canvas, float alpha) {
+        final float cy = getHeight() / 2f;
+
+        final int iconSz = dp(14);
+        icon.setBounds(0, (int) cy - iconSz / 2, iconSz, (int) cy + iconSz / 2);
+        icon.draw(canvas);
+
+        canvas.translate(dp(16.6f), 0);
+        this.author.draw(canvas, 0, cy, textColor, alpha);
+        canvas.translate(this.author.getWidth(), 0);
+        this.title.draw(canvas, 0, cy, textColor, 0.85f * alpha);
+        canvas.translate(this.title.getWidth(), 0);
+
+        arrowPaint.setStrokeWidth(dpf2(1.16f));
+        canvas.translate(dpf2(3.8f), cy);
+        canvas.drawPath(arrowPath, arrowPaint);
+    }
+
+    private boolean hasVisibleCompanion() {
+        ProfileMusicView companion = trailingView != null ? trailingView : leadingView;
+        return companion != null && companion.getVisibility() == VISIBLE;
+    }
+
+    private float getPillWidth(float maxWidth) {
+        return dp(16) + getContentWidth(maxWidth);
+    }
 
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
@@ -196,37 +263,13 @@ public class ProfileMusicView extends View {
         final int padding = dp(12);
         final int maxWidth = getWidth() - padding * 2;
 
-        this.author.ellipsize((maxWidth - dp(35)) / 2f);
-        this.title.ellipsize(maxWidth - this.author.getWidth() - dp(35));
-
-        final float width = dp(16.6f) + this.author.getWidth() + this.title.getWidth() + dp(8);
+        final float width = getContentWidth(maxWidth);
+        rect.set((getWidth() - width) / 2f, 0, (getWidth() + width) / 2f, getHeight());
 
         canvas.save();
         canvas.translate((getWidth() - width) / 2f, 0);
 
-        final long now = System.currentTimeMillis();
-        final float cy = getHeight() / 2f, hh = dp(6), w = dp(2);
-
-        final int iconSz = dp(14);
-        icon.setBounds(0, (int) cy - iconSz / 2, iconSz, (int) cy + iconSz / 2);
-        icon.draw(canvas);
-//        final float h1 = lerp(0.1f, 1.0f, (float) Math.sin((now - start - 50) % 600 / 600f * Math.PI) / 2.0f + 0.5f);
-//        final float h2 = lerp(0.1f, 1.0f, (float) Math.sin((now - start - 250) % 600 / 600f * Math.PI) / 2.0f + 0.5f);
-//        final float h3 = lerp(0.1f, 1.0f, (float) Math.sin((now - start - 400) % 600 / 600f * Math.PI) / 2.0f + 0.5f);
-//        invalidate();
-//        canvas.drawRoundRect(0, cy - hh * h1, w, cy + hh * h1, w, w, iconPaint);
-//        canvas.drawRoundRect(dp(4), cy - hh * h2, dp(4) + w, cy + hh * h2, w, w, iconPaint);
-//        canvas.drawRoundRect(dp(8), cy - hh * h3, dp(8) + w, cy + hh * h3, w, w, iconPaint);
-
-        canvas.translate(dp(16.6f), 0);
-        this.author.draw(canvas, 0, cy, 0xFFFFFFFF, 1.0f);
-        canvas.translate(this.author.getWidth(), 0);
-        this.title.draw(canvas, 0, cy, 0xFFFFFFFF, 0.85f);
-        canvas.translate(this.title.getWidth(), 0);
-
-        arrowPaint.setStrokeWidth(dpf2(1.16f));
-        canvas.translate(dpf2(3.8f), cy);
-        canvas.drawPath(arrowPath, arrowPaint);
+        drawContent(canvas, 1.0f);
 
         canvas.restore();
     }

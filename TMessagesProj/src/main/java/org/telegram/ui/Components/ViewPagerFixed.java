@@ -875,7 +875,7 @@ public class ViewPagerFixed extends FrameLayout {
             onItemSelected(viewPages[0], oldView, currentPosition, oldPosition);
             setTranslationX(viewPages[0], 0);
             if (tabsView != null) {
-                tabsView.selectTab(currentPosition, nextPosition, currentProgress);
+                tabsView.selectTab(nextPosition, currentPosition, currentProgress);
             }
             onTabAnimationUpdate(true);
         }
@@ -1221,6 +1221,21 @@ public class ViewPagerFixed extends FrameLayout {
     }
 
     public static class TabsView extends FrameLayout {
+
+        public void setColors(
+            int tabLineColorKey,
+            int activeTextColorKey,
+            int unactiveTextColorKey,
+            int selectorColorKey,
+            int backgroundColorKey
+        ) {
+            this.tabLineColorKey = tabLineColorKey;
+            this.activeTextColorKey = activeTextColorKey;
+            this.unactiveTextColorKey = unactiveTextColorKey;
+            this.selectorColorKey = selectorColorKey;
+            this.backgroundColorKey = backgroundColorKey;
+            selectorDrawable.setColor(Theme.getColor(tabLineColorKey, resourcesProvider));
+        }
 
         private float overrideFromX;
         private float overrideFromW;

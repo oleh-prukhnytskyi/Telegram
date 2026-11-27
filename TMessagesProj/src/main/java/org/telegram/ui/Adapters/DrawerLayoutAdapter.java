@@ -35,7 +35,9 @@ import org.telegram.ui.Cells.DrawerUserCell;
 import org.telegram.ui.Cells.EmptyCell;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.SideMenultItemAnimator;
+import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.Stories.recorder.StoryRecorder;
+import org.telegram.ui.Wallet.WalletActivity;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -325,13 +327,21 @@ public class DrawerLayoutAdapter extends RecyclerListView.SelectionAdapter {
                 showDivider = true;
             }
         }
-        TLRPC.TL_attachMenuBots menuBots = MediaDataController.getInstance(UserConfig.selectedAccount).getAttachMenuBots();
-        if (menuBots != null && menuBots.bots != null) {
-            for (int i = 0; i < menuBots.bots.size(); i++) {
-                TLRPC.TL_attachMenuBot bot = menuBots.bots.get(i);
-                if (bot.show_in_side_menu) {
-                    items.add(new Item(bot));
-                    showDivider = true;
+        if (MessagesController.getInstance(UserConfig.selectedAccount).config.walletAvailable.get()) {
+            items.add(new Item(998, LocaleController.getString(R.string.WalletAttachMoney), R.drawable.ic_gram).onClick(v -> {
+                LaunchActivity.instance.presentFragment(new WalletActivity());
+                LaunchActivity.instance.drawerLayoutContainer.closeDrawer(false);
+            }));
+            showDivider = true;
+        } else {
+            TLRPC.TL_attachMenuBots menuBots = MediaDataController.getInstance(UserConfig.selectedAccount).getAttachMenuBots();
+            if (menuBots != null && menuBots.bots != null) {
+                for (int i = 0; i < menuBots.bots.size(); i++) {
+                    TLRPC.TL_attachMenuBot bot = menuBots.bots.get(i);
+                    if (bot.show_in_side_menu) {
+                        items.add(new Item(bot));
+                        showDivider = true;
+                    }
                 }
             }
         }

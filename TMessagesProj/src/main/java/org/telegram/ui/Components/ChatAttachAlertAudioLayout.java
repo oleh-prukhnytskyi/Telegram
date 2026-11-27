@@ -859,6 +859,92 @@ public class ChatAttachAlertAudioLayout extends ChatAttachAlert.AttachAlertLayou
         updateEmptyViewPosition();
     }
 
+    public static final class EmptyView extends FrameLayout implements Theme.Colorable {
+
+        private final Theme.ResourcesProvider resourcesProvider;
+
+        public LinearLayout layout;
+        public BackupImageView imageView;
+        public TextView titleView;
+        public TextView subtitleView;
+
+        public EmptyView(Context context, Theme.ResourcesProvider resourcesProvider) {
+            super(context);
+            this.resourcesProvider = resourcesProvider;
+
+            setPadding(0, dp(42), 0, dp(42));
+            setTag(RecyclerListView.TAG_NOT_SECTION);
+
+            layout = new LinearLayout(context);
+            layout.setOrientation(LinearLayout.VERTICAL);
+            addView(layout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
+
+            imageView = new BackupImageView(context);
+            imageView.setImageDrawable(new RLottieDrawable(R.raw.utyan_empty, dp(120), dp(120)));
+            layout.addView(imageView, LayoutHelper.createLinear(120, 120, Gravity.CENTER, 0, 0, 0, 0));
+
+            titleView = new TextView(context);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+            titleView.setTypeface(AndroidUtilities.bold());
+            titleView.setGravity(Gravity.CENTER);
+            layout.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 32, 12, 32, 8));
+
+            subtitleView = new TextView(context);
+            subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            subtitleView.setGravity(Gravity.CENTER);
+            layout.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 32, 0, 32, 0));
+
+            updateColors();
+        }
+
+        public void set(CharSequence title, CharSequence subtitle) {
+            titleView.setText(title);
+            subtitleView.setText(subtitle);
+        }
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY), heightMeasureSpec);
+        }
+
+        @Override
+        public void updateColors() {
+            titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
+            subtitleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
+        }
+
+        public static final class Factory extends UItem.UItemFactory<EmptyView> {
+            static { setup(new Factory()); }
+
+            @Override
+            public boolean isShadow() {
+                return true;
+            }
+
+            @Override
+            public boolean isClickable() {
+                return false;
+            }
+
+            @Override
+            public EmptyView createView(Context context, RecyclerListView listView, int currentAccount, int classGuid, Theme.ResourcesProvider resourcesProvider) {
+                return new EmptyView(context, resourcesProvider);
+            }
+
+            @Override
+            public void bindView(View view, UItem item, boolean divider, UniversalAdapter adapter, UniversalRecyclerView listView) {
+                ((EmptyView) view).set(item.text, item.subtext);
+            }
+
+            public static UItem as(CharSequence title, CharSequence subtitle) {
+                final UItem item = UItem.ofFactory(Factory.class);
+                item.text = title;
+                item.subtext = subtitle;
+                return item;
+            }
+        }
+    }
+
     @Override
     public ArrayList<ThemeDescription> getThemeDescriptions() {
         ArrayList<ThemeDescription> themeDescriptions = new ArrayList<>();

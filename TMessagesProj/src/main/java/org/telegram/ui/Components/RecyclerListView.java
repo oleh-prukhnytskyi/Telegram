@@ -1420,7 +1420,9 @@ public class RecyclerListView extends RecyclerView {
     public RecyclerListView(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context);
         this.resourcesProvider = resourcesProvider;
+        this.edgeEffectTrackerFactory = new EdgeEffectTrackerFactory();
 
+        setEdgeEffectFactory(edgeEffectTrackerFactory);
         setGlowColor(getThemedColor(Theme.key_actionBarDefault));
         selectorDrawable = Theme.getSelectorDrawable(getThemedColor(Theme.key_listSelector), false);
         selectorDrawable.setCallback(this);
@@ -3212,8 +3214,13 @@ public class RecyclerListView extends RecyclerView {
     }
 
     private final Path clipPath = new Path();
+    /** Raised children may draw their own rounded surface outside the section outline. */
+    protected boolean shouldClipChildToSection(View child) {
+        return true;
+    }
+
     private void clipChild(Canvas canvas, View child) {
-        if (child == null || !sectionsItemDecoration.isSectionItem.run(child))
+        if (child == null || !shouldClipChildToSection(child) || !sectionsItemDecoration.isSectionItem.run(child))
             return;
 
         boolean prev, next;
@@ -3516,5 +3523,27 @@ public class RecyclerListView extends RecyclerView {
 
             return new float[]{drawFrom, drawTo, topRadius, bottomRadius, alpha};
         }
+    }
+
+    private final @NonNull EdgeEffectTrackerFactory edgeEffectTrackerFactory;
+
+    public float getEdgeEffectDistance(@EdgeEffectFactory.EdgeDirection int direction) {
+        return edgeEffectTrackerFactory.getDistance(direction);
+    }
+
+    public boolean hasActiveEdgeEffects() {
+        return edgeEffectTrackerFactory.hasVisibleEdges();
+    }
+
+    public void addEdgeEffectListener(Runnable listener) {
+        addEdgeEffectListener((direction, isVisible) -> listener.run());
+    }
+
+    public void addEdgeEffectListener(EdgeEffectTrackerFactory.OnEdgeEffectListener listener) {
+        edgeEffectTrackerFactory.addEdgeEffectListener(listener);
+    }
+
+    public void removeEdgeEffectListener(EdgeEffectTrackerFactory.OnEdgeEffectListener listener) {
+        edgeEffectTrackerFactory.removeEdgeEffectListener(listener);
     }
 }

@@ -1,5 +1,6 @@
 package org.telegram.ui.Components;
 
+import me.vkryl.core.BitwiseUtils;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
@@ -658,6 +659,7 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
                 } else {
                     cell.setColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
                 }
+                cell.setDrawLoading(item.locked, 45, true);
                 cell.setEnabled(item.enabled, true);
                 break;
             case VIEW_TYPE_CHECK:
@@ -785,6 +787,7 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
             case VIEW_TYPE_FULLSCREEN_CUSTOM:
                 FullscreenCustomFrameLayout frameLayout2 = (FullscreenCustomFrameLayout) holder.itemView;
                 frameLayout2.setMinusHeight(item.intValue);
+                frameLayout2.setMinusPadding(BitwiseUtils.hasFlag(item.flags, 1));
                 if (frameLayout2.getChildCount() != (item.view == null ? 0 : 1) || frameLayout2.getChildAt(0) != item.view) {
                     frameLayout2.removeAllViews();
                     if (item.view != null) {
@@ -1005,6 +1008,9 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
                 }
                 break;
         }
+        if (item.bind != null) {
+            item.bind.run(holder.itemView);
+        }
     }
 
     private View findViewByItemObject(Object object) {
@@ -1125,15 +1131,27 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
     }
 
 
-    private class FullscreenCustomFrameLayout extends FrameLayout {
+    private static class FullscreenCustomFrameLayout extends FrameLayout {
         private int minusHeight = 0;
+        private boolean minusPadding;
+
         public FullscreenCustomFrameLayout(Context context) {
             super(context);
         }
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            if (getParent() instanceof View && ((View) getParent()).getMeasuredHeight() > 0) {
-                View parent = (View) getParent();
+            int minusHeight = this.minusHeight;
+            View parent = null;
+            if (getParent() instanceof View) {
+                parent = (View) getParent();
+            }
+
+            if (minusPadding && parent != null) {
+                minusHeight += parent.getPaddingTop();
+                minusHeight += parent.getPaddingBottom();
+            }
+
+            if (parent != null && parent.getMeasuredHeight() > 0) {
                 super.onMeasure(
                     MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(parent.getMeasuredHeight() - minusHeight, MeasureSpec.EXACTLY)
@@ -1162,6 +1180,10 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
 
         public void setMinusHeight(int minusHeight) {
             this.minusHeight = minusHeight;
+        }
+
+        public void setMinusPadding(boolean minusPadding) {
+            this.minusPadding = minusPadding;
         }
     }
 

@@ -5435,7 +5435,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
         }
     }
 
-    private static JSONObject obj(String key1, Object value) {
+    public static JSONObject obj(String key1, Object value) {
         try {
             JSONObject obj = new JSONObject();
             obj.put(key1, value);
@@ -5445,7 +5445,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
         }
     }
 
-    private static JSONObject obj(String key1, Object value, String key2, Object value2) {
+    public static JSONObject obj(String key1, Object value, String key2, Object value2) {
         try {
             JSONObject obj = new JSONObject();
             obj.put(key1, value);
@@ -5456,7 +5456,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
         }
     }
 
-    private static JSONObject obj(String key1, Object value, String key2, Object value2, String key3, Object value3) {
+    public static JSONObject obj(String key1, Object value, String key2, Object value2, String key3, Object value3) {
         try {
             JSONObject obj = new JSONObject();
             obj.put(key1, value);
@@ -5468,7 +5468,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
         }
     }
 
-    private static JSONObject obj(String key1, Object value, String key2, Object value2, String key3, Object value3, String key4, Object value4) {
+    public static JSONObject obj(String key1, Object value, String key2, Object value2, String key3, Object value3, String key4, Object value4) {
         try {
             JSONObject obj = new JSONObject();
             obj.put(key1, value);

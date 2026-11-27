@@ -59,6 +59,8 @@ public class UItem extends AdapterWithDiffUtils.Item {
     public View.OnClickListener clickCallback;
     public View.OnClickListener clickCallback2;
 
+    public Utilities.Callback<View> bind;
+
     public Object object;
     public Object object2;
 
@@ -110,6 +112,12 @@ public class UItem extends AdapterWithDiffUtils.Item {
         i.checked = noclip;
         return i;
     }
+    public static UItem asCustom(View view, int heightDp) {
+        UItem i = new UItem(UniversalAdapter.VIEW_TYPE_CUSTOM, false);
+        i.view = view;
+        i.intValue = heightDp;
+        return i;
+    }
     public static UItem asCustomShadow(View view, int heightDp) {
         UItem i = new UItem(UniversalAdapter.VIEW_TYPE_CUSTOM_SHADOW, false);
         i.view = view;
@@ -129,9 +137,14 @@ public class UItem extends AdapterWithDiffUtils.Item {
     }
 
     public static UItem asFullscreenCustom(View view, int minusHeight) {
+        return asFullscreenCustom(view, minusHeight, false);
+    }
+
+    public static UItem asFullscreenCustom(View view, int minusHeight, boolean minusPadding) {
         UItem i = new UItem(UniversalAdapter.VIEW_TYPE_FULLSCREEN_CUSTOM, false);
         i.view = view;
         i.intValue = minusHeight;
+        i.flags = minusPadding ? 1 : 0;
         return i;
     }
 
@@ -221,6 +234,14 @@ public class UItem extends AdapterWithDiffUtils.Item {
         UItem i = new UItem(UniversalAdapter.VIEW_TYPE_TEXT, false);
         i.id = id;
         i.text = text;
+        return i;
+    }
+
+    public static UItem asButtonLoadingValue(int id, CharSequence text) {
+        UItem i = new UItem(UniversalAdapter.VIEW_TYPE_TEXT, false);
+        i.id = id;
+        i.text = text;
+        i.locked = true;
         return i;
     }
 
@@ -651,6 +672,11 @@ public class UItem extends AdapterWithDiffUtils.Item {
 
     public UItem setReordering(boolean reordering) {
         this.reordering = reordering;
+        return this;
+    }
+
+    public UItem onBind(Utilities.Callback<View> bind) {
+        this.bind = bind;
         return this;
     }
 

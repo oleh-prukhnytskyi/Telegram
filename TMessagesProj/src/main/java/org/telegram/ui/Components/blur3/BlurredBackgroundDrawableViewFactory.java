@@ -12,6 +12,8 @@ import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorPro
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSource;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 
+import java.lang.ref.WeakReference;
+
 import me.vkryl.core.reference.ReferenceList;
 
 public class BlurredBackgroundDrawableViewFactory {
@@ -91,9 +93,13 @@ public class BlurredBackgroundDrawableViewFactory {
         }
 
         if (viewPositionWatcher != null && parent != null && view != null) {
+            final WeakReference<View> viewInstance = new WeakReference<>(view);
             viewPositionWatcher.subscribe(view, parent, (v, pos) -> {
                 drawable.setSourceOffset(pos.left, pos.top);
-                view.invalidate();
+                final View viewR = viewInstance.get();
+                if (viewR != null) {
+                    viewR.invalidate();
+                }
             }, multiwindow);
         }
 

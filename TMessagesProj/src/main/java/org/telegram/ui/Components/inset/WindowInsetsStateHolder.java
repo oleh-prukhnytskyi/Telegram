@@ -80,7 +80,13 @@ public class WindowInsetsStateHolder implements WindowInsetsProvider, WindowInse
 
     private WindowInsetsCompat lastInsets;
 
+    @Nullable
+    protected WindowInsetsCompat filterInsets(@Nullable WindowInsetsCompat insets) {
+        return insets;
+    }
+
     public void setInsets(@Nullable WindowInsetsCompat insets) {
+        insets = filterInsets(insets);
         final boolean animated = lastInsets != null;
         this.lastInsets = insets;
 
@@ -267,7 +273,8 @@ public class WindowInsetsStateHolder implements WindowInsetsProvider, WindowInse
 
     @Override
     public void onAnimatedInsetsChanged(View view, WindowInsetsCompat insets) {
-        animatedImeInset = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+        insets = filterInsets(insets);
+        animatedImeInset = insets != null ? insets.getInsets(WindowInsetsCompat.Type.ime()).bottom : 0;
         onUpdateListener.run();
     }
 }
