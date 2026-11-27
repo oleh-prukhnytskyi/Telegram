@@ -11,7 +11,9 @@ import androidx.annotation.Nullable;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BotInlineKeyboard;
 import org.telegram.messenger.Utilities;
+import org.telegram.messenger.utils.tlutils.TLKeyboardHelper;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tgnet.tl.TL_keyboard;
 import org.telegram.ui.Components.LoadingDrawable;
 import org.telegram.ui.Components.Text;
 
@@ -26,7 +28,7 @@ class BotButton {
     public int positionFlags;
     public Text title;
     @Nullable
-    public TLRPC.KeyboardButton button;
+    public TL_keyboard.KeyboardInlineButton button;
     @Nullable
     public BotInlineKeyboard.ButtonCustom buttonCustom;
     public TLRPC.TL_reactionCount reaction;

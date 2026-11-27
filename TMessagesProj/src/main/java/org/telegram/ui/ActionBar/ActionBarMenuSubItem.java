@@ -40,6 +40,7 @@ public class ActionBarMenuSubItem extends FrameLayout {
     private BackupImageView backupImageView;
 
     private int textColor;
+    private PorterDuff.Mode iconColorMode;
     private int iconColor;
     private int selectorColor;
 
@@ -245,8 +246,12 @@ public class ActionBarMenuSubItem extends FrameLayout {
     }
 
     public void setIconColor(int iconColor) {
-        if (this.iconColor != iconColor) {
-            imageView.setColorFilter(new PorterDuffColorFilter(this.iconColor = iconColor, PorterDuff.Mode.SRC_IN));
+        setIconColor(iconColor, PorterDuff.Mode.SRC_IN);
+    }
+
+    public void setIconColor(int iconColor, PorterDuff.Mode mode) {
+        if (this.iconColor != iconColor || this.iconColorMode != mode) {
+            imageView.setColorFilter(new PorterDuffColorFilter(this.iconColor = iconColor, this.iconColorMode = mode));
         }
     }
 

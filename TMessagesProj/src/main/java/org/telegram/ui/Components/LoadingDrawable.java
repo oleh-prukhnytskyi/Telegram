@@ -150,6 +150,14 @@ public class LoadingDrawable extends Drawable {
         }
     }
 
+    public void setRadii(float all) {
+        if (usePath != null) {
+            paint.setPathEffect(new CornerPathEffect(all));
+            strokePaint.setPathEffect(new CornerPathEffect(all));
+        } else {
+            setRadii(all, all, all, all);
+        }
+    }
     public void setRadiiDp(float topLeftDp, float topRightDp, float bottomRightDp, float bottomLeftDp) {
         setRadii(AndroidUtilities.dp(topLeftDp), AndroidUtilities.dp(topRightDp), AndroidUtilities.dp(bottomRightDp), AndroidUtilities.dp(bottomLeftDp));
     }

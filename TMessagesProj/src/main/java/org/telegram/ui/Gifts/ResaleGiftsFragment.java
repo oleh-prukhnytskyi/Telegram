@@ -45,6 +45,7 @@ import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
 import org.telegram.ui.ActionBar.BackDrawable;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ChatActivity;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
@@ -92,8 +93,10 @@ public class ResaleGiftsFragment extends BaseFragment {
         list.load();
     }
 
-    private Runnable closeParentSheet;
-    public ResaleGiftsFragment setCloseParentSheet(Runnable closeParentSheet) {
+
+
+    private Utilities.Callback<Boolean> closeParentSheet;
+    public ResaleGiftsFragment setCloseParentSheet(Utilities.Callback<Boolean>  closeParentSheet) {
         this.closeParentSheet = closeParentSheet;
         return this;
     }
@@ -774,7 +777,7 @@ public class ResaleGiftsFragment extends BaseFragment {
 
             final StarGiftSheet sheet = new StarGiftSheet(getContext(), currentAccount, dialogId, resourceProvider);
             sheet.set(gift.slug, gift, list);
-            sheet.setOnBoughtGift((boughtGift, dialogId) -> {
+            sheet.setOnBoughtGift((boughtGift, dialogId, fragmentsImmediately) -> {
                 if (dialogId == UserConfig.getInstance(currentAccount).getClientUserId()) {
                     list.gifts.remove(boughtGift);
                     updateList(false);
@@ -816,17 +819,20 @@ public class ResaleGiftsFragment extends BaseFragment {
                         }
                     };
                     if (parentLayout != null && parentLayout.isSheet()) {
+                        if (parentDialog instanceof BottomSheet && fragmentsImmediately) {
+                            ((BottomSheet) parentDialog).skipDismissAnimation();
+                        }
                         finishFragment();
                         BaseFragment lastFragment = LaunchActivity.getSafeLastFragment();
                         if (lastFragment != null) {
-                            lastFragment.presentFragment(chatActivity);
+                            lastFragment.presentFragment(chatActivity, false, fragmentsImmediately);
                         }
                     } else {
-                        presentFragment(chatActivity, true);
+                        presentFragment(chatActivity, true, fragmentsImmediately);
                     }
 
                     if (closeParentSheet != null) {
-                        closeParentSheet.run();
+                        closeParentSheet.run(fragmentsImmediately);
                     }
                 }
             });
@@ -1427,7 +1433,7 @@ public class ResaleGiftsFragment extends BaseFragment {
             super(context, false, false, resourcesProvider);
             setPadding(dp(18), 0, dp(18), 0);
             setColors(Theme.getColor(Theme.key_actionBarDefaultSubmenuItem, resourcesProvider), Theme.getColor(Theme.key_actionBarDefaultSubmenuItemIcon, resourcesProvider));
-            setIconColor(0xFFFFFFFF);
+            setIconColor(0xFFFFFFFF, PorterDuff.Mode.MULTIPLY);
             imageView.setTranslationX(dp(2));
             makeCheckView(2);
             setBackground(null);
