@@ -549,7 +549,7 @@ public class GroupCreateFinalActivity extends BaseFragment implements Notificati
             avatarEditor.playAnimation();
         });
 
-        cameraDrawable = new RLottieDrawable(R.raw.camera, "" + R.raw.camera, AndroidUtilities.dp(60), AndroidUtilities.dp(60), false, null);
+        cameraDrawable = new RLottieDrawable(R.raw.camera, AndroidUtilities.dp(60), AndroidUtilities.dp(60), false, null);
 
         avatarEditor = new RLottieImageView(context) {
             @Override

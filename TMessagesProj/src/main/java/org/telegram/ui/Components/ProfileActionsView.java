@@ -578,7 +578,6 @@ public class ProfileActionsView extends View {
         int resId = R.raw.profile_username;
         RLottieDrawable drawable = new RLottieDrawable(
             resId,
-            String.valueOf(resId),
             dp(56),
             dp(56),
             false, null
@@ -599,7 +598,6 @@ public class ProfileActionsView extends View {
         int resId = R.raw.profile_edit;
         RLottieDrawable drawable = new RLottieDrawable(
                 resId,
-                String.valueOf(resId),
                 dp(56),
                 dp(56),
                 false, null
@@ -1046,7 +1044,6 @@ public class ProfileActionsView extends View {
             if (animated) {
                 RLottieDrawable drawable = new RLottieDrawable(
                     drawableRes,
-                    String.valueOf(drawableRes),
                     dp(56),
                     dp(56),
                     false, null

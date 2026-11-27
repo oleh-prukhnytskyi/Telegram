@@ -113,7 +113,7 @@ public class ContactsEmptyView extends LinearLayout {
     }
 
     private void setSticker() {
-        stickerView.setImageDrawable(new RLottieDrawable(R.raw.utyan_empty, "utyan_empty", dp(130), dp(130)));
+        stickerView.setImageDrawable(new RLottieDrawable(R.raw.utyan_empty, dp(130), dp(130)));
     }
 
     @Override

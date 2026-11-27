@@ -3131,7 +3131,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             proxyItem = menu.addItem(2, proxyDrawable);
             proxyItem.setContentDescription(getString(R.string.ProxySettings));
 
-            passcodeDrawable = new RLottieDrawable(R.raw.passcode_lock, "passcode_lock", dp(28), dp(28), true, null);
+            passcodeDrawable = new RLottieDrawable(R.raw.passcode_lock, dp(28), dp(28), true, null);
             passcodeItem = menu.addItem(1, passcodeDrawable);
             passcodeItem.setContentDescription(getString(R.string.AccDescrPasscodeLock));
 
