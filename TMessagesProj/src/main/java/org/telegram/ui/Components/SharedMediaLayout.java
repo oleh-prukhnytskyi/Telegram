@@ -122,6 +122,7 @@ import org.telegram.ui.Cells.ContextLinkCell;
 import org.telegram.ui.Cells.DialogCell;
 import org.telegram.ui.Cells.GraySectionCell;
 import org.telegram.ui.Cells.LoadingCell;
+import org.telegram.ui.Cells.ManageChatTextCell;
 import org.telegram.ui.Cells.ManageChatUserCell;
 import org.telegram.ui.Cells.ProfileSearchCell;
 import org.telegram.ui.Cells.SharedAudioCell;
@@ -145,6 +146,7 @@ import org.telegram.ui.LocationActivity;
 import org.telegram.ui.PhotoViewer;
 import org.telegram.ui.PremiumPreviewFragment;
 import org.telegram.ui.ProfileActivity;
+import org.telegram.ui.GroupCreateFinalActivity;
 import org.telegram.ui.ProfileStoriesCollectionTabs;
 import org.telegram.ui.SelectStoriesBottomSheet;
 import org.telegram.ui.Stars.StarsController;
@@ -246,6 +248,10 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
     private long topicId;
 
     private UndoView undoView;
+
+    private long getPlaylistTopicId() {
+        return ChatObject.isForum(profileActivity.getCurrentAccount(), dialog_id) ? topicId : 0;
+    }
 
     public boolean checkPinchToZoom(MotionEvent ev) {
         final int selectedType = mediaPages[0].selectedType;
@@ -1656,7 +1662,7 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
                             MediaController.getInstance().setVoiceMessagesPlaylist(result ? sharedMediaData[MediaDataController.MEDIA_MUSIC].messages : null, false);
                             return result;
                         } else if (messageObject.isMusic()) {
-                            return MediaController.getInstance().setPlaylist(sharedMediaData[MediaDataController.MEDIA_MUSIC].messages, messageObject, mergeDialogId);
+                            return MediaController.getInstance().setPlaylist(sharedMediaData[MediaDataController.MEDIA_MUSIC].messages, messageObject, mergeDialogId, true, null, getPlaylistTopicId());
                         }
                         return false;
                     }
@@ -3168,6 +3174,31 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
                         args.putLong("user_id", user_id);
                         profileActivity.presentFragment(new ProfileActivity(args));
                     }
+                } else if (mediaPage.selectedType == TAB_COMMON_GROUPS && view instanceof ManageChatTextCell) {
+                    Bundle args = new Bundle();
+                    args.putLongArray("result", new long[]{commonGroupsAdapter.getUserId()});
+                    GroupCreateFinalActivity fragment = new GroupCreateFinalActivity(args);
+                    fragment.setDelegate(new GroupCreateFinalActivity.GroupCreateFinalActivityDelegate() {
+                        @Override
+                        public void didStartChatCreation() {
+
+                        }
+
+                        @Override
+                        public void didFinishChatCreation(GroupCreateFinalActivity fragment, long chatId) {
+                            Bundle args2 = new Bundle();
+                            args2.putLong("chat_id", chatId);
+                            args2.putBoolean("just_created_chat", true);
+                            fragment.presentFragment(new ChatActivity(args2), true);
+                            commonGroupsAdapter.reload();
+                        }
+
+                        @Override
+                        public void didFailChatCreation() {
+
+                        }
+                    });
+                    profileActivity.presentFragment(fragment);
                 } else if (mediaPage.selectedType == TAB_COMMON_GROUPS && view instanceof ProfileSearchCell) {
                     TLRPC.Chat chat = ((ProfileSearchCell) view).getChat();
                     Bundle args = new Bundle();
@@ -8113,7 +8144,7 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
                                     MediaController.getInstance().setVoiceMessagesPlaylist(result ? sharedMediaData[currentType].messages : null, false);
                                     return result;
                                 } else if (messageObject.isMusic()) {
-                                    return MediaController.getInstance().setPlaylist(sharedMediaData[currentType].messages, messageObject, mergeDialogId);
+                                    return MediaController.getInstance().setPlaylist(sharedMediaData[currentType].messages, messageObject, mergeDialogId, true, null, getPlaylistTopicId());
                                 }
                                 return false;
                             }
@@ -8362,6 +8393,7 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
     public static final int VIEW_TYPE_SEARCH_GROUPUSER = 22;
     public static final int VIEW_TYPE_SEARCH_SAVED_DIALOG = 23;
     public static final int VIEW_TYPE_SEARCH_DOCUMENT = 24;
+    public static final int VIEW_TYPE_GROUP_CREATE = 25;
 
     private class SharedPhotoVideoAdapter extends RecyclerListView.FastScrollAdapter {
 
@@ -9429,7 +9461,7 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
                             }
                             return result;
                         } else if (messageObject.isMusic()) {
-                            return MediaController.getInstance().setPlaylist(searchResult, messageObject, mergeDialogId);
+                            return MediaController.getInstance().setPlaylist(searchResult, messageObject, mergeDialogId, true, null, getPlaylistTopicId());
                         }
                         return false;
                     }
@@ -10260,6 +10292,7 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
         private boolean loading;
         private boolean firstLoaded;
         private boolean endReached;
+        private int reqId;
 
         public CommonGroupsAdapter(Context context) {
             mContext = context;
@@ -10270,14 +10303,7 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
                 return;
             }
             TLRPC.TL_messages_getCommonChats req = new TLRPC.TL_messages_getCommonChats();
-            long uid;
-            if (DialogObject.isEncryptedDialog(dialog_id)) {
-                TLRPC.EncryptedChat encryptedChat = profileActivity.getMessagesController().getEncryptedChat(DialogObject.getEncryptedChatId(dialog_id));
-                uid = encryptedChat.user_id;
-            } else {
-                uid = dialog_id;
-            }
-            req.user_id = profileActivity.getMessagesController().getInputUser(uid);
+            req.user_id = profileActivity.getMessagesController().getInputUser(getUserId());
             if (req.user_id instanceof TLRPC.TL_inputUserEmpty) {
                 return;
             }
@@ -10285,7 +10311,8 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
             req.max_id = max_id;
             loading = true;
             notifyDataSetChanged();
-            int reqId = profileActivity.getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+            reqId = profileActivity.getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                reqId = 0;
                 int oldCount = getItemCount();
                 if (error == null) {
                     TLRPC.messages_Chats res = (TLRPC.messages_Chats) response;
@@ -10313,9 +10340,41 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
             profileActivity.getConnectionsManager().bindRequestToGuid(reqId, profileActivity.getClassGuid());
         }
 
+        private void reload() {
+            if (reqId != 0) {
+                profileActivity.getConnectionsManager().cancelRequest(reqId, true);
+                reqId = 0;
+            }
+            chats.clear();
+            loading = false;
+            endReached = false;
+            getChats(0, 100);
+            TLRPC.User user = profileActivity.getMessagesController().getUser(getUserId());
+            if (user != null) {
+                profileActivity.getMessagesController().loadFullUser(user, profileActivity.getClassGuid(), true);
+            }
+        }
+
+        private long getUserId() {
+            if (DialogObject.isEncryptedDialog(dialog_id)) {
+                TLRPC.EncryptedChat encryptedChat = profileActivity.getMessagesController().getEncryptedChat(DialogObject.getEncryptedChatId(dialog_id));
+                return encryptedChat.user_id;
+            }
+            return dialog_id;
+        }
+
+        private boolean hasCreateRow() {
+            if (chats.isEmpty()) {
+                return false;
+            }
+            TLRPC.User user = profileActivity.getMessagesController().getUser(getUserId());
+            return user != null && !user.bot && !user.self && !UserObject.isDeleted(user);
+        }
+
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
-            return holder.getAdapterPosition() != chats.size();
+            int viewType = holder.getItemViewType();
+            return viewType == VIEW_TYPE_GROUP || viewType == VIEW_TYPE_GROUP_CREATE;
         }
 
         @Override
@@ -10325,6 +10384,9 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
             }
             int count = chats.size();
             if (!chats.isEmpty()) {
+                if (hasCreateRow()) {
+                    count++;
+                }
                 if (!endReached) {
                     count++;
                 }
@@ -10338,6 +10400,12 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
             switch (viewType) {
                 case VIEW_TYPE_GROUP:
                     view = new ProfileSearchCell(mContext, resourcesProvider);
+                    break;
+                case VIEW_TYPE_GROUP_CREATE:
+                    ManageChatTextCell createCell = new ManageChatTextCell(mContext);
+                    createCell.setColors(Theme.key_windowBackgroundWhiteBlueIcon, Theme.key_windowBackgroundWhiteBlueButton);
+                    createCell.setTextLeft(AndroidUtilities.leftBaseline);
+                    view = createCell;
                     break;
                 case VIEW_TYPE_GROUP_EMPTY:
                     View emptyStubView = createEmptyStubView(mContext, 6, dialog_id, resourcesProvider);
@@ -10361,9 +10429,17 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
             if (holder.getItemViewType() == VIEW_TYPE_GROUP) {
                 if (!(holder.itemView instanceof ProfileSearchCell)) return;
                 ProfileSearchCell cell = (ProfileSearchCell) holder.itemView;
+                if (hasCreateRow()) {
+                    position--;
+                }
                 TLRPC.Chat chat = chats.get(position);
                 cell.setData(chat, null, null, null, false, false);
                 cell.useSeparator = position != chats.size() - 1 || !endReached;
+            } else if (holder.getItemViewType() == VIEW_TYPE_GROUP_CREATE) {
+                if (!(holder.itemView instanceof ManageChatTextCell)) return;
+                ManageChatTextCell cell = (ManageChatTextCell) holder.itemView;
+                TLRPC.User user = profileActivity.getMessagesController().getUser(getUserId());
+                cell.setText(LocaleController.formatString(R.string.CreateGroupWith, UserObject.getFirstName(user)), null, R.drawable.msg_groups_create, true);
             }
         }
 
@@ -10371,6 +10447,12 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
         public int getItemViewType(int i) {
             if (chats.isEmpty() && !loading) {
                 return VIEW_TYPE_GROUP_EMPTY;
+            }
+            if (hasCreateRow()) {
+                if (i == 0) {
+                    return VIEW_TYPE_GROUP_CREATE;
+                }
+                i--;
             }
             if (i < chats.size()) {
                 return VIEW_TYPE_GROUP;

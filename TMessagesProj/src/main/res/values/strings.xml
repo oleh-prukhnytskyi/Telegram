@@ -11435,4 +11435,14 @@
     <string name="BotAuthLoggedInFailTitle">Login Failed</string>
     <string name="BotAuthLoggedInFail">Please try logging in to **%s** again.</string>
     <string name="BotAuthLoggedInFailNoDomain">Link has expired.</string>
+    <string name="LiveLocationPausedTitle">Live Location paused</string>
+    <string name="LiveLocationPausedText">Open Telegram to continue sharing your location.</string>
+    <string name="MakeChannelPrivateTitle">Make Channel Private?</string>
+    <string name="MakeChannelPrivateText">Your channel’s public link **%1$s** will be removed, and this username will become available to anyone. Continue?</string>
+    <string name="MakeGroupPrivateTitle">Make Group Private?</string>
+    <string name="MakeGroupPrivateText">Your group’s public link **%1$s** will be removed, and this username will become available to anyone. Continue?</string>
+    <string name="CreateGroupWith">Create Group with %1$s</string>
+    <string name="ReplyDialogChannelDirect">Message the Channel</string>
+    <string name="ReplyDialogChannelDirectHint">Send a direct message to the channel</string>
+    <string name="CommunityAddAChatToCommunityHeader">Add a Chat to Community</string>
 </resources>

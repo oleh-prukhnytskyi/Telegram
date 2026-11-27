@@ -10893,6 +10893,7 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
             dialog_id,
             replyingMessageObject,
             getThreadMessage(),
+            replyingQuote,
             notify,
             scheduleDate,
             scheduleRepeatPeriod,
@@ -10908,6 +10909,13 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
             delegate.onMessageSend(null, notify, scheduleDate, scheduleRepeatPeriod, payStars);
         }
         checkSendButton(true);
+    }
+
+    // RichEditor sent a message itself: let the chat hide the reply panel, as after any other send.
+    public void onRichEditorSent(boolean notify, int scheduleDate, int scheduleRepeatPeriod) {
+        if (delegate != null) {
+            delegate.onMessageSend(null, notify, scheduleDate, scheduleRepeatPeriod, 0);
+        }
     }
 
     public void clearRichDraft() {

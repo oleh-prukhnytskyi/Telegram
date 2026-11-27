@@ -864,6 +864,18 @@ public class ImageLoader {
 
         @Override
         public void run() {
+            try {
+                runInternal();
+            } finally {
+                // the queue thread is shared: once the task is done, cancel() must not interrupt whatever runs next
+                synchronized (sync) {
+                    runningThread = null;
+                }
+                Thread.interrupted();
+            }
+        }
+
+        private void runInternal() {
             synchronized (sync) {
                 runningThread = Thread.currentThread();
                 Thread.interrupted();

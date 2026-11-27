@@ -866,7 +866,7 @@ public class CommunitySheet extends BottomSheet implements NotificationCenter.No
             actionBar.setItemsBackgroundColor(getThemedColor(Theme.key_actionBarActionModeDefaultSelector), false);
             actionBar.setBackButtonImage(onlyChatsMode ? R.drawable.ic_ab_close : R.drawable.ic_ab_back);
             actionBar.setItemsColor(getThemedColor(Theme.key_actionBarActionModeDefaultIcon), false);
-            actionBar.setTitle(getString(R.string.CommunityAddAChatToCommunity));
+            actionBar.setTitle(getString(R.string.CommunityAddAChatToCommunityHeader));
             actionBar.getTitleTextView().setTranslationX(-dp(18));
             actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
                 @Override
