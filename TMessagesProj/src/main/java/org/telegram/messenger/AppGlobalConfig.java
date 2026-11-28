@@ -4,6 +4,7 @@ import android.content.SharedPreferences;
 import android.text.TextUtils;
 
 import org.telegram.tgnet.TLRPC;
+import org.telegram.utils.twidget.WidgetMedia;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -116,6 +117,9 @@ public class AppGlobalConfig {
     public final ConfigLong walletTransferMinNanos = ofLong("wallet_transfer_min_nanos", 100_000_000);
     public final ConfigLong walletGaslessMinNanos = ofLong("wallet_gasless_min_nanos", 100_000_000);
     public final ConfigStringSet walletCardBgGifts = ofStringSet("wallet_card_bg_gifts", Collections.emptySet());
+    // Kill switch for message widgets (messageMediaWidget): true and the client runs no widget code at all
+    // (WidgetSandboxSession#disabledByConfig). Kept across restarts; turned back on only by an explicit false.
+    public final ConfigBoolean widgetsDisabled = ofBoolean("widgets_disabled", false);
 
     /* * */
 
@@ -130,6 +134,11 @@ public class AppGlobalConfig {
             }
 
             changed |= configHandler.apply(editor, value.value);
+        }
+
+        if (widgetsDisabled.get()) {
+            // The widgets running now stop at once; new ones never start.
+            WidgetMedia.onKillSwitch();
         }
 
         return changed;

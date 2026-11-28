@@ -5642,10 +5642,14 @@ public class Theme {
         applyTheme(themeInfo, save, true, nightTheme);
     }
 
+    /** bumped by every theme apply: a background apply that finishes after a newer apply must not overwrite it */
+    private static int applyThemeGeneration;
+
     private static void applyTheme(ThemeInfo themeInfo, boolean save, boolean removeWallpaperOverride, final boolean nightTheme) {
         if (themeInfo == null) {
             return;
         }
+        applyThemeGeneration++;
         ThemeEditorView editorView = ThemeEditorView.getInstance();
         if (editorView != null) {
             editorView.destroy();
@@ -5880,16 +5884,24 @@ public class Theme {
                         onDone.run();
                     }
                 };
+                // only the file is parsed in background: the theme state (color tables, current theme) is changed on
+                // the UI thread, where it is read and written everywhere else
+                final int generation = ++applyThemeGeneration;
+                final Utilities.Callback<SparseIntArray> apply = colors -> AndroidUtilities.runOnUIThread(() -> {
+                    if (generation != applyThemeGeneration) {
+                        // a newer theme was applied meanwhile
+                        if (onDone != null) {
+                            onDone.run();
+                        }
+                        return;
+                    }
+                    currentColorsNoAccent = colors;
+                    next.run();
+                });
                 if (themeInfo.assetName != null) {
-                    getThemeFileValuesInBackground(null, themeInfo.assetName, null, colors -> {
-                        currentColorsNoAccent = colors;
-                        next.run();
-                    });
+                    getThemeFileValuesInBackground(null, themeInfo.assetName, null, apply);
                 } else {
-                    getThemeFileValuesInBackground(new File(themeInfo.pathToFile), null, wallpaperLink, colors -> {
-                        currentColorsNoAccent = colors;
-                        next.run();
-                    });
+                    getThemeFileValuesInBackground(new File(themeInfo.pathToFile), null, wallpaperLink, apply);
                 }
                 return;
             } else {
@@ -6083,14 +6095,18 @@ public class Theme {
     }
 
     public static void refreshThemeColors(boolean bg, boolean messages) {
-        currentColors = currentColorsNoAccent.clone();
-        shouldDrawGradientIcons = true;
+        // build the new table aside and publish it at once: getColor() never sees a half-filled table, and the live
+        // SparseIntArray is never mutated while it is being read (a concurrent put corrupts its key order)
+        final SparseIntArray colors = currentColorsNoAccent.clone();
+        boolean gradientIcons = true;
         ThemeAccent accent = currentTheme.getAccent(false);
         if (accent != null) {
-            shouldDrawGradientIcons = accent.fillAccentColors(currentColorsNoAccent, currentColors);
+            gradientIcons = accent.fillAccentColors(currentColorsNoAccent, colors);
         }
-        applyCalculatedTableColors(currentColorsNoAccent, currentColors, currentTheme.isDark());
-        applyCalculatedArticleCodeColors(currentColorsNoAccent, currentColors, currentTheme.isDark());
+        applyCalculatedTableColors(currentColorsNoAccent, colors, currentTheme.isDark());
+        applyCalculatedArticleCodeColors(currentColorsNoAccent, colors, currentTheme.isDark());
+        shouldDrawGradientIcons = gradientIcons;
+        currentColors = colors;
         if (!messages) {
             boolean async = !(LaunchActivity.getLastFragment() instanceof ChatActivity);
             reloadWallpaper(async);

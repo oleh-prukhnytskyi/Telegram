@@ -11445,4 +11445,20 @@
     <string name="ReplyDialogChannelDirect">Message the Channel</string>
     <string name="ReplyDialogChannelDirectHint">Send a direct message to the channel</string>
     <string name="CommunityAddAChatToCommunityHeader">Add a Chat to Community</string>
+    <string name="FpnvConsentTitle">Log In with SIM Card</string>
+    <string name="FpnvConsentText">Telegram can confirm the phone number of this SIM card with your carrier and log you in without a code.</string>
+    <string name="FpnvConsentContinue">Continue</string>
+    <string name="FpnvConsentCarrier">Carrier</string>
+    <string name="FpnvConsentSimSlot">SIM Slot</string>
+    <string name="FpnvConsentSimSlotValue">SIM %1$d</string>
+    <string name="FpnvConsentPhoneNumber">Phone Number</string>
+    <string name="AttachWidget">Widget</string>
+    <string name="WalletWidgetNoWallet">Your wallet is not available on this device.</string>
+    <string name="WalletWidgetRequestExpired">This request has expired.</string>
+    <string name="WidgetStopped">Widget stopped</string>
+    <string name="WidgetLoading">Loading widget…</string>
+    <string name="WidgetLoadFailed">Widget failed to load</string>
+    <string name="WidgetOpenLinkTitle">Open link</string>
+    <string name="WidgetOpenLinkText">This widget wants to open:\n%1$s</string>
+    <string name="WidgetTextCopied">Copied: %1$s</string>
 </resources>

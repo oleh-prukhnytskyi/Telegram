@@ -76,6 +76,7 @@ import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_iv;
 import org.telegram.tgnet.tl.TL_keyboard;
+import org.telegram.ui.Components.RichWidgetBlock;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ArticleViewer;
@@ -261,6 +262,17 @@ public class RichMessageLayout {
         );
     }
 
+    /**
+     * Both layouts are the same widget alone (its url: the message and the payload). Its runtime is shared by the
+     * url, so both draw the same frames: a new copy of the message (a reaction, an edit) needs no crossfade.
+     */
+    public boolean isSameWidget(RichMessageLayout other) {
+        if (other == null || blocks.size() != 1 || other.blocks.size() != 1) return false;
+        final RichBlock a = blocks.get(0), b = other.blocks.get(0);
+        return a instanceof RichWidgetBlock && b instanceof RichWidgetBlock
+            && TextUtils.equals(((RichWidgetBlock) a).embed.url, ((RichWidgetBlock) b).embed.url);
+    }
+
     public boolean needsUpdate(TL_iv.RichMessage newRichMessage, int maxWidth) {
         return (
             richMessage != newRichMessage ||
@@ -339,7 +351,7 @@ public class RichMessageLayout {
     public boolean startsWithMedia() {
         if (blocks.isEmpty()) return false;
         final RichBlock first = blocks.get(0);
-        return first instanceof RichPhotoBlock || first instanceof RichVideoBlock || first instanceof RichCollageBlock || first instanceof RichSlideshowBlock;
+        return first instanceof RichPhotoBlock || first instanceof RichVideoBlock || first instanceof RichCollageBlock || first instanceof RichSlideshowBlock || first instanceof RichWidgetBlock;
     }
 
     private RichMessageLayout prev;
@@ -1169,6 +1181,12 @@ public class RichMessageLayout {
                 anchors.put(anchor.name.toLowerCase(), blocks.size());
             }
             return null;
+        } else if (pageBlock instanceof TL_iv.pageBlockEmbed && RichWidgetBlock.supports((TL_iv.pageBlockEmbed) pageBlock)) {
+            final TL_iv.pageBlockEmbed embed = (TL_iv.pageBlockEmbed) pageBlock;
+            final RichBlock block = new RichWidgetBlock(this, padding, RichWidgetBlock.contentWidth(embed, maxWidth), embed, blocks.isEmpty());
+            blocks.add(block);
+            emitCaption(embed.caption, padding, textFlags);
+            return block;
         } else if (pageBlock instanceof TL_iv.pageBlockUnsupported) {
             final int o = BitwiseUtils.hasFlag(textFlags, TEXT_FLAG_BLOCK_QUOTE) ? dp(6) : level > 0 ? dp(4) : 0;
             final RichUnsupportedBlock block = new RichUnsupportedBlock(this, new Rect(
@@ -1255,6 +1273,10 @@ public class RichMessageLayout {
 
     public int getMinWidth() {
         return minWidth;
+    }
+
+    public int getMaxWidth() {
+        return maxWidth;
     }
 
     public int getHeight() {
@@ -1852,7 +1874,9 @@ public class RichMessageLayout {
     public boolean onTouchEvent(MotionEvent event) {
         final int act = event.getActionMasked();
 
-        if (act == MotionEvent.ACTION_DOWN && (event.getX() < padLeft || event.getX() > getMinWidth() + padRight)) {
+        // A widget spans the bubble, its text paddings included; compact mode's paddings are the page's edges.
+        final float minX = startsWithMedia() && blocks.get(0) instanceof RichWidgetBlock ? -padLeft : padLeft;
+        if (act == MotionEvent.ACTION_DOWN && (event.getX() < minX || event.getX() > getMinWidth() + padRight)) {
             return false;
         }
 

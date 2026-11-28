@@ -12329,7 +12329,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             });
             changeModeAnimation.start();
         } else if (mode == EDIT_MODE_FILTER) {
-            startVideoPlayer();
+            // with live off only the still image is shown, so it is filtered instead of the video
+            final boolean filterVideo = isCurrentVideo && videoTextureView != null && !(centerImageIsLivePhoto && isUnalivePhoto());
+            if (filterVideo) {
+                startVideoPlayer();
+            }
             if (photoFilterView == null) {
                 MediaController.SavedFilterState state = null;
                 Bitmap bitmap;
@@ -12345,7 +12349,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     state = editState.savedFilterState;
                     originalPath = editState.getPath();
                 }
-                if (videoTextureView != null) {
+                if (filterVideo) {
                     bitmap = null;
                 } else {
                     if (state == null) {
@@ -12359,13 +12363,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 int hasFaces;
                 if (sendPhotoType == SELECT_TYPE_AVATAR) {
                     hasFaces = 1;
-                } else if (isCurrentVideo || currentImageHasFace == 2) {
+                } else if (filterVideo || currentImageHasFace == 2) {
                     hasFaces = 2;
                 } else {
                     hasFaces = currentImageHasFace == 1 ? 1 : 0;
                 }
                 Bitmap bitmapMask = stickerMakerView.getSegmentedDarkMaskImage();
-                photoFilterView = new PhotoFilterView(parentActivity, videoTextureView != null ? (VideoEditTextureView) videoTextureView : null, bitmap, bitmapMask, orientation, state, isCurrentVideo ? null : paintingOverlay, hasFaces, videoTextureView == null && (editState.cropState != null && editState.cropState.mirrored || cropTransform.isMirrored()), true, null, resourcesProvider);
+                photoFilterView = new PhotoFilterView(parentActivity, filterVideo ? (VideoEditTextureView) videoTextureView : null, bitmap, bitmapMask, orientation, state, filterVideo ? null : paintingOverlay, hasFaces, !filterVideo && (editState.cropState != null && editState.cropState.mirrored || cropTransform.isMirrored()), true, null, resourcesProvider);
                 containerView.addView(photoFilterView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
                 photoFilterView.getDoneTextView().setOnClickListener(v -> {
                     applyCurrentEditMode();
@@ -18586,6 +18590,16 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
     private boolean allowLoopingOnPause() {
         return AndroidUtilities.isInPictureInPictureMode(parentActivity);
+    }
+
+    public void onStop() {
+        // the app went to the background without picture-in-picture: the video must not keep playing there
+        if (AndroidUtilities.isInPictureInPictureMode(parentActivity)) {
+            return;
+        }
+        if (videoPlayer != null ? isPlaying : photoViewerWebView != null && photoViewerWebView.isControllable() && photoViewerWebView.isPlaying()) {
+            pauseVideoOrWeb();
+        }
     }
 
     public boolean isVisible() {

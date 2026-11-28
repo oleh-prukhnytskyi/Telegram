@@ -7052,7 +7052,9 @@ public class SharedMediaLayout extends FrameLayout implements NotificationCenter
         FrameLayout.LayoutParams layoutParams = (LayoutParams) mediaPages[a].getLayoutParams();
         layoutParams.topMargin = dp(mediaPageTopMargin());
         mediaPages[a].setBackground(null);
-        // layoutParams.leftMargin = layoutParams.rightMargin = 0;
+        // only the photos page goes past the sides by its -1dp margins, the page keeps them after it otherwise
+        // and is wider than its neighbour, which moves by the width of the current page during a swipe
+        layoutParams.leftMargin = layoutParams.rightMargin = 0;
         boolean fastScrollVisible = false;
         int spanCount = 100;
         RecyclerView.Adapter currentAdapter = mediaPages[a].listView.getAdapter();

@@ -600,7 +600,7 @@ public class GramWalletTonConnect {
         return decoded;
     }
 
-    private static void validateTransaction(JSONObject transaction, String address, int now) throws JSONException {
+    static void validateTransaction(JSONObject transaction, String address, int now) throws JSONException {
         validateSigningAccount(transaction, address);
         if (transaction.has("valid_until")) {
             Object expiration = transaction.get("valid_until");
@@ -624,7 +624,7 @@ public class GramWalletTonConnect {
         if (payload.has("from") && !WalletEngine2.sameTonConnectAddress(requiredString(payload, "from"), address)) throw new IllegalArgumentException("Wrong signer");
     }
 
-    private static void validateSignData(JSONObject payload, String address) throws JSONException {
+    static void validateSignData(JSONObject payload, String address) throws JSONException {
         validateSigningAccount(payload, address);
         switch (requiredString(payload, "type")) {
             case "text":
@@ -1723,7 +1723,7 @@ public class GramWalletTonConnect {
         return sheet;
     }
 
-    private static LinearLayout transactionBlock(Context context, String title, Theme.ResourcesProvider resourcesProvider) {
+    static LinearLayout transactionBlock(Context context, String title, Theme.ResourcesProvider resourcesProvider) {
         LinearLayout block = new LinearLayout(context);
         block.setOrientation(LinearLayout.VERTICAL);
         block.setBackground(Theme.createRoundRectDrawable(
@@ -1734,7 +1734,7 @@ public class GramWalletTonConnect {
         return block;
     }
 
-    private static TextView domainView(Context context, String domain, Theme.ResourcesProvider resourcesProvider) {
+    static TextView domainView(Context context, String domain, Theme.ResourcesProvider resourcesProvider) {
         final TextView linkView = new TextView(context);
         linkView.setTypeface(AndroidUtilities.bold());
         linkView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
@@ -1754,7 +1754,7 @@ public class GramWalletTonConnect {
         return linkView;
     }
 
-    private static TextView requestText(Context context, CharSequence text, int size, Theme.ResourcesProvider provider) {
+    static TextView requestText(Context context, CharSequence text, int size, Theme.ResourcesProvider provider) {
         TextView view = new TextView(context);
         view.setText(text);
         view.setTextSize(TypedValue.COMPLEX_UNIT_DIP, size);
@@ -1763,7 +1763,7 @@ public class GramWalletTonConnect {
         return view;
     }
 
-    private static LinearLayout block(Context context, IconBackgroundColors color, int iconRes, CharSequence title, CharSequence subtitle, CharSequence price, CharSequence comment, Theme.ResourcesProvider resourcesProvider) {
+    static LinearLayout block(Context context, IconBackgroundColors color, int iconRes, CharSequence title, CharSequence subtitle, CharSequence price, CharSequence comment, Theme.ResourcesProvider resourcesProvider) {
         final LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -1841,7 +1841,7 @@ public class GramWalletTonConnect {
         return row;
     }
 
-    private static CharSequence actionPrice(long nanotons) {
+    static CharSequence actionPrice(long nanotons) {
         final String text = GramWallet.formatGrams(nanotons, true);
         final SpannableStringBuilder amount = new SpannableStringBuilder(text);
         final int point = text.indexOf('.');
@@ -1858,7 +1858,7 @@ public class GramWalletTonConnect {
         return amount;
     }
 
-    private static String shortAddress(String address) {
+    static String shortAddress(String address) {
         if (TextUtils.isEmpty(address)) {
             return LocaleController.getString(R.string.WalletUnknownAddress);
         }
@@ -1880,7 +1880,7 @@ public class GramWalletTonConnect {
         return formatted.toString();
     }
 
-    private static CharSequence formatCardDebit(long nanotons) {
+    static CharSequence formatCardDebit(long nanotons) {
         SpannableStringBuilder result = new SpannableStringBuilder();
         SpannableString icon = new SpannableString("GRAM");
         icon.setSpan(new ColoredImageSpan(R.drawable.wallet_gram_large), 0, icon.length(),

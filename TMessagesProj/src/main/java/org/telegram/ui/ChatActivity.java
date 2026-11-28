@@ -8,6 +8,7 @@
 
 package org.telegram.ui;
 
+import org.telegram.utils.twidget.WidgetMedia;
 import androidx.core.graphics.Insets;
 import org.telegram.messenger.utils.tlutils.TLKeyboardHelper;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -376,6 +377,9 @@ public class ChatActivity extends BaseFragment implements
         InstantCameraView.Delegate,
         FactorAnimator.Target
 {
+
+    /** How long the first messages wait for the heights of the widgets they show (WidgetMedia). */
+    private static final long WIDGET_HEIGHTS_WAIT_MS = 150;
     private final static boolean PULL_DOWN_BACK_FRAGMENT = false;
     private final static boolean DISABLE_PROGRESS_VIEW = true;
     private final static int SKELETON_DISAPPEAR_MS = 200;
@@ -481,6 +485,7 @@ public class ChatActivity extends BaseFragment implements
     private HintView2 bottomSuggestHintView;
     private HintView2 guestBotHintView;
 
+    private boolean ignoreItemAnimation;
     private ChatActivityChannelButtonsLayout bottomChannelButtonsLayout;
     private ChatActivityActionsButtonsLayout actionsButtonsLayout;
     @Nullable
@@ -1937,6 +1942,8 @@ public class ChatActivity extends BaseFragment implements
         @Override
         public boolean hasDoubleTap(View view, int position) {
             if (isQuickRepliesOrWelcomeMessagesMode()) return false;
+            // A double tap over a widget is the widget's (dblclick, docs/sdk-v1.md §5.5): the reaction is outside it.
+            if (view instanceof ChatMessageCell && ((ChatMessageCell) view).isWidgetPress()) return false;
             String reactionStringSetting = getMediaDataController().getDoubleTapReaction();
             TLRPC.TL_availableReaction reaction = getMediaDataController().getReactionsMap().get(reactionStringSetting);
             if (reaction == null && (reactionStringSetting == null || !reactionStringSetting.startsWith("animated_"))) {
@@ -3382,6 +3389,10 @@ public class ChatActivity extends BaseFragment implements
         if (chatAttachAlert != null) {
             chatAttachAlert.dismissInternal();
         }
+        if (instantCameraView != null) {
+            // Closing the chat mid-recording or before the send animation ends must not keep the camera.
+            instantCameraView.destroy(true);
+        }
         ContentPreviewViewer.getInstance().clearDelegate(contentPreviewViewerDelegate);
         getNotificationCenter().onAnimationFinish(transitionAnimationIndex);
         NotificationCenter.getGlobalInstance().onAnimationFinish(transitionAnimationGlobalIndex);
@@ -3654,6 +3665,11 @@ public class ChatActivity extends BaseFragment implements
             try {
                 if (chatAttachAlert.isShowing()) {
                     chatAttachAlert.dismiss();
+                    if (!chatAttachAlert.isDismissed()) {
+                        // dismiss() only closes an opened camera (or asks to discard the selection) and keeps the alert,
+                        // but it is destroyed right below: it would stay on screen ignoring touches (fold / unfold)
+                        chatAttachAlert.dismissInternal();
+                    }
                 }
             } catch (Exception ignore) {
 
@@ -5103,7 +5119,8 @@ public class ChatActivity extends BaseFragment implements
             @Override
             public void requestDisallowInterceptTouchEvent(boolean disallowIntercept) {
                 super.requestDisallowInterceptTouchEvent(disallowIntercept);
-                if (slidingView != null) {
+                // A widget holds its parents until it knows whether a swipe is its own: the swipe stays tracked.
+                if (slidingView != null && !(slidingView instanceof ChatMessageCell && ((ChatMessageCell) slidingView).widgetMayGiveSwipe())) {
                     processTouchEvent(null);
                 }
             }
@@ -21947,13 +21964,14 @@ public class ChatActivity extends BaseFragment implements
         chatWasReset = false;
 
         if (isFirstLoading) {
-            AndroidUtilities.runOnUIThread(() -> {
+            // Widgets on screen with no height yet are given the open animation's wait to get theirs.
+            AndroidUtilities.runOnUIThread(() -> WidgetMedia.whenShownHeightsKnown(() -> {
                 resumeDelayedFragmentAnimation();
 
                 AndroidUtilities.cancelRunOnUIThread(fragmentTransitionRunnable);
                 fragmentTransitionRunnable.run();
                 getNotificationCenter().runDelayedNotifications();
-            });
+            }, WIDGET_HEIGHTS_WAIT_MS));
         }
 
         if (did == dialog_id && !messages.isEmpty() && currentUser != null && (bottomOverlayStartButton != null && bottomOverlayStartButton.getVisibility() == View.VISIBLE)) {
@@ -30447,7 +30465,11 @@ public class ChatActivity extends BaseFragment implements
         }
 
         fixLayout();
-        applyDraftMaybe(false);
+        // the draft could be changed by another fragment of the same chat while this one was paused
+        final boolean draftChanged = pausedDraftSaved && getMediaDataController().getDraft(dialog_id, chatMode == MODE_SAVED ? 0 : threadMessageId) != pausedDraft;
+        pausedDraftSaved = false;
+        pausedDraft = null;
+        applyDraftMaybe(draftChanged, draftChanged);
         applyChatLinkMessageMaybe();
         if (bottomChannelButtonsLayout != null && bottomChannelButtonsLayout.getVisibility() != View.VISIBLE && !actionBar.isSearchFieldVisible() && chatMode != MODE_SEARCH && !BaseFragment.hasSheets(this)) {
             chatActivityEnterView.setFieldFocused(true);
@@ -30583,6 +30605,8 @@ public class ChatActivity extends BaseFragment implements
         }
         if (chatMode == 0 || chatMode == MODE_SAVED && getUserConfig().getClientUserId() == getSavedDialogId() || chatMode == MODE_SUGGESTIONS && ChatObject.isMonoForum(currentChat)) {
             saveDraft();
+            pausedDraft = getMediaDataController().getDraft(dialog_id, chatMode == MODE_SAVED ? 0 : threadMessageId);
+            pausedDraftSaved = true;
             getMessagesController().cancelTyping(0, dialog_id, threadMessageId);
         }
         if (chatMode == 0 || chatMode == MODE_SAVED) {
@@ -30792,6 +30816,8 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private int appliedDraftDate;
+    private TLRPC.DraftMessage pausedDraft;
+    private boolean pausedDraftSaved;
     public void applyDraftMaybe(boolean canClear, boolean forceSet) {
         if (chatActivityEnterView == null || chatMode != 0 && chatMode != MODE_SUGGESTIONS && (chatMode != MODE_SAVED || getUserConfig().getClientUserId() != getSavedDialogId())) {
             return;
@@ -31037,12 +31063,24 @@ public class ChatActivity extends BaseFragment implements
 
     private void fixLayout() {
         if (avatarContainer != null) {
-            avatarContainer.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            final ViewTreeObserver observer = avatarContainer.getViewTreeObserver();
+            observer.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+                private boolean done;
+
                 @Override
                 public boolean onPreDraw() {
+                    // remove from the observer it was added to: avatarContainer may be detached by now (fragments moved
+                    // between the tablet layouts) and return another observer, leaving this one cancelling every frame
+                    if (observer.isAlive()) {
+                        observer.removeOnPreDrawListener(this);
+                    }
                     if (avatarContainer != null) {
                         avatarContainer.getViewTreeObserver().removeOnPreDrawListener(this);
                     }
+                    if (done) {
+                        return true;
+                    }
+                    done = true;
                     return fixLayoutInternal();
                 }
             });
@@ -38698,7 +38736,7 @@ public class ChatActivity extends BaseFragment implements
             if (BuildVars.LOGS_ENABLED) {
                 FileLog.d("notify item changed " + position);
             }
-            if (!fragmentBeginToShow) {
+            if (!fragmentBeginToShow || ignoreItemAnimation) {
                 chatListView.setItemAnimator(null);
             } else if (chatListView.getItemAnimator() != chatListItemAnimator) {
                 chatListView.setItemAnimator(chatListItemAnimator);
@@ -39519,7 +39557,21 @@ public class ChatActivity extends BaseFragment implements
         }
 
         @Override
+        public void forceUpdateNoAnimation(ChatMessageCell cell, boolean anchorScroll) {
+            forceUpdate(cell, anchorScroll, true, false);
+        }
+
+        @Override
         public void forceUpdate(ChatMessageCell cell, boolean anchorScroll, boolean scrollByTop) {
+            forceUpdate(cell, anchorScroll, false, scrollByTop);
+        }
+
+        @Override
+        public void forceUpdateNoAnimation(ChatMessageCell cell, boolean anchorScroll, boolean scrollByTop) {
+            forceUpdate(cell, anchorScroll, true, scrollByTop);
+        }
+
+        public void forceUpdate(ChatMessageCell cell, boolean anchorScroll, boolean withoutAnimation, boolean scrollByTop) {
             if (cell == null) return;
             MessageObject messageObject = cell.getPrimaryMessageObject();
             if (messageObject == null) return;
@@ -39554,7 +39606,10 @@ public class ChatActivity extends BaseFragment implements
                     chatLayoutManager.scrollToPositionWithOffset(position, top);
                 }
             }
+
+            ignoreItemAnimation = withoutAnimation;
             updateMessageAnimatedInternal(messageObject, false);
+            ignoreItemAnimation = false;
         }
 
         @Override
