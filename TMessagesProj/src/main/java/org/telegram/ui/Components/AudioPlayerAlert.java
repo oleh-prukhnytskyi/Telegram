@@ -1649,7 +1649,6 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             speedHintView.setExtraTranslationY(dp(6));
             speedHintView.setText(LocaleController.getString(R.string.SpeedHint));
             playerLayout.addView(speedHintView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 0, 0, 6, 0));
-            speedHintView.showForView(playbackSpeedButton, true);
         }
     }
 

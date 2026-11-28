@@ -2177,7 +2177,6 @@ public class VoIPFragment implements
                 service.sharedUIParams.tapToVideoTooltipWasShowed = true;
                 tapToVideoTooltip.setTranslationY(-(fragmentView.getMeasuredHeight() - buttonsLayout.getY() + AndroidUtilities.dp(6)));
                 tapToVideoTooltip.setJointPx(0, buttonsLayout.getX() + bottomVideoBtn.getX() + AndroidUtilities.dp(14));
-                tapToVideoTooltip.show();
             } else if (notificationsLayout.getChildCount() != 0) {
                 tapToVideoTooltip.hide();
             }
@@ -2554,7 +2553,6 @@ public class VoIPFragment implements
                 if (SharedConfig.callEncryptionHintDisplayedCount < 2) {
                     SharedConfig.incrementCallEncryptionHintDisplayed(1);
                     encryptionTooltip.setTranslationY(emojiLayout.getY() + AndroidUtilities.dp(36));
-                    encryptionTooltip.show();
                 }
             }, 1000);
         }

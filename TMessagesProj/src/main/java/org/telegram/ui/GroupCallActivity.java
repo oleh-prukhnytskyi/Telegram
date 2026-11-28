@@ -1904,7 +1904,6 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                 }
 
                 if (muteButtonState == MUTE_BUTTON_STATE_SET_REMINDER) {
-                    showReminderHint();
                 }
             }
 

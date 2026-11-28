@@ -604,7 +604,6 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
                         pollEditTextCell.setChecked(answersChecks[a - answerStartRow], wasChecksBefore);
                         if (pollEditTextCell.getTop() > AndroidUtilities.dp(40) && position == poll2vQuizRow && !hintShowed) {
                             hintView.setText(getString(R.string.PollTapToSelect));
-                            hintView.showForView(pollEditTextCell.getCheckBox(), true);
                             hintShowed = true;
                         }
                     }

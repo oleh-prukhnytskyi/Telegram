@@ -4879,7 +4879,6 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
                 navigateTo(PAGE_PREVIEW, true);
 
                 if (storiesSelector != null) {
-                    storiesSelector.showHint();
                 }
 
                 if (galleryListView != null) {
@@ -6881,7 +6880,6 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
                             CharSequence text = isFrontface() ? getString(R.string.StoryCameraSavedDualBackHint) : getString(R.string.StoryCameraSavedDualFrontHint);
                             savedDualHint.setMaxWidthPx(HintView2.cutInFancyHalf(text, savedDualHint.getTextPaint()));
                             savedDualHint.setText(text);
-                            savedDualHint.show();
                             MessagesController.getGlobalMainSettings().edit().putInt("storysvddualhint", MessagesController.getGlobalMainSettings().getInt("storysvddualhint", 0) + 1).apply();
                         }
                     }, 340);
@@ -6921,7 +6919,6 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
         if (MessagesController.getGlobalMainSettings().getInt("storyhint2", 0) < 1) {
             MessagesController.getGlobalMainSettings().edit().putInt("storyhint2", MessagesController.getGlobalMainSettings().getInt("storyhint2", 0) + 1).apply();
         } else if (!cameraView.isSavedDual() && cameraView.dualAvailable() && MessagesController.getGlobalMainSettings().getInt("storydualhint", 0) < 2) {
-            dualHint.show();
         }
         if (qrScanner == null) {
             qrScanner = new QRScanner(getContext(), d -> {
@@ -7854,7 +7851,6 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
         setActionBarButtonVisible(collageRemoveButton, collageListView.isVisible(), animated);
         final float collageProgress = collageLayoutView.hasLayout() ? collageLayoutView.getFilledProgress() : 0.0f;
         recordControl.setCollageProgress(collageProgress, animated);
-        removeCollageHint.show(collageListView.isVisible());
         animateRecording(animatedRecording, animated);
 
         AndroidUtilities.updateViewShow(liveSettingsButton, mode == MODE_LIVE && currentPage == PAGE_CAMERA);

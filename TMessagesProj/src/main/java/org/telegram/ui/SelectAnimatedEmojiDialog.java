@@ -1865,7 +1865,7 @@ public class SelectAnimatedEmojiDialog extends FrameLayout implements Notificati
                                 try {
                                     for (int j = 0; j < effects.effects.size(); ++j) {
                                         TLRPC.TL_availableEffect effect = effects.effects.get(j);
-                                        if (query.contains(effect.emoticon)) {
+                                        if (query.contains(effect.emoticon) && !(effect.premium_required && MessagesController.getInstance(currentAccount).premiumFeaturesBlocked())) {
                                             final boolean sticker = effect.effect_animation_id == 0;
                                             (sticker ? reactionsStickers : reactions).add(ReactionsLayoutInBubble.VisibleReaction.fromTL(effect));
                                         }
@@ -1891,6 +1891,9 @@ public class SelectAnimatedEmojiDialog extends FrameLayout implements Notificati
                                                     String emoji = Emoji.fixEmoji(result.get(i).emoji);
                                                     for (int j = 0; j < effects.effects.size(); ++j) {
                                                         TLRPC.TL_availableEffect effect = effects.effects.get(j);
+                                                        if (effect.premium_required && MessagesController.getInstance(currentAccount).premiumFeaturesBlocked()) {
+                                                            continue;
+                                                        }
                                                         if (!effectIds.contains(effect.id) && (effect.emoticon.contains(emoji) || emoji.contains(effect.emoticon))) {
                                                             final boolean sticker = effect.effect_animation_id == 0;
                                                             (sticker ? reactionsStickers : reactions).add(ReactionsLayoutInBubble.VisibleReaction.fromTL(effect));
@@ -3828,7 +3831,7 @@ public class SelectAnimatedEmojiDialog extends FrameLayout implements Notificati
             ArrayList<ReactionsLayoutInBubble.VisibleReaction> tmp = new ArrayList<>();
             boolean isUserPremium = UserConfig.getInstance(currentAccount).isPremium();
             for (ReactionsLayoutInBubble.VisibleReaction r : recentReactionsToSet) {
-                if (!isUserPremium && r.documentId != 0) {
+                if (!isUserPremium && (r.isEffect ? r.premium : r.documentId != 0)) {
                     continue;
                 }
                 tmp.add(r);

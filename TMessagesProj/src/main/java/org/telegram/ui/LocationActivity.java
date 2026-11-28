@@ -2379,7 +2379,6 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
             } else {
                 hintView.setText(getString(R.string.ProximityTooltioGroup));
             }
-            hintView.show();
         }
     }
 

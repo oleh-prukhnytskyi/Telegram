@@ -4,6 +4,7 @@ import android.view.View;
 
 import androidx.annotation.Nullable;
 import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -80,14 +81,17 @@ public class WindowInsetsStateHolder implements WindowInsetsProvider, WindowInse
 
     private WindowInsetsCompat lastInsets;
 
+    public void setInsets(@Nullable WindowInsetsCompat insets) {
+        setInsets(insets, lastInsets != null);
+    }
+
     @Nullable
     protected WindowInsetsCompat filterInsets(@Nullable WindowInsetsCompat insets) {
         return insets;
     }
 
-    public void setInsets(@Nullable WindowInsetsCompat insets) {
+    private void setInsets(@Nullable WindowInsetsCompat insets, boolean animated) {
         insets = filterInsets(insets);
-        final boolean animated = lastInsets != null;
         this.lastInsets = insets;
 
         final int insetsType = WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout();
@@ -171,7 +175,7 @@ public class WindowInsetsStateHolder implements WindowInsetsProvider, WindowInse
 
     @Override
     public float getAnimatedMaxBottomInset() {
-        if (animatedInsetsProvider != null) {
+        if (animatedInsetsProvider != null && activeAnimations > 0) {
             return Math.max(animatedImeInset, insetsMaxRect.getBottom());
         }
 
@@ -180,7 +184,7 @@ public class WindowInsetsStateHolder implements WindowInsetsProvider, WindowInse
 
     @Override
     public int getCurrentMaxBottomInset() {
-        if (animatedInsetsProvider != null) {
+        if (animatedInsetsProvider != null && activeAnimations > 0) {
             return Math.max(animatedImeInset, Math.max(getInsets(WindowInsetsCompat.Type.ime() | WindowInsetsCompat.Type.systemBars()).bottom, inAppKeyboardHeight));
         }
 
@@ -189,7 +193,7 @@ public class WindowInsetsStateHolder implements WindowInsetsProvider, WindowInse
 
     @Override
     public float getAnimatedImeBottomInset() {
-        if (animatedInsetsProvider != null) {
+        if (animatedInsetsProvider != null && activeAnimations > 0) {
             return Math.max(animatedImeInset, insetsImeRect.getBottom());
         }
 
@@ -276,5 +280,24 @@ public class WindowInsetsStateHolder implements WindowInsetsProvider, WindowInse
         insets = filterInsets(insets);
         animatedImeInset = insets != null ? insets.getInsets(WindowInsetsCompat.Type.ime()).bottom : 0;
         onUpdateListener.run();
+    }
+
+    private int activeAnimations;
+
+    @Override
+    public void onAnimatedInsetsStarted() {
+        activeAnimations++;
+    }
+
+    @Override
+    public void onAnimatedInsetsFinished() {
+        if (animatedInsetsProviderTarget != null) {
+            animatedInsetsProviderTarget.postOnAnimation(() -> {
+                activeAnimations--;
+                if (activeAnimations == 0) {
+                    setInsets(WindowAnimatedInsetsProvider.calculateWindowInsets(animatedInsetsProviderTarget), false);
+                }
+            });
+        }
     }
 }

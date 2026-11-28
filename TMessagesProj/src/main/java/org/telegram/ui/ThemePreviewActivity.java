@@ -645,7 +645,6 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
                     hintView.setText(LocaleController.getString(R.string.PreviewWallpaperNight));
                 }
                 hintView.setBackgroundColor(0xea272f38, 0xffffffff);
-                hintView.showForView(dayNightItem, true);
                 hintView.setExtraTranslationY(-dp(14));
             }, 2000);
         }
@@ -4020,7 +4019,6 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
                 return;
             }
             preferences.edit().putBoolean("bganimationhint", true).commit();
-            animationHint.showForView(messagesCheckBoxView[0], true);
         }, 500);
     }
 

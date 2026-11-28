@@ -969,7 +969,6 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
             MarginLayoutParams params = new MarginLayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             params.rightMargin = dp(3);
             speedHintViewParent.addView(speedHintView, params);
-            speedHintView.showForView(playbackSpeedButton, true);
         }
     }
 

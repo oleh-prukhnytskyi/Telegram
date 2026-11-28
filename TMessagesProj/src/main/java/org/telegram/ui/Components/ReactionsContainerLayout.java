@@ -1382,6 +1382,9 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
             if (effects != null) {
                 for (int i = 0; i < effects.effects.size(); i++) {
                     ReactionsLayoutInBubble.VisibleReaction visibleReaction = ReactionsLayoutInBubble.VisibleReaction.fromTL(effects.effects.get(i));
+                    if (visibleReaction.premium && messagesController.premiumFeaturesBlocked()) {
+                        continue;
+                    }
                     if (!hashSet.contains(visibleReaction)) {
                         hashSet.add(visibleReaction);
                         visibleReactions.add(visibleReaction);

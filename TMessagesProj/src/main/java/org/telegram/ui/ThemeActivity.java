@@ -643,7 +643,9 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             textSizeHeaderRow = rowCount++;
             textSizeRow = rowCount++;
             backgroundRow = rowCount++;
-            changeUserColor = rowCount++;
+            if (!getMessagesController().premiumFeaturesBlocked()) {
+                changeUserColor = rowCount++;
+            }
             newThemeInfoRow = rowCount++;
             themeHeaderRow = rowCount++;
 

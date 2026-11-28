@@ -569,7 +569,6 @@ public class CaptionPhotoViewer extends CaptionContainerView {
                 addView(aiHint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 200, Gravity.TOP, 0, -200 + 4, 0, 0));
                 aiHint.setOnHiddenListener(() -> removeView(thisHint));
                 aiHint.setDuration(4000L);
-                aiHint.show();
                 MessagesController.getGlobalMainSettings().edit().putInt("aihintshown",
                     MessagesController.getGlobalMainSettings().getInt("aihintshown", 0) + 1
                 ).apply();

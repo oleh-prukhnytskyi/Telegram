@@ -3250,10 +3250,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 if (viewPages[0] != null) {
                     viewPages[0].listView.setEmptyView(folderId == 0 ? viewPages[0].progressView : null);
                     if (!onlySelect) {
-                        floatingButtonContainer.setVisibility(View.VISIBLE);
-                        if (floatingButton2Container != null) {
-                            floatingButton2Container.setVisibility(storiesEnabled ? View.VISIBLE : View.GONE);
-                        }
                         floatingHidden = true;
                         floatingButtonTranslation = dp(100);
                         floatingButtonHideProgress = 1f;
@@ -4624,7 +4620,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         floatingButtonContainer = new FrameLayout(context);
-        floatingButtonContainer.setVisibility(View.GONE);
+        floatingButtonContainer.setVisibility(initialDialogsType == DIALOGS_TYPE_WIDGET ? View.VISIBLE : View.GONE);
         contentView.addView(floatingButtonContainer, LayoutHelper.createFrame(56, 56, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.BOTTOM, LocaleController.isRTL ? 14 : 0, 0, LocaleController.isRTL ? 0 : 14, 14));
         floatingButtonContainer.setOnClickListener(v -> {
             if (parentLayout != null && parentLayout.isInPreviewMode()) {
@@ -7092,7 +7088,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (canShowStoryHint && !storyHintShown && storyHint != null && storiesEnabled) {
             storyHintShown = true;
             canShowStoryHint = false;
-            storyHint.show();
         }
         AndroidUtilities.runOnUIThread(this::createSearchViewPager, 200);
     }
@@ -7144,10 +7139,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         }
         if (floatingButtonContainer != null) {
-            floatingButtonContainer.setVisibility(onlySelect && initialDialogsType != 10 || folderId != 0 || communityId != 0 || isInPreviewMode ? View.GONE : View.VISIBLE);
+            floatingButtonContainer.setVisibility(initialDialogsType == DIALOGS_TYPE_WIDGET && !isInPreviewMode ? View.VISIBLE : View.GONE);
         }
         if (floatingButton2Container != null) {
-            floatingButton2Container.setVisibility(onlySelect && initialDialogsType != 10 || folderId != 0 || communityId != 0 || !storiesEnabled || (searchItem != null && searchItem.isSearchFieldVisible()) || isInPreviewMode ? View.GONE : View.VISIBLE);
+            floatingButton2Container.setVisibility(View.GONE);
         }
         updateDialogsHint();
     }
@@ -8794,12 +8789,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final boolean storiesEnabled = getMessagesController().storiesEnabled();
         if (this.storiesEnabled != storiesEnabled) {
             if (floatingButton2Container != null) {
-                floatingButton2Container.setVisibility(onlySelect && initialDialogsType != 10 || folderId != 0 || communityId != 0 || !storiesEnabled || (searchItem != null && searchItem.isSearchFieldVisible()) || isInPreviewMode() ? View.GONE : View.VISIBLE);
+                floatingButton2Container.setVisibility(View.GONE);
             }
             updateFloatingButtonOffset();
-            if (!this.storiesEnabled && storiesEnabled && storyHint != null) {
-                storyHint.show();
-            }
             this.storiesEnabled = storiesEnabled;
         }
 

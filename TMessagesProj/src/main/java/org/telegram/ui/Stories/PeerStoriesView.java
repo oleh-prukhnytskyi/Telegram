@@ -5607,7 +5607,6 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
     }
 
     private final Runnable showTapToSoundHint = () -> {
-        showNoSoundHint(false);
         MessagesController.getGlobalMainSettings().edit().putInt("taptostorysoundhint", MessagesController.getGlobalMainSettings().getInt("taptostorysoundhint", 0) + 1).apply();
     };
 

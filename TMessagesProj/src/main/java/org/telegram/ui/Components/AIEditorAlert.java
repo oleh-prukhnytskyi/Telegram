@@ -490,6 +490,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
         }
         button.setLoading(loading);
 
+        final boolean showLimit = this.showLimit && !MessagesController.getInstance(currentAccount).premiumFeaturesBlocked();
         if (animated && buttonShowLimit == showLimit) return;
         buttonShowLimit = showLimit;
         if (animated) {

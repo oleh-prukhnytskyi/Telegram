@@ -573,7 +573,7 @@ public class SearchTagsList extends BlurredFrameLayout implements NotificationCe
         TLRPC.TL_messages_savedReactionsTags savedReactionsTags = ms.getSavedReactionTags(topicId);
         boolean hasChosen = false;
 
-        if (savedReactionsTags != null) {
+        if (savedReactionsTags != null && !ms.premiumFeaturesBlocked()) {
             for (int i = 0; i < savedReactionsTags.tags.size(); ++i) {
                 TLRPC.TL_savedReactionTag tag = savedReactionsTags.tags.get(i);
                 ReactionsLayoutInBubble.VisibleReaction r = ReactionsLayoutInBubble.VisibleReaction.fromTL(tag.reaction);
@@ -621,7 +621,7 @@ public class SearchTagsList extends BlurredFrameLayout implements NotificationCe
             adapter.notifyDataSetChanged();
         }
 
-        if (shownPremiumLayout = !UserConfig.getInstance(currentAccount).isPremium()) {
+        if (shownPremiumLayout = !UserConfig.getInstance(currentAccount).isPremium() && !ms.premiumFeaturesBlocked()) {
             createPremiumLayout();
             if (!notify) {
                 premiumLayout.setVisibility(View.VISIBLE);

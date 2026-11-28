@@ -577,9 +577,6 @@ public class ChatThemeBottomSheet extends BottomSheet implements NotificationCen
             } else {
                 hintView.setText(AndroidUtilities.replaceTags(LocaleController.formatString("ChatThemeNightSwitchTooltip", R.string.ChatThemeNightSwitchTooltip)));
             }
-            AndroidUtilities.runOnUIThread(() -> {
-                hintView.showForView(darkThemeView, true);
-            }, 1500);
 
             container.addView(hintView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 10, 0, 10, 0));
         }

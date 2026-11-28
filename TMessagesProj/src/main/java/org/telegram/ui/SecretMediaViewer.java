@@ -1609,9 +1609,6 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
             if (closeAfterAnimation) {
                 closePhoto(true, true);
             } else {
-                if (ignoreDelete && MessagesController.getGlobalMainSettings().getInt("viewoncehint", 0) < 3) {
-                    showSecretHint();
-                }
             }
         };
         imageMoveAnimation.setDuration(250);

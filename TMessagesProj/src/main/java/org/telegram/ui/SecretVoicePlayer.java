@@ -657,7 +657,6 @@ public class SecretVoicePlayer extends Dialog {
             } else {
                 containerView.addView(hintView, LayoutHelper.createFrame((int) (cell.getWidth() / AndroidUtilities.density * .6f), 150, Gravity.CENTER, (cell.getWidth() * -(1f - .6f) / 2f + cell.getBoundsLeft()) / AndroidUtilities.density + 1, -75 - (cell.getHeight() / AndroidUtilities.density) / 2f - 8, 0, 0));
             }
-            hintView.show();
         }
 
         if (closeButton != null) {

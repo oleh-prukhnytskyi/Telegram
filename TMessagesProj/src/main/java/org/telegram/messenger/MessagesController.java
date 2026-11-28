@@ -742,10 +742,10 @@ public class MessagesController extends BaseController implements NotificationCe
         return !starsLocked;
     }
     public boolean premiumFeaturesBlocked() {
-        return premiumLocked && !getUserConfig().isPremium();
+        return !getUserConfig().isPremium();
     }
     public boolean premiumPurchaseBlocked() {
-        return premiumLocked;
+        return true;
     }
 
     public List<String> directPaymentsCurrency = new ArrayList<>();
@@ -23406,8 +23406,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean richEditorAvailable() {
-        if (BuildVars.DEBUG_VERSION) return true;
-        return !TextUtils.equals("disabled", config.richMessagePosting.get());
+        return richEditorAllowed();
     }
 
     public boolean richEditorAllowed() {

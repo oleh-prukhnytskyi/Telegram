@@ -2606,7 +2606,6 @@ public class ChatActivity extends BaseFragment implements
             scheduledOrNoSoundHint.setText(getString(R.string.ScheduledOrNoSoundHint));
             contentView.addView(scheduledOrNoSoundHint, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 10, 0, 10, 0));
         }
-        scheduledOrNoSoundHint.showForView(anchor, true);
         scheduledOrNoSoundHintShown = true;
     };
 
@@ -4157,6 +4156,7 @@ public class ChatActivity extends BaseFragment implements
         avatarContainer.premiumIconHiddable = true;
         avatarContainer.allowDrawStories = dialog_id < 0 && !isTopic;
         avatarContainer.setClipChildren(false);
+        AndroidUtilities.updateViewVisibilityAnimated(avatarContainer, true, 1f, false);
         updateTopicTitleIcon();
         if (inPreviewMode || inBubbleMode || isInsideContainer) {
             avatarContainer.setOccupyStatusBar(false);
@@ -5625,7 +5625,8 @@ public class ChatActivity extends BaseFragment implements
                         canvas.restore();
                     } else if (chatAdapter.isBot && child instanceof BotHelpCell) {
                         BotHelpCell botCell = (BotHelpCell) child;
-                        float top = (getMeasuredHeight() - chatListViewPaddingTop - blurredViewBottomOffset) / 2 - child.getMeasuredHeight() / 2 + chatListViewPaddingTop;
+                        float bottom = blurredViewBottomOffset + inputIslandHeightCurrent + windowInsetsStateHolder.getAnimatedMaxBottomInset();
+                        float top = (getMeasuredHeight() - chatListViewPaddingTop - bottom) / 2 - child.getMeasuredHeight() / 2 + chatListViewPaddingTop;
                         if (!botCell.animating() && !chatListView.fastScrollAnimationRunning) {
                             if (child.getTop() > top) {
                                 child.setTranslationY(top - child.getTop());
@@ -6593,7 +6594,7 @@ public class ChatActivity extends BaseFragment implements
                     scrolled = super.scrollVerticallyBy(dy, recycler, state);
                 }
                 final boolean allowPullingDownScroll = !isInPollAddOptionMode() && !hasSelectedMessages();
-                if (allowPullingDownScroll && dy > 0 && scrolled == 0 && (ChatObject.isChannel(currentChat) && !currentChat.megagroup || isTopic && !UserObject.isBotForum(currentUser)) && chatMode != MODE_SAVED && chatMode != MODE_WELCOME_MESSAGES && chatMode != MODE_SCHEDULED && chatListView.getScrollState() == RecyclerView.SCROLL_STATE_DRAGGING && !chatListView.isFastScrollAnimationRunning() && !chatListView.isMultiselect() && !isReport()) {
+                if (allowPullingDownScroll && dy > 0 && scrolled == 0 && isTopic && !UserObject.isBotForum(currentUser) && chatMode != MODE_SAVED && chatMode != MODE_WELCOME_MESSAGES && chatMode != MODE_SCHEDULED && chatListView.getScrollState() == RecyclerView.SCROLL_STATE_DRAGGING && !chatListView.isFastScrollAnimationRunning() && !chatListView.isMultiselect() && !isReport()) {
                     if (pullingDownOffset == 0 && pullingDownDrawable != null) {
                         if (nextChannels != null && !nextChannels.isEmpty()) {
                             pullingDownDrawable.updateDialog(nextChannels.get(0));
@@ -8375,7 +8376,6 @@ public class ChatActivity extends BaseFragment implements
                     bottomGiftHintView.setJoint(1, -translate + 7.33f);
                     contentView.addView(bottomGiftHintView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 100, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL, 0, 0, 0, offset + 50));
                     bottomGiftHintView.setOnHiddenListener(() -> AndroidUtilities.removeFromParent(bottomGiftHintView));
-                    bottomGiftHintView.show();
                     HintsController.Hint.ChannelGiftHint.increment();
                 }, 400);
             }
@@ -8394,7 +8394,6 @@ public class ChatActivity extends BaseFragment implements
                     bottomSuggestHintView.setJoint(1, -translate + 7.33f);
                     contentView.addView(bottomSuggestHintView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 100, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL, 0, 0, 0, offset + 50));
                     bottomSuggestHintView.setOnHiddenListener(() -> AndroidUtilities.removeFromParent(bottomSuggestHintView));
-                    bottomSuggestHintView.show();
                     HintsController.Hint.ChannelSuggestHint.increment();
                 }, 400);
             }
@@ -8967,7 +8966,6 @@ public class ChatActivity extends BaseFragment implements
                 }
             }
         }
-        showBotMessageHint(cell, false);
     }
 
     private boolean bizbothint;
@@ -13449,78 +13447,6 @@ public class ChatActivity extends BaseFragment implements
         return true;
     }
 
-    private boolean showGifHint() {
-        if (chatActivityEnterView == null || chatActivityEnterView.getVisibility() != View.VISIBLE) {
-            return false;
-        }
-        SharedPreferences preferences = MessagesController.getGlobalMainSettings();
-        if (preferences.getBoolean("gifhint", false)) {
-            return false;
-        }
-        preferences.edit().putBoolean("gifhint", true).commit();
-
-        if (getParentActivity() == null || fragmentView == null || gifHintTextView != null) {
-            return false;
-        }
-        if (!allowContextBotPanelSecond) {
-            if (chatActivityEnterView != null) {
-                chatActivityEnterView.setOpenGifsTabFirst();
-            }
-            return false;
-        }
-        SizeNotifierFrameLayout frameLayout = contentView;
-        int index = frameLayout.indexOfChild(chatInputViewsContainer);
-        if (index == -1) {
-            return false;
-        }
-        chatActivityEnterView.setOpenGifsTabFirst();
-        emojiButtonRed = new View(getParentActivity());
-        emojiButtonRed.setBackgroundResource(R.drawable.redcircle);
-        frameLayout.addView(emojiButtonRed, index + 1, LayoutHelper.createFrame(10, 10, Gravity.BOTTOM | Gravity.LEFT, 37, 0, 0, 27));
-
-        gifHintTextView = new HintView(getParentActivity(), 9, themeDelegate);
-        gifHintTextView.setText(LocaleController.getString(R.string.TapHereGifs));
-        frameLayout.addView(gifHintTextView, index + 1, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM, 5, 0, 5, 3));
-
-        AnimatorSet AnimatorSet = new AnimatorSet();
-        AnimatorSet.playTogether(
-                ObjectAnimator.ofFloat(gifHintTextView, View.ALPHA, 0.0f, 1.0f),
-                ObjectAnimator.ofFloat(emojiButtonRed, View.ALPHA, 0.0f, 1.0f)
-        );
-        AnimatorSet.addListener(new AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationEnd(Animator animation) {
-                AndroidUtilities.runOnUIThread(() -> {
-                    if (gifHintTextView == null) {
-                        return;
-                    }
-                    AnimatorSet AnimatorSet = new AnimatorSet();
-                    AnimatorSet.playTogether(
-                            ObjectAnimator.ofFloat(gifHintTextView, View.ALPHA, 0.0f)
-                    );
-                    AnimatorSet.addListener(new AnimatorListenerAdapter() {
-                        @Override
-                        public void onAnimationEnd(Animator animation) {
-                            if (gifHintTextView != null) {
-                                gifHintTextView.setVisibility(View.GONE);
-                            }
-                        }
-                    });
-                    AnimatorSet.setDuration(300);
-                    AnimatorSet.start();
-                }, 2000);
-            }
-        });
-        AnimatorSet.setDuration(300);
-        AnimatorSet.start();
-
-        View emojiButton = chatActivityEnterView.getEmojiButton();
-        if (emojiButton != null) {
-            gifHintTextView.showForView(emojiButton, true);
-        }
-        return true;
-    }
-
     private void openAttachMenu() {
         if (getParentActivity() == null || chatActivityEnterView != null && !TextUtils.isEmpty(chatActivityEnterView.getSlowModeTimer())) {
             return;
@@ -16255,7 +16181,6 @@ public class ChatActivity extends BaseFragment implements
                             guestBotHintView.setTranslationY((view.getTop() - blurredViewTopOffset) - contentView.getHeight() + dp(10));
                             contentView.addView(guestBotHintView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 100, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL));
                             guestBotHintView.setOnHiddenListener(() -> AndroidUtilities.removeFromParent(guestBotHintView));
-                            guestBotHintView.show();
                             HintsController.Hint.GuestBotPrivacy.increment();
                         }, 400);
                     }
@@ -27616,7 +27541,6 @@ public class ChatActivity extends BaseFragment implements
                 contentView.addView(groupEmojiPackHint, lp);
                 groupEmojiPackHint.setTranslationY(-AndroidUtilities.navigationBarHeight);
                 groupEmojiPackHint.setJointPx(0, chatActivityEnterView.getEmojiButton().getX() + dp(22));
-                groupEmojiPackHint.show();
             }, 300);
         }
     }
@@ -28219,6 +28143,7 @@ public class ChatActivity extends BaseFragment implements
         bottomChannelButtonsLayout.showButton(ChatActivityChannelButtonsLayout.BUTTON_DIRECT, showSuggestButton && bottomChannelButtonsLayout.getVisibility() == View.VISIBLE, animated);
         bottomChannelButtonsLayout.showButton(ChatActivityChannelButtonsLayout.BUTTON_GIFT, showGiftButton && bottomChannelButtonsLayout.getVisibility() == View.VISIBLE, animated);
         bottomChannelButtonsLayout.showButton(ChatActivityChannelButtonsLayout.BUTTON_GIGA_GROUP_INFO, showGigaGroupButton && bottomChannelButtonsLayout.getVisibility() == View.VISIBLE, animated);
+        checkUi_bottomPanelHeight();
 
         checkRaiseSensors();
 
@@ -34310,7 +34235,7 @@ public class ChatActivity extends BaseFragment implements
             case OPTION_ADD_TO_GIFS: {
                 TLRPC.Document document = selectedObject.getDocument();
                 getMessagesController().saveGif(selectedObject, document);
-                if (!showGifHint() && getParentActivity() != null) {
+                if (getParentActivity() != null) {
                     BulletinFactory.of(this).createDownloadBulletin(BulletinFactory.FileType.GIF, themeDelegate).show();
                 }
                 chatActivityEnterView.addRecentGif(document);
@@ -38400,7 +38325,6 @@ public class ChatActivity extends BaseFragment implements
                         messageCell.makeVisibleAfterChange = false;
                         messageCell.setVisibility(View.VISIBLE);
                     }
-                    showBotMessageHint(messageCell, false);
                 } else if (view instanceof ChatActionCell) {
                     final boolean firstInChat;
                     if (message != null && message.isDateObject) {
@@ -39853,7 +39777,7 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void videoTimerReached() {
-            showNoSoundHint();
+
         }
 
         @Override
@@ -46753,13 +46677,39 @@ public class ChatActivity extends BaseFragment implements
         return calculateInputIslandHeight(target, false);
     }
 
+    private int getBottomPanelHeight() {
+        if (currentUser == null || !currentUser.bot) {
+            return 44;
+        }
+        return bottomOverlayStartButton != null && bottomOverlayStartButton.getVisibility() == View.VISIBLE ? 51 + 8 * 2 : 51;
+    }
+
+    private void checkUi_bottomPanelHeight() {
+        if (bottomChannelButtonsLayout == null || chatListView == null) {
+            return;
+        }
+        final int height = getBottomPanelHeight();
+        final ViewGroup.MarginLayoutParams layoutParams = (ViewGroup.MarginLayoutParams) bottomChannelButtonsLayout.getLayoutParams();
+        final ViewGroup.LayoutParams containerParams = bottomChannelButtonsLayout.getContainer().getLayoutParams();
+        if (containerParams.height != dp(height)) {
+            containerParams.height = dp(height);
+            layoutParams.height = dp(Math.max(56, height));
+            layoutParams.bottomMargin = (dp(height) - layoutParams.height) / 2;
+            bottomChannelButtonsLayout.requestLayout();
+        }
+        checkUi_inputIslandHeight();
+    }
+
     private float calculateInputIslandHeight(boolean target, boolean includeTopView) {
         final float enterViewIslandHeight = Math.max(
             chatActivityEnterView != null ?
                 (includeTopView ? chatActivityEnterView.getIslandTotalHeight(target) : chatActivityEnterView.getInputFieldHeight(target)):
                 0, dp(44));
 
-        final float defaultIslandHeight = dp(44);
+        final float panelVisibility = target ?
+            (bottomViewsVisibilityController.getCurrentPriorityContainerId() == BOTTOM_OVERLAY_CHAT_CONTAINER ? 1 : 0) :
+            bottomViewsVisibilityController.getVisibility(BOTTOM_OVERLAY_CHAT_CONTAINER);
+        final float defaultIslandHeight = lerp(dp(44), dp(getBottomPanelHeight()), panelVisibility);
         final float enterViewFactor;
         float visibility;
         float pollAddVisibility;

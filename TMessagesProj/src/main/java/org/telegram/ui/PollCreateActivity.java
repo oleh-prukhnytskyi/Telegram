@@ -768,7 +768,6 @@ public class PollCreateActivity extends BaseFragment implements NotificationCent
                         pollEditTextCell.setShowCheckBox(quizPoll, true);
                         pollEditTextCell.setChecked(answersChecks[a - answerStartRow], wasChecksBefore);
                         if (pollEditTextCell.getTop() > AndroidUtilities.dp(40) && position == quizRow && !hintShowed) {
-                            hintView.showForView(pollEditTextCell.getCheckBox(), true);
                             hintShowed = true;
                         }
                     }
