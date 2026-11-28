@@ -299,6 +299,18 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
         listAdapter = new ListAdapter(context);
 
         listView = new RecyclerListView(context) {
+            private final android.graphics.Paint bottomPaint = new android.graphics.Paint();
+
+            @Override
+            protected void dispatchDraw(Canvas canvas) {
+                final RecyclerView.ViewHolder holder = findViewHolderForAdapterPosition(emptyRow);
+                if (holder != null) {
+                    bottomPaint.setColor(ChatAttachAlertPollLayout.this.getThemedColor(Theme.key_windowBackgroundGray));
+                    canvas.drawRect(0, holder.itemView.getY(), getWidth(), getHeight(), bottomPaint);
+                }
+                super.dispatchDraw(canvas);
+            }
+
             @Override
             protected void requestChildOnScreen(@NonNull View child, View focused) {
                 if (!(child instanceof PollEditTextCell)) {
@@ -332,7 +344,6 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
         itemAnimator.setDurations(350);
         listView.setClipToPadding(false);
         listView.setVerticalScrollBarEnabled(false);
-        listView.setSections(true);
         listView.setLayoutManager(layoutManager = new FillLastLinearLayoutManager(context, LinearLayoutManager.VERTICAL, false, AndroidUtilities.dp(53 + 12) + AndroidUtilities.statusBarHeight, listView) {
 
             @Override
@@ -1968,7 +1979,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
                     Drawable drawable = Theme.getThemedDrawableByKey(mContext, R.drawable.greydivider_bottom, Theme.key_windowBackgroundGrayShadow);
                     CombinedDrawable combinedDrawable = new CombinedDrawable(new ColorDrawable(getThemedColor(Theme.key_windowBackgroundGray)), drawable);
                     combinedDrawable.setFullsize(true);
-                    // cell.setBackgroundDrawable(combinedDrawable);
+                    cell.setBackgroundDrawable(combinedDrawable);
                     if (position == solutionInfoRow) {
                         cell.setText(getString(R.string.AddAnExplanationInfo));
                     } else if (position == settingsSectionRow) {
@@ -2185,7 +2196,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
                     Drawable drawable = Theme.getThemedDrawableByKey(mContext, R.drawable.greydivider, Theme.key_windowBackgroundGrayShadow);
                     CombinedDrawable combinedDrawable = new CombinedDrawable(new ColorDrawable(getThemedColor(Theme.key_windowBackgroundGray)), drawable);
                     combinedDrawable.setFullsize(true);
-                    // view.setBackgroundDrawable(combinedDrawable);
+                    view.setBackgroundDrawable(combinedDrawable);
                     break;
                 case 2:
                     view = new TextInfoPrivacyCell(mContext, resourcesProvider);
@@ -2387,7 +2398,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
                 }
                 case 8: {
                     view = new EmptyView(mContext);
-                    // view.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
+                    view.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
                     view.setTag(RecyclerListView.TAG_NOT_SECTION);
                     break;
                 }

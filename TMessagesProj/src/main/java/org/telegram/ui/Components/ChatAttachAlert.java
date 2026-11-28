@@ -2269,18 +2269,10 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
             showMotionHint(enable);
         });
 
-        TextView doneItem = new TextView(context) {
-            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            @Override
-            protected void onDraw(Canvas canvas) {
-                p.setColor(getThemedColor(Theme.key_featuredStickers_addButton));
-                canvas.drawRoundRect(0, getHeight() / 2f - dp(14),
-                        getWidth(), getHeight() / 2f + dp(14), dp(14), dp(14), p);
-                super.onDraw(canvas);
-            }
-        };
-        doneItem.setTextColor(getThemedColor(Theme.key_featuredStickers_buttonText));
-        doneItem.setText(getString(R.string.Create));
+        TextView doneItem = new TextView(context);
+        doneItem.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlueHeader));
+        doneItem.setText(getString(R.string.Create).toUpperCase());
+        doneItem.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_dialogButtonSelector), 3));
         doneItem.setTypeface(AndroidUtilities.bold());
         doneItem.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         doneItem.setVisibility(View.INVISIBLE);
@@ -5225,7 +5217,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
         selectedTextView.setTextColor(forceDarkTheme ? getThemedColor(Theme.key_voipgroup_actionBarItems) : getThemedColor(Theme.key_dialogTextBlack));
         mediaPreviewTextView.setTextColor(forceDarkTheme ? getThemedColor(Theme.key_voipgroup_actionBarItems) : getThemedColor(Theme.key_dialogTextBlack));
 
-        doneItem.setTextColor(getThemedColor(Theme.key_featuredStickers_buttonText));
+        doneItem.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlueHeader));
 
         selectedMenuItem.setIconColor(forceDarkTheme ? getThemedColor(Theme.key_voipgroup_actionBarItems) : getThemedColor(Theme.key_dialogTextBlack));
         Theme.setDrawableColor(selectedMenuItem.getBackground(), forceDarkTheme ? getThemedColor(Theme.key_voipgroup_actionBarItemsSelector) : getThemedColor(Theme.key_dialogButtonSelector));
@@ -6419,9 +6411,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                 final boolean paidUser = user != null && ((ChatActivity) baseFragment).getMessagesController().getSendPaidMessagesStars(user.id) > 0;
                 galleryButton = buttonsCount++;
                 documentButton = buttonsCount++;
-                if (MessagesController.getInstance(currentAccount).config.walletAvailable.get() && ((ChatActivity) baseFragment).getChatMode() == ChatActivity.MODE_DEFAULT && isMoneyTabRecipient(user)) {
-                    moneyButton = buttonsCount++;
-                }
 
                 if (plainTextEnabled) {
                     locationButton = buttonsCount++;

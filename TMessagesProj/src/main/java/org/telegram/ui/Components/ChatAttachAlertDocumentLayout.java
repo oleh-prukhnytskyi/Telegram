@@ -1326,6 +1326,9 @@ public class ChatAttachAlertDocumentLayout extends ChatAttachAlert.AttachAlertLa
                                         }
                                     }
                                 }
+                                if (paths.contains(path)) {
+                                    continue;
+                                }
                                 paths.add(path);
                                 try {
                                     ListItem item = new ListItem();

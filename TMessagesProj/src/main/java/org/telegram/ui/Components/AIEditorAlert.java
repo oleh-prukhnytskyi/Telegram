@@ -168,7 +168,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
         tabsContainer = new FrameLayout(context);
         tabs = new Tabs(context, currentAccount, false, resourcesProvider);
         tabs.setPadding(dp(4), dp(4), dp(4), dp(4));
-        tabs.setRoundRadius(28);
+        tabs.setRoundRadius(8);
         tabs.addTab(R.drawable.outline_ai_translate2, getString(R.string.AIEditorTabTranslate), this::selectTab);
         tabs.addTab(R.drawable.menu_rewrite, getString(R.string.AIEditorTabStyle), this::selectTab);
         tabs.addTab(R.drawable.menu_proofread, getString(R.string.AIEditorTabFix), this::selectTab);
@@ -191,7 +191,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
         promptCell = new EditTextCell(context, getString(R.string.ArticleAIPrompt), true, false, MessagesController.getInstance(currentAccount).config.aicomposeTonePromptLengthMax.get(), resourcesProvider);
         promptCell.editText.setImeOptions(EditorInfo.IME_ACTION_DONE);
         promptCell.editText.setMaxLines(5);
-        promptCell.setBackground(Theme.createRoundRectDrawable(dp(20), Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider)));
+        promptCell.setBackground(Theme.createRoundRectDrawable(dp(8), Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider)));
         promptCell.editText.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
@@ -211,7 +211,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
         styleTabs = new Tabs(context, currentAccount, true, resourcesProvider);
         styleTabs.setDivider(true);
         styleTabs.setPadding(dp(8), dp(8), dp(8), dp(8));
-        styleTabs.setRoundRadius(12);
+        styleTabs.setRoundRadius(6);
         styleTabs.setOnItemLongClick(tab -> {
             if (tab.tone instanceof TL_aicompose.TL_aiComposeTone) {
                 final TL_aicompose.TL_aiComposeTone tone = (TL_aicompose.TL_aiComposeTone) tab.tone;
@@ -310,10 +310,10 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
                 getThemedColor(Theme.key_windowBackgroundGray)
         }));
 
-        button = new ButtonWithCounterView(context, resourcesProvider).setRound();
+        button = new ButtonWithCounterView(context, resourcesProvider);
         buttonContainer.addView(button, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, 1, Gravity.FILL));
 
-        sendButton = new ButtonWithCounterView(context, resourcesProvider).setRound();
+        sendButton = new ButtonWithCounterView(context, resourcesProvider);
         sendButton.setOnClickListener(v -> {
             runSend(0, 0, true);
             dismiss();
@@ -341,7 +341,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
         });
         buttonContainer.addView(sendButton, LayoutHelper.createLinear(48, 48, Gravity.RIGHT, 10, 0, 0, 0));
 
-        allButton = new ButtonWithCounterView(context, resourcesProvider).setRound();
+        allButton = new ButtonWithCounterView(context, resourcesProvider);
         final SpannableStringBuilder limitButtonText = new SpannableStringBuilder(getString(R.string.AIEditorLimitButton));
         limitButtonText.append(" ");
         int from = limitButtonText.length();
@@ -372,7 +372,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
 
         recyclerListView.setPadding(backgroundPaddingLeft, 0, backgroundPaddingLeft, dp(6 + 48 + 12));
         recyclerListView.setClipToPadding(false);
-        recyclerListView.setSections();
+        recyclerListView.setSections(0, 0, false);
         recyclerListView.setOnItemClickListener((view, position) -> {
             final UItem item = adapter.getItem(position - 1);
             if (item == null) return;
@@ -1983,7 +1983,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
             setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
             recyclerListView.setPadding(backgroundPaddingLeft, 0, backgroundPaddingLeft, dp(6 + 48 + 12));
             recyclerListView.setClipToPadding(false);
-            recyclerListView.setSections();
+            recyclerListView.setSections(0, 0, false);
             recyclerListView.setOnItemClickListener((view, position) -> {
                 final UItem item = adapter.getItem(position - 1);
                 if (item == null) return;
@@ -2049,7 +2049,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
             bulletinContainerLayoutParams.rightMargin += backgroundPaddingLeft;
             containerView.addView(bulletinContainer, bulletinContainerLayoutParams);
 
-            button = new ButtonWithCounterView(context, resourcesProvider).setRound();
+            button = new ButtonWithCounterView(context, resourcesProvider);
             button.setText(getString(R.string.AIEditorStyleCreate));
             button.setOnClickListener(v -> {
                 if (button.isLoading()) return;
@@ -2307,7 +2307,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
             setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
             recyclerListView.setPadding(backgroundPaddingLeft, 0, backgroundPaddingLeft, dp(6 + 48 + 12));
             recyclerListView.setClipToPadding(false);
-            recyclerListView.setSections();
+            recyclerListView.setSections(0, 0, false);
             recyclerListView.setOnItemClickListener((view, position) -> {
                 final UItem item = adapter.getItem(position - 1);
                 if (item == null) return;
@@ -2349,7 +2349,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
             bulletinContainerLayoutParams.rightMargin += backgroundPaddingLeft;
             containerView.addView(bulletinContainer, bulletinContainerLayoutParams);
 
-            button = new ButtonWithCounterView(context, resourcesProvider).setRound();
+            button = new ButtonWithCounterView(context, resourcesProvider);
             button.setText(getString(isAlreadyAdded() ? R.string.AIEditorStyleDone : R.string.AIEditorAddStyle));
             button.setOnClickListener(v -> {
                 if (!button.isEnabled() || button.isLoading()) return;
