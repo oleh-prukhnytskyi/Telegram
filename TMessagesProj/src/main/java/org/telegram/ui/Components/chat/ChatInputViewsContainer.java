@@ -319,10 +319,11 @@ public class ChatInputViewsContainer extends FrameLayout {
 
         super.dispatchDraw(canvas);
 
-        if (navigationBarInset > 0) {
+        final int navigationBarFillHeight = Math.max(navigationBarInset, Math.round(maxBottomInset - imeBottomInset));
+        if (navigationBarFillHeight > 0) {
             canvas.drawRect(
                 0,
-                getMeasuredHeight() - navigationBarInset,
+                getMeasuredHeight() - navigationBarFillHeight,
                 getMeasuredWidth(),
                 getMeasuredHeight(),
                 navigationBarBackgroundPaint

@@ -4653,7 +4653,8 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
 
         final int topViewHeight = topView.getLayoutParams().height;
         final int top = Math.round(animatedTop + (1f - getTopViewEnterProgress()) * topViewHeight);
-        final int bottom = Math.round(animatedTop + topViewHeight + dp(2));
+        // dp(2) is the field container's top margin, dp(1) its top padding: both must be covered or a strip shows above the input bubble
+        final int bottom = Math.round(animatedTop + topViewHeight + dp(2) + dp(1));
         if (top >= bottom) {
             return;
         }
@@ -5144,7 +5145,8 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements
             }
         });
         botCommandsMenuContainer.setClipToPadding(false);
-        sizeNotifierLayout.addView(botCommandsMenuContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.BOTTOM));
+        final int inputViewsIndex = parentFragment != null && parentFragment.chatInputViewsContainer != null ? sizeNotifierLayout.indexOfChild(parentFragment.chatInputViewsContainer) : -1;
+        sizeNotifierLayout.addView(botCommandsMenuContainer, inputViewsIndex, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.BOTTOM));
         botCommandsMenuContainer.setVisibility(View.GONE);
 
         if (lastBotInfo != null) {

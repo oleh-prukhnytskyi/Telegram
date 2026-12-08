@@ -1228,7 +1228,7 @@ public class BottomSheetTabsOverlay extends View {
             final float s = bounce.getScale(.01f);
             canvas.scale(s, s, bounds.centerX(), bounds.centerY());
 
-            final float r = lerp(dp(18), dp(18), expandProgress);
+            final float r = lerp(dp(10), dp(6), expandProgress);
             if (simple) {
                 shadowPaint.setColor(0);
                 shadowPaint.setShadowLayer(dp(30), 0, dp(10), Theme.multAlpha(0x20000000, alpha * expandProgress * (1f - openingProgress)));
