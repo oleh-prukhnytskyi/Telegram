@@ -344,7 +344,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
         itemAnimator.setDurations(350);
         listView.setClipToPadding(false);
         listView.setVerticalScrollBarEnabled(false);
-        listView.setLayoutManager(layoutManager = new FillLastLinearLayoutManager(context, LinearLayoutManager.VERTICAL, false, AndroidUtilities.dp(53 + 12) + AndroidUtilities.statusBarHeight, listView) {
+        listView.setLayoutManager(layoutManager = new FillLastLinearLayoutManager(context, LinearLayoutManager.VERTICAL, false, AndroidUtilities.dp(53 + 12), listView) {
 
             @Override
             public void smoothScrollToPosition(RecyclerView recyclerView, RecyclerView.State state, int position) {
@@ -356,7 +356,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
                             dy += dp(160);
                         }
                         if (!smoothScrollToOption) {
-                            dy -= (topPadding - AndroidUtilities.statusBarHeight - AndroidUtilities.dp(7));
+                            dy -= (topPadding - AndroidUtilities.dp(7));
                         }
 
                         if (smoothScrollToOption && dy == 0) {
@@ -668,7 +668,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
                     if (top + backgroundPaddingTop < ActionBar.getCurrentActionBarHeight()) {
                         RecyclerListView.Holder holder = (RecyclerListView.Holder) listView.findViewHolderForAdapterPosition(1);
                         if (holder != null) {
-                            final int dy = holder.itemView.getTop() - AndroidUtilities.statusBarHeight - AndroidUtilities.dp(53 + 12);
+                            final int dy = holder.itemView.getTop() - AndroidUtilities.dp(53 + 12);
                             if (dy > 0) {
                                 listView.smoothScrollBy(0, dy);
                             }
@@ -970,7 +970,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
             return Integer.MAX_VALUE;
         }
         RecyclerListView.Holder holder = (RecyclerListView.Holder) listView.findContainingViewHolder(child);
-        int top = (int) child.getY() - AndroidUtilities.statusBarHeight - AndroidUtilities.dp(8 + 12);
+        int top = (int) child.getY() - AndroidUtilities.dp(8 + 12);
         int newOffset = top > 0 && holder != null && holder.getAdapterPosition() == 1 ? top : 0;
         if (top >= 0 && holder != null && holder.getAdapterPosition() == 1) {
             newOffset = top;
@@ -1012,7 +1012,6 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
             }
             parentAlert.setAllowNestedScroll(allowNesterScroll);
         }
-        padding += AndroidUtilities.statusBarHeight;
         ignoreLayout = true;
         if (topPadding != padding || listView.getPaddingBottom() != listPaddingBottom) {
             topPadding = padding;
@@ -1272,6 +1271,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
         }
         parentAlert.updateDoneItemEnabled();
         layoutManager.scrollToPositionWithOffset(0, 0);
+        parentAlert.setBehindKeyboardColorKey(Theme.key_windowBackgroundGray);
     }
 
     @Override
@@ -1291,6 +1291,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
     @Override
     public void onHidden() {
         parentAlert.updateDoneItemEnabled();
+        parentAlert.setBehindKeyboardColorKey(Theme.key_dialogBackground);
     }
 
     @Override

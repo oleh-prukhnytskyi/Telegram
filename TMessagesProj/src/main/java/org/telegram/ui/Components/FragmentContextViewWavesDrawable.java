@@ -154,10 +154,10 @@ public class FragmentContextViewWavesDrawable {
                 canvas.save();
 
                 canvas.clipPath(path);
-                canvas.drawRoundRect(left, top, right, bottom, dp(18), dp(18), paint);
+                canvas.drawRect(left, top, right, bottom, paint);
                 canvas.restore();
             } else {
-                canvas.drawRoundRect(left, top, right, bottom, dp(18), dp(18), paint);
+                canvas.drawRect(left, top, right, bottom, paint);
             }
         }
     }

@@ -5145,6 +5145,12 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
         return true;
     }
 
+    public void setBehindKeyboardColorKey(int colorKey) {
+        behindKeyboardColorKey = colorKey;
+        containerView.invalidate();
+        getContainer().invalidate();
+    }
+
     private void setNavBarAlpha(float alpha) {
         navBarColor = ColorUtils.setAlphaComponent(getThemedColor(Theme.key_windowBackgroundGray), Math.min(255, Math.max(0, (int) (255 * alpha))));
         AndroidUtilities.setNavigationBarColor(this, navBarColor, false);
